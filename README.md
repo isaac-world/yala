@@ -1,1 +1,29 @@
-# yala
+# Yala
+
+Tap a day, pick what happened, and add an optional short note. Yala shows how many times you logged something, how many days since the last time, and your streaks.
+
+It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
+
+**Status:** planning. No application code yet. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)).
+
+## Planned for v1
+
+- Email and password accounts, including a forgot-password email ([#2](https://github.com/isaac-world/yala/issues/2))
+- Tracks and log types ([#3](https://github.com/isaac-world/yala/issues/3))
+- Entries on a month calendar ([#4](https://github.com/isaac-world/yala/issues/4))
+- Counts, days since last, and streaks ([#5](https://github.com/isaac-world/yala/issues/5))
+- JSON export and import ([#6](https://github.com/isaac-world/yala/issues/6))
+- A responsive web app ([#7](https://github.com/isaac-world/yala/issues/7))
+- Self-hosting with one Docker Compose file ([#8](https://github.com/isaac-world/yala/issues/8))
+
+Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#10](https://github.com/isaac-world/yala/issues/10)) apps come after v1.
+
+## Docs
+
+- [Project instructions](AGENTS.md)
+- [Architecture](docs/architecture/README.md)
+- [Self-hosting (planned)](docs/guides/self-hosting.md)
+
+## Credits
+
+The core idea is inspired by [TRAKKO](https://github.com/pernastefano/trakko) by Stefano Perna, which is released under the MIT license. Yala is a separate implementation. No TRAKKO code is copied.

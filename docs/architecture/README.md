@@ -1,0 +1,25 @@
+# Architecture
+
+Planning notes for Yala. The decisions below match the open issues. They are not a substitute for the issues.
+
+## In this folder
+
+| Doc | What it decides |
+| --- | --- |
+| [Entity-relationship diagram](erd.md) | User, tokens, tracks, log types, entries, and delete cascades |
+| [ADR 0001 — SQLite](adr-0001-sqlite.md) | SQLite as the only database in v1 |
+| [ADR 0002 — Email and password](adr-0002-auth-email-password.md) | Accounts, sessions, and password reset |
+
+## Still to write
+
+These are tracked as issues. Do not add them by guessing.
+
+| Doc | Issue |
+| --- | --- |
+| C4 context diagram (`c4-context.md`) | [#16](https://github.com/isaac-world/yala/issues/16) |
+| C4 container diagram (`c4-containers.md`) | [#16](https://github.com/isaac-world/yala/issues/16) |
+| Versioned JSON export format | [#52](https://github.com/isaac-world/yala/issues/52) |
+
+Diagrams use Mermaid in Markdown. New decisions go in `adr-NNNN-title.md`.
+
+The planned install steps are in [Self-hosting](../guides/self-hosting.md). How to back up the database is open ([#75](https://github.com/isaac-world/yala/issues/75)). Where to publish the image is open ([#77](https://github.com/isaac-world/yala/issues/77)).
