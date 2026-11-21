@@ -1,0 +1,18 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Yala.Api/Yala.Api.csproj" />
+    <Project Path="src/Yala.Application/Yala.Application.csproj" />
+    <Project Path="src/Yala.Domain/Yala.Domain.csproj" />
+    <Project Path="src/Yala.Infrastructure/Yala.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Yala.Api.Tests/Yala.Api.Tests.csproj" />
+    <Project Path="tests/Yala.Application.Tests/Yala.Application.Tests.csproj" />
+    <Project Path="tests/Yala.Domain.Tests/Yala.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

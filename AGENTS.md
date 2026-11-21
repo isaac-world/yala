@@ -190,7 +190,7 @@ Not MAUI. Each app keeps its own models aligned with `/api/v1`. No shared UI cod
 
 ## 7. Repo structure
 
-Nothing under `src/` or `tests/` exists yet. This is the layout to create ([#12](https://github.com/isaac-world/yala/issues/12), [#13](https://github.com/isaac-world/yala/issues/13)).
+This is the layout ([#12](https://github.com/isaac-world/yala/issues/12), [#13](https://github.com/isaac-world/yala/issues/13)). `yala-android`, `yala-ios`, and `docker-compose.yml` are later.
 
 ```
 yala/
@@ -259,7 +259,7 @@ GitHub Actions on pull requests to `main` ([#15](https://github.com/isaac-world/
 | Web | `npm ci`, `npm run lint`, `npm test`, `npm run build` on Node 22 |
 | Docker | Build the image. A broken Dockerfile fails the pull request |
 
-`permissions: contents: read`. Cancel older runs in the same concurrency group.
+`permissions: contents: read`. Cancel older runs in the same concurrency group. `.github/workflows/pr.yml` runs the backend and web jobs. The Docker job is added with the Dockerfile ([#67](https://github.com/isaac-world/yala/issues/67)).
 
 Publishing the image is open ([#77](https://github.com/isaac-world/yala/issues/77)). CI builds it and does not push it anywhere until that issue is decided. There is no deploy workflow in v1 planning.
 

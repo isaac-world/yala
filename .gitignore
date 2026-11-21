@@ -1,0 +1,44 @@
+# dotenv files
+.env
+.env.*
+!.env.example
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+TestResults/
+coverage*.json
+coverage*.xml
+coverage*.info
+*.binlog
+
+# IDE
+.vs/
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.user
+*.suo
+*.rsuser
+
+# Node
+node_modules/
+dist/
+dist-ssr
+*.local
+
+# SQLite. The default file is data/yala.db. YALA_DB_PATH can point elsewhere.
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# OS
+.DS_Store
+Thumbs.db

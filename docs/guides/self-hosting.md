@@ -8,7 +8,7 @@ Where the image is published is open ([#77](https://github.com/isaac-world/yala/
 
 ## Settings
 
-Every setting uses the `YALA_` prefix and lives in `.env`. `.env.example` will list them with comments and empty secrets ([#63](https://github.com/isaac-world/yala/issues/63), [#66](https://github.com/isaac-world/yala/issues/66)).
+Every setting uses the `YALA_` prefix and lives in `.env`. `.env.example` lists them with comments and empty secrets. The API reads `YALA_DB_PATH` today. The other settings are not read until their issues land. Compose wiring is still [#66](https://github.com/isaac-world/yala/issues/66).
 
 | Setting | Purpose |
 | --- | --- |
@@ -28,7 +28,7 @@ Outside Development, a missing SMTP setup fails the reset request closed. It doe
 
 ## First start
 
-These steps are the plan for when [#66](https://github.com/isaac-world/yala/issues/66) has added `docker-compose.yml` and `.env.example`. They cannot be followed on this branch.
+`.env.example` is in the repository. These steps still cannot be followed until [#66](https://github.com/isaac-world/yala/issues/66) adds `docker-compose.yml`. Running the API and the web app without Docker is in [Local development](local-development.md).
 
 1. Copy `.env.example` to `.env`.
 2. Set `YALA_JWT_SIGNING_KEY` and `YALA_PUBLIC_URL`. Fill in SMTP if people should be able to reset passwords.
