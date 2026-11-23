@@ -1,6 +1,17 @@
+export type ButtonVariant = 'primary' | 'quiet'
+export type ButtonSize = 'touch' | 'comfort'
+
+export function buttonClassName(variant: ButtonVariant, size: ButtonSize = 'touch') {
+  const height = size === 'comfort' ? 'min-h-14' : 'min-h-touch'
+  const type = size === 'comfort' ? 'text-body' : 'text-label'
+  const shared = `inline-flex ${height} items-center justify-center gap-2 rounded-md px-4 ${type} transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`
+  if (variant === 'primary') {
+    return `${shared} bg-accent text-on-accent disabled:bg-surface-3 disabled:text-tertiary`
+  }
+  return `${shared} bg-transparent text-ink disabled:text-tertiary`
+}
+
 export const buttonClass = {
-  primary:
-    'inline-flex min-h-touch items-center justify-center gap-2 rounded-md bg-accent px-4 text-label text-on-accent transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-surface-3 disabled:text-tertiary',
-  quiet:
-    'inline-flex min-h-touch items-center justify-center gap-2 rounded-md bg-transparent px-4 text-label text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:text-tertiary',
+  primary: buttonClassName('primary'),
+  quiet: buttonClassName('quiet'),
 } as const

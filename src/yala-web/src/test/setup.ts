@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
+
+import { resetAuthForTests } from '../auth/bootstrap.ts'
 
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
@@ -20,4 +22,8 @@ if (typeof window.matchMedia !== 'function') {
 
 afterEach(() => {
   cleanup()
+  resetAuthForTests()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+  window.history.pushState({}, '', '/')
 })

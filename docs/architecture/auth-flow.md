@@ -161,3 +161,9 @@ curl -s -X POST http://localhost:5080/api/v1/auth/password/reset \
   -H 'content-type: application/json' \
   -d '{"token":"<token>","newPassword":"new-password-1"}'
 ```
+
+## Web app
+
+The browser keeps the access token in memory and the refresh token in `localStorage` under `yala.refreshToken`. A reload sends that refresh token to `POST /api/v1/auth/refresh` before it paints a signed-in page, and shows a skeleton until that check finishes. Concurrent 401 responses share one refresh call. Each failed request is retried once with the new access token. If that refresh fails, the app clears the session and opens `/login`.
+
+Sign-in, registration, forgot password, and reset password are the public screens. The reset page is `/reset-password?token=...`, the same path `PasswordResetEmail.BuildLink` writes into the email. `/`, `/settings`, and the rest of the signed-in shell redirect to `/login` until the session is restored, then return to the page the person asked for. Registration stays hidden when `registrationOpen` is false.

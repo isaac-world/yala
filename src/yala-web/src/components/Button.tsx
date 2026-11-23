@@ -1,11 +1,18 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-import { buttonClass } from './buttonClass.ts'
+import { buttonClassName, type ButtonSize, type ButtonVariant } from './buttonClass.ts'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: keyof typeof buttonClass
+  variant?: ButtonVariant
+  size?: ButtonSize
 }
 
-export function Button({ variant = 'quiet', className = '', type = 'button', ...props }: ButtonProps) {
-  return <button type={type} className={`${buttonClass[variant]} ${className}`} {...props} />
+export function Button({
+  variant = 'quiet',
+  size = 'touch',
+  className = '',
+  type = 'button',
+  ...props
+}: ButtonProps) {
+  return <button type={type} className={`${buttonClassName(variant, size)} ${className}`} {...props} />
 }
