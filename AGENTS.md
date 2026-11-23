@@ -128,8 +128,8 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 
 [#7](https://github.com/isaac-world/yala/issues/7), [#53](https://github.com/isaac-world/yala/issues/53), [#61](https://github.com/isaac-world/yala/issues/61)
 
-- Every screen works at about 390px and 1280px wide. Touch targets are at least 48px.
-- English only. Light appearance only.
+- Every screen works at about 390px and 1280px wide. Touch targets are at least 44px on the web, and at least 48dp on Android later. An icon button has a visible label.
+- English only. Light and dark appearance, switched at runtime. See [UI and UX](#64-ui-and-ux).
 - Destructive actions (delete entry, log type, track, and import) go through one confirm dialog that states the counts. Cancel is the default focus.
 - Every list has loading, empty, and error states.
 
@@ -143,7 +143,7 @@ Do not add these in v1:
 - Sharing, social features, or multiple people collaborating on one track
 - Tasks, to-dos, or habits with a schedule
 - Payments or accounts beyond email and password
-- Themes, dark mode, or a component library
+- A third-party component library
 - Languages other than English
 - Admin screens
 - .NET MAUI, or any shared UI between web, Android, and iOS
@@ -176,7 +176,8 @@ Layer references: Domain references nothing. Application references Domain. Infr
 - React 19, TypeScript, Vite, Tailwind CSS 4 (`@tailwindcss/vite`).
 - TanStack Query for server state, Zustand for client state, react-router for routes.
 - oxlint (`npm run lint`). Vitest, Testing Library, and jsdom (`npm test`).
-- The dev server proxies `/api` to the local API. Production is same-origin: the API serves the built files. No CORS configuration is required in production.
+- Visual design uses the semantic tokens in `design/tokens.json`. See [UI and UX](#64-ui-and-ux).
+- The dev server proxies `/api` and `/health` to the local API. Production is same-origin: the API serves the built files. No CORS configuration is required in production.
 - Access token in memory. Refresh token persisted so a reload stays signed in.
 
 ### 6.3 Native apps, after v1
@@ -186,14 +187,27 @@ Not MAUI. Each app keeps its own models aligned with `/api/v1`. No shared UI cod
 1. Android: Kotlin and Jetpack Compose ([#71](https://github.com/isaac-world/yala/issues/71)), after the web app is released.
 2. iOS: Swift and SwiftUI ([#74](https://github.com/isaac-world/yala/issues/74)), after Android.
 
+### 6.4 UI and UX
+
+The visual rules live in [docs/design/README.md](docs/design/README.md). Token roles and the generator live in [docs/design/tokens.md](docs/design/tokens.md). The decision is [ADR 0003](docs/architecture/adr-0003-design-tokens-and-themes.md).
+
+- `design/tokens.json` is the source of truth. Components use the generated semantic tokens. Do not put raw hex, raw px, or raw durations in a component.
+- A theme is data. Add it to the token file and regenerate. Do not branch components on a theme id.
+- Quiet Iris is the default. Dark values are their own colors, not an inversion of light.
+- The calendar day is the hero. Logging a day takes at most two taps. Today is an accent ring, so the filled button on that screen is "Log today".
+- A pull request that changes the web UI fills in the checklist in [.github/pull_request_template.md](.github/pull_request_template.md). That includes light and dark, phone and desktop, 200% text, and screenshots.
+- Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source. Ideas from those apps are fine. The implementation is ours.
+
 ---
 
 ## 7. Repo structure
 
-Nothing under `src/` or `tests/` exists yet. This is the layout to create ([#12](https://github.com/isaac-world/yala/issues/12), [#13](https://github.com/isaac-world/yala/issues/13)).
+This is the layout ([#12](https://github.com/isaac-world/yala/issues/12), [#13](https://github.com/isaac-world/yala/issues/13)). `yala-android`, `yala-ios`, and `docker-compose.yml` are later.
 
 ```
 yala/
+├── design/
+│   └── tokens.json          # source of truth for themes
 ├── src/
 │   ├── Yala.Domain/
 │   ├── Yala.Application/
@@ -208,6 +222,7 @@ yala/
 │   └── Yala.Api.Tests/           # WebApplicationFactory
 ├── docs/
 │   ├── architecture/
+│   ├── design/
 │   └── guides/
 ├── docker-compose.yml       # one service, #66
 ├── .env.example
@@ -256,10 +271,10 @@ GitHub Actions on pull requests to `main` ([#15](https://github.com/isaac-world/
 | Job | What it runs |
 | --- | --- |
 | Backend | `dotnet format --verify-no-changes`, Release build, `dotnet test` (xUnit, Reqnroll, API integration tests) |
-| Web | `npm ci`, `npm run lint`, `npm test`, `npm run build` on Node 22 |
+| Web | `npm ci`, `npm run tokens:check`, `npm run lint`, `npm test`, `npm run build` on Node 22 |
 | Docker | Build the image. A broken Dockerfile fails the pull request |
 
-`permissions: contents: read`. Cancel older runs in the same concurrency group.
+`permissions: contents: read`. Cancel older runs in the same concurrency group. `.github/workflows/pr.yml` runs the backend and web jobs. The Docker job is added with the Dockerfile ([#67](https://github.com/isaac-world/yala/issues/67)).
 
 Publishing the image is open ([#77](https://github.com/isaac-world/yala/issues/77)). CI builds it and does not push it anywhere until that issue is decided. There is no deploy workflow in v1 planning.
 

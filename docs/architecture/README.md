@@ -9,6 +9,9 @@ Planning notes for Yala. The decisions below match the open issues. They are not
 | [Entity-relationship diagram](erd.md) | User, tokens, tracks, log types, entries, and delete cascades |
 | [ADR 0001 — SQLite](adr-0001-sqlite.md) | SQLite as the only database in v1 |
 | [ADR 0002 — Email and password](adr-0002-auth-email-password.md) | Accounts, sessions, and password reset |
+| [ADR 0003 — Design tokens and themes](adr-0003-design-tokens-and-themes.md) | One token file, runtime theme switching, no hand-edited CSS |
+| [Design principles](../design/README.md) | How a Yala screen should look and behave |
+| [Design tokens](../design/tokens.md) | Token roles and how to add a theme |
 
 ## Still to write
 
@@ -22,4 +25,4 @@ These are tracked as issues. Do not add them by guessing.
 
 Diagrams use Mermaid in Markdown. New decisions go in `adr-NNNN-title.md`.
 
-The planned install steps are in [Self-hosting](../guides/self-hosting.md). How to back up the database is open ([#75](https://github.com/isaac-world/yala/issues/75)). Where to publish the image is open ([#77](https://github.com/isaac-world/yala/issues/77)).
+How to run the API and the web app on a machine is in [Local development](../guides/local-development.md). The planned install steps are in [Self-hosting](../guides/self-hosting.md). How to back up the database is open ([#75](https://github.com/isaac-world/yala/issues/75)). Where to publish the image is open ([#77](https://github.com/isaac-world/yala/issues/77)).

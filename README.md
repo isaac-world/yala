@@ -4,7 +4,7 @@ Tap a day, pick what happened, and add an optional short note. Yala shows how ma
 
 It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
 
-**Status:** planning. No application code yet. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)).
+**Status:** the foundation is in place: the .NET solution, the web app shell, SQLite, and pull request CI. Features are not built yet. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)).
 
 ## Planned for v1
 
@@ -22,6 +22,7 @@ Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#1
 
 - [Project instructions](AGENTS.md)
 - [Architecture](docs/architecture/README.md)
+- [Local development](docs/guides/local-development.md)
 - [Self-hosting (planned)](docs/guides/self-hosting.md)
 
 ## Credits

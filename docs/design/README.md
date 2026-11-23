@@ -1,0 +1,83 @@
+# Yala design
+
+This is the visual language for the web app. The token values live in [`design/tokens.json`](../../design/tokens.json). How those values are shaped is in [tokens.md](tokens.md). The decision is [ADR 0003](../architecture/adr-0003-design-tokens-and-themes.md).
+
+The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be checked. Ideas here are our own. Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source.
+
+## Principles
+
+- One screen has one hero and at most one filled button. Everything else is quiet.
+- Surfaces are neutral. One accent does the work. A color means a role: accent, success, warning, danger, info, or a log type.
+- Dark mode has its own values. It is not the light palette inverted.
+- Status is a word as well as a color. Today is an accent ring, not a filled day.
+- Motion is short, at most 500ms, and eased. It shows where something came from. `prefers-reduced-motion` turns it off.
+- Loading is a skeleton. The page background is set before JavaScript paints, so there is no white flash.
+- Empty and error copy says what is going on and what to do.
+- Text at 200% reflows. It does not clip.
+- Touch targets are at least 44px and have a visible label.
+- A phone width uses a bottom sheet. A desktop width uses a dialog, and the navigation moves from the bottom bar to a sidebar at 1024px.
+- Copy is short, plain, and honest. Strings live in one module so they can be translated later. The app ships English only.
+
+## The calendar
+
+The day is the hero. Tap a date and a sheet of log types opens. Tap a type to log it. Tap it again to undo it. That is at most two taps. "Add a note" is a quiet link, not a second filled button. Where the browser allows it, the tap sends a short `navigator.vibrate` pulse.
+
+Today is an accent ring. The single filled button on the calendar is "Log today".
+
+A log type stores a color key, not a hex: sage, lilac, amber, slate, lake, clay, rose, olive, in that order. Each theme and mode maps the key to a color.
+
+A stat tile is a big number in the display face, with tabular figures, and a smaller lighter unit beside it.
+
+## Themes
+
+Quiet Iris is the default. Its UI face is Manrope and its display face is Space Grotesk. Dusk Plum uses Atkinson Hyperlegible Next and Bricolage Grotesque. The files are self-hosted. Each family keeps its OFL license beside the files. There is no font CDN.
+
+The app stores two fields:
+
+- `theme`: any id registered in the token file
+- `mode`: `light`, `dark`, or `system`
+
+`system` follows `prefers-color-scheme` and updates while the page is open. The pair is saved in `localStorage` under `yala.appearance`. A later API can store the same pair per user. The store is written so that swap does not touch the components.
+
+Switching applies on the next frame. The document gets `data-theme` and `data-mode`, and the CSS variables change with them.
+
+An unknown theme id falls back to Quiet Iris and the corrected value is saved.
+
+### Add a theme
+
+1. Add `themes.<id>.light` and `themes.<id>.dark` colors to `design/tokens.json`, plus `font.ui` and `font.display` with the self-hosted file paths.
+2. Put the font files and their `OFL.txt` under `src/yala-web/public/fonts/`.
+3. From `src/yala-web`, run `npm run tokens`.
+4. The Settings list picks the new theme up from the generated registry. Do not edit a component to mention the new id.
+
+## Token roles
+
+| Role | Use |
+| --- | --- |
+| canvas, canvasDeep | Page background |
+| surface1, surface2, surface3 | Cards, sheets, pressed rows |
+| line | Borders |
+| ink, muted, tertiary | Primary, secondary, and large-or-disabled text |
+| accent, onAccent | The one filled action, and the text on it |
+| accent2, accent3 | Secondary emphasis, used rarely |
+| success, warning, danger, info | Status. Always with a word |
+| scrim | The sheet and dialog backdrop |
+| logType.* | The swatch for a log type, named on screen |
+| type.* | The type scale. Display roles use the theme's display face |
+| space, radius, motion, size | Layout, corners, time, and the touch, icon, and day sizes |
+
+## Contrast
+
+Checked as WCAG contrast ratios. Normal text needs 4.5:1. Large text and UI graphics need 3:1.
+
+Quiet Iris light, tertiary `#7A7A74` on canvas `#F6F6F4` is 3.99:1, and on white it is 4.32:1. Both miss 4.5:1. Use tertiary for large text or disabled text only. Dusk Plum light tertiary `#767676` on canvas `#F7F7F7` is 4.24:1. Same rule.
+
+Quiet Iris light info `#3878AA` on canvas is 4.38:1 and on white is 4.73:1. Dusk Plum light info on its canvas is 4.42:1. Use info for icons and bold text, not for small body copy.
+
+Muted text is about 6:1 on canvas. Ink is about 16:1. Accent on `onAccent` is 6.62:1 in Quiet Iris light, 7.83:1 in Quiet Iris dark, 7.15:1 in Dusk Plum light, and 8.46:1 in Dusk Plum dark. Dark tertiary clears 4.5:1 (5.40:1 Quiet Iris, 5.55:1 Dusk Plum).
+
+Log-type colors sit close to each other. The closest Quiet Iris light pair, amber and rose, is about 1:1. A swatch without the name is not enough for someone who cannot separate those hues. Light log colors also fail as small text: sage on white is 4.36:1. Draw them as swatches and set the name in ink. Dark log colors on the dark canvas are all above 7:1.
+
+## Brand
+
+The mark is Day dots: three circles on a rounded square, larger toward the right. The in-app mark uses the current accent and `onAccent`, so it follows the theme. The favicon and the installed icon use the Quiet Iris pair. Light is `#4A4FC0` with white dots. Dark is `#A2A7FF` with `#15163D` dots. The wordmark is "YALA", wide-tracked, in the theme's display face at bold.

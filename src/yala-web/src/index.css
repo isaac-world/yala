@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "./generated/tokens.css";
+
+body {
+  margin: 0;
+}
