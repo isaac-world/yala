@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Yala.Api\Yala.Api.csproj" />
+    <ProjectReference Include="..\..\src\Yala.Application\Yala.Application.csproj" />
+    <ProjectReference Include="..\..\src\Yala.Domain\Yala.Domain.csproj" />
     <ProjectReference Include="..\..\src\Yala.Infrastructure\Yala.Infrastructure.csproj" />
   </ItemGroup>
 

@@ -1,6 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
+using Yala.Domain.Sessions;
+using Yala.Domain.Tracks;
+using Yala.Domain.Users;
+
 namespace Yala.Infrastructure.Persistence;
 
 public sealed class YalaDbContext : DbContext
@@ -8,6 +12,19 @@ public sealed class YalaDbContext : DbContext
     public YalaDbContext(DbContextOptions<YalaDbContext> options)
         : base(options)
     {
+    }
+
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<Track> Tracks => Set<Track>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(YalaDbContext).Assembly);
     }
 }
 

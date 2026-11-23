@@ -9,6 +9,7 @@ Planning notes for Yala. The decisions below match the open issues. They are not
 | [Entity-relationship diagram](erd.md) | User, tokens, tracks, log types, entries, and delete cascades |
 | [ADR 0001 — SQLite](adr-0001-sqlite.md) | SQLite as the only database in v1 |
 | [ADR 0002 — Email and password](adr-0002-auth-email-password.md) | Accounts, sessions, and password reset |
+| [Authentication flow](auth-flow.md) | How register, sign-in, refresh, and reset run |
 | [ADR 0003 — Design tokens and themes](adr-0003-design-tokens-and-themes.md) | One token file, runtime theme switching, no hand-edited CSS |
 | [Design principles](../design/README.md) | How a Yala screen should look and behave |
 | [Design tokens](../design/tokens.md) | Token roles and how to add a theme |

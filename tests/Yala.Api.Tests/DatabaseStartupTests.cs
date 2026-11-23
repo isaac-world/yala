@@ -27,7 +27,8 @@ public sealed class DatabaseStartupTests
 
                 File.Exists(databasePath).Should().BeTrue();
                 applied = await ReadAppliedMigrationsAsync(first);
-                applied.Should().ContainSingle(name => name.EndsWith("_InitialCreate", StringComparison.Ordinal));
+                applied.Should().Contain(name => name.EndsWith("_InitialCreate", StringComparison.Ordinal));
+                applied.Should().Contain(name => name.EndsWith("_AddAuthentication", StringComparison.Ordinal));
                 (await ReadPendingMigrationsAsync(first)).Should().BeEmpty();
                 await AssertPragmasAsync(first);
             }

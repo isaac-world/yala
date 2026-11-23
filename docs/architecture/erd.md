@@ -25,7 +25,7 @@ erDiagram
         string tokenHash "SHA-256 of the secret"
         datetime expiresAt
         datetime revokedAt "null while active"
-        uuid replacedByTokenId FK "null until rotated"
+        uuid replacedByTokenId "id only, not a foreign key"
     }
     PASSWORD_RESET_TOKEN {
         uuid id PK
@@ -71,7 +71,19 @@ Deletes are database cascades. The web app still asks first and shows the counts
 | Log type | Its entries | [#31](https://github.com/isaac-world/yala/issues/31) |
 | Entry | Nothing else | A single log line |
 
-`REFRESH_TOKEN.replacedByTokenId` points at the newer token after a rotation. Deleting a token does not delete the token that replaced it.
+`REFRESH_TOKEN.replacedByTokenId` stores the id of the newer token after a rotation. It is not a database foreign key, so deleting one token leaves the token that replaced it, and deleting a user can remove every token in one cascade.
+
+## What is stored today
+
+The auth migration creates `Users`, `RefreshTokens`, `PasswordResetTokens`, and `Tracks`. Log types and entries stay in the diagram as the target model. Their tables arrive with later epics.
+
+| Secret | Lifetime | Stored as |
+| --- | --- | --- |
+| Access token | 15 minutes | Not stored. It is an HS256 JWT. |
+| Refresh token | 30 days | SHA-256 hash, plus `revokedAt` and `replacedByTokenId` |
+| Password reset token | 1 hour | SHA-256 hash, plus `usedAt` |
+
+`IX_Tracks_OneDefaultPerUser` is a partial unique index on `userId` where `isDefault` is true. Registration creates that one default track and names it "My Track".
 
 ## Constraints worth keeping visible
 

@@ -17,11 +17,13 @@ dotnet test Yala.slnx
 dotnet run --project src/Yala.Api
 ```
 
-`dotnet run` uses `src/Yala.Api/Properties/launchSettings.json` and the project directory as its working directory. The API listens on `http://localhost:5080`. `GET /health` returns `{ "status": "ok" }`. Routes for later features hang off `/api/v1`.
+`dotnet run` uses `src/Yala.Api/Properties/launchSettings.json` and the project directory as its working directory. The API listens on `http://localhost:5080`. `GET /health` returns `{ "status": "ok" }`. Account routes are under `/api/v1/auth`.
 
 The SQLite file defaults to `data/yala.db`, relative to that working directory, so this command creates `src/Yala.Api/data/yala.db`. The first start creates the file and applies migrations. A later start leaves an up-to-date file unchanged. The connection uses WAL mode and foreign keys.
 
-Set `YALA_DB_PATH` to use another file. An absolute path is the right choice in a container (`/data/yala.db`). The API reads the variable from the environment. It does not load `.env` itself. Copy `.env.example` to `.env` when you want the names written down, then export the ones you need. The other `YALA_` names in that file are not read yet.
+Set `YALA_DB_PATH` to use another file. An absolute path is the right choice in a container (`/data/yala.db`). The API reads variables from the environment. It does not load `.env` itself. Copy `.env.example` to `.env` when you want the names written down, then export the ones you need.
+
+`dotnet run` uses the Development environment, so it starts without `YALA_JWT_SIGNING_KEY` and uses a built-in local signing key. Outside Development the process refuses to start until that key is set and is at least 32 bytes. `YALA_ALLOW_REGISTRATION` defaults to `true`. `YALA_PUBLIC_URL` is the base of password-reset links. Without SMTP, Development writes the reset email, including the link, to the log. Any other environment fails that request and does not log the token. `YALA_PORT` is not read by the API. The account routes are described in [Authentication flow](../architecture/auth-flow.md).
 
 ## Web
 
