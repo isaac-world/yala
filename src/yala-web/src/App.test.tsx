@@ -1,9 +1,20 @@
 import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import { App } from './App.tsx'
 
-test('renders the app shell', () => {
+test('renders the calendar shell and the server status', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: 'ok' }),
+    }),
+  )
+
   render(<App />)
-  expect(screen.getByRole('heading', { name: 'Yala' })).toBeInTheDocument()
+
+  expect(screen.getAllByText('YALA').length).toBeGreaterThan(0)
+  expect(screen.getByRole('button', { name: 'Log today' })).toBeInTheDocument()
+  expect((await screen.findAllByText('Online')).length).toBeGreaterThan(0)
 })

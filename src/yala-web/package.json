@@ -8,9 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "tokens": "node scripts/generate-tokens.mjs",
+    "tokens:check": "node scripts/generate-tokens.mjs --check",
+    "build": "npm run tokens:check && tsc -b && vite build",
     "lint": "oxlint",
-    "test": "vitest run",
+    "test": "npm run tokens:check && vitest run",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -3,7 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#4A4FC0" />
     <title>Yala</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- yala-theme-boot:start -->
+    <style>
+      html {
+        background: var(--yala-boot-canvas, #F6F6F4);
+        color: var(--yala-boot-ink, #1B1B1A);
+        color-scheme: light;
+      }
+    </style>
+    <script>
+      (function () {
+        var key = "yala.appearance"
+        var palette = {"quiet-iris":{"light":{"canvas":"#F6F6F4","ink":"#1B1B1A","accent":"#4A4FC0"},"dark":{"canvas":"#121212","ink":"#EDEDEA","accent":"#A2A7FF"}},"dusk-plum":{"light":{"canvas":"#F7F7F7","ink":"#161616","accent":"#7A3F8F"},"dark":{"canvas":"#0F0F0F","ink":"#F0F0F0","accent":"#D9A2EC"}}}
+        var fallback = "quiet-iris"
+        var theme = fallback
+        var mode = 'system'
+        try {
+          var saved = JSON.parse(localStorage.getItem(key) || '')
+          if (saved && Object.prototype.hasOwnProperty.call(palette, saved.theme)) theme = saved.theme
+          if (saved && (saved.mode === 'light' || saved.mode === 'dark' || saved.mode === 'system')) mode = saved.mode
+        } catch (error) {
+          theme = fallback
+        }
+        var resolved = mode
+        if (mode === 'system') {
+          resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
+        var colors = palette[theme][resolved]
+        var root = document.documentElement
+        root.dataset.theme = theme
+        root.dataset.mode = resolved
+        root.dataset.modePreference = mode
+        root.style.setProperty('--yala-boot-canvas', colors.canvas)
+        root.style.setProperty('--yala-boot-ink', colors.ink)
+        root.style.colorScheme = resolved
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', colors.accent)
+      })()
+    </script>
+    <!-- yala-theme-boot:end -->
   </head>
   <body>
     <div id="root"></div>
