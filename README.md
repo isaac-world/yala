@@ -4,11 +4,11 @@ Tap a day, pick what happened, and add an optional short note. Yala shows how ma
 
 It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
 
-**Status:** the foundation is in place: the .NET solution, the web app shell, SQLite, and pull request CI. Features are not built yet. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)).
+**Status:** the API has email and password accounts. The web shell is in place. Track management, entries, and the account screens are still to come. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)).
 
 ## Planned for v1
 
-- Email and password accounts, including a forgot-password email ([#2](https://github.com/isaac-world/yala/issues/2))
+- Email and password accounts, including a forgot-password email ([#2](https://github.com/isaac-world/yala/issues/2)). The API routes are in place. The screens come with the web app.
 - Tracks and log types ([#3](https://github.com/isaac-world/yala/issues/3))
 - Entries on a month calendar ([#4](https://github.com/isaac-world/yala/issues/4))
 - Counts, days since last, and streaks ([#5](https://github.com/isaac-world/yala/issues/5))

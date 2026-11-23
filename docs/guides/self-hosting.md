@@ -8,21 +8,21 @@ Where the image is published is open ([#77](https://github.com/isaac-world/yala/
 
 ## Settings
 
-Every setting uses the `YALA_` prefix and lives in `.env`. `.env.example` lists them with comments and empty secrets. The API reads `YALA_DB_PATH` today. The other settings are not read until their issues land. Compose wiring is still [#66](https://github.com/isaac-world/yala/issues/66).
+Every setting uses the `YALA_` prefix and lives in `.env`. `.env.example` lists them with comments and empty secrets. The API reads the database path and the account settings below. `YALA_PORT` is still only for Compose. Compose wiring is still [#66](https://github.com/isaac-world/yala/issues/66). How the account routes behave is in [Authentication flow](../architecture/auth-flow.md).
 
 | Setting | Purpose |
 | --- | --- |
 | `YALA_DB_PATH` | SQLite file. Default `data/yala.db`. The container uses `/data/yala.db` on the `yala_data` volume. |
-| `YALA_JWT_SIGNING_KEY` | HS256 key for access tokens. Required outside Development. The app refuses to start without it. |
-| `YALA_PUBLIC_URL` | Public base URL. Password-reset links are built from it. |
+| `YALA_JWT_SIGNING_KEY` | HS256 key for access tokens. At least 32 bytes. Required outside Development. The app refuses to start without it. Development uses a built-in local key when this is unset. |
+| `YALA_PUBLIC_URL` | Public base URL. Password-reset links are `{url}/reset-password?token=...`. |
 | `YALA_ALLOW_REGISTRATION` | `true` (default) or `false`. Registration stays open while no user exists, even when this is `false`. |
 | `YALA_PORT` | Host port published by Compose. |
-| `YALA_SMTP_HOST` | SMTP server. Optional. Missing SMTP only disables password-reset email. |
+| `YALA_SMTP_HOST` | SMTP server. Optional. Without it, password reset cannot send mail. |
 | `YALA_SMTP_PORT` | SMTP port. |
 | `YALA_SMTP_USERNAME` | SMTP username. |
 | `YALA_SMTP_PASSWORD` | SMTP password. |
 | `YALA_SMTP_FROM` | From address on the reset email. |
-| `YALA_SMTP_SECURITY` | `none`, `starttls`, or `tls`. |
+| `YALA_SMTP_SECURITY` | `none`, `starttls`, or `tls`. Empty means `starttls`. |
 
 Outside Development, a missing SMTP setup fails the reset request closed. It does not stop the app, and it does not write the reset token to the log ([#26](https://github.com/isaac-world/yala/issues/26)).
 

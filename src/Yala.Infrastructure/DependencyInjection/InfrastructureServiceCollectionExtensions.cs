@@ -2,15 +2,33 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Yala.Application.Auth;
+using Yala.Infrastructure.Auth;
 using Yala.Infrastructure.Persistence;
 
 namespace Yala.Infrastructure.DependencyInjection;
 
 public static class InfrastructureServiceCollectionExtensions
 {
-    public static IServiceCollection AddYalaInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddYalaInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        bool isDevelopment)
     {
-        return services.AddYalaInfrastructure(configuration["YALA_DB_PATH"]);
+        services.AddYalaInfrastructure(configuration["YALA_DB_PATH"]);
+        services.AddSingleton(YalaAuthConfiguration.ReadJwt(configuration, isDevelopment));
+        services.AddSingleton(YalaAuthConfiguration.ReadRegistration(configuration));
+        services.AddSingleton(YalaAuthConfiguration.ReadEmail(configuration, isDevelopment));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
+        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        services.AddSingleton<IEmailTransport, MailKitEmailTransport>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ITrackRepository, TrackRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        return services;
     }
 
     public static IServiceCollection AddYalaInfrastructure(this IServiceCollection services, string? databasePath)
