@@ -1,5 +1,6 @@
 import { copy } from '../copy.ts'
 import { themes, type Mode } from '../generated/themes.ts'
+import { AccountSection } from './AccountSection.tsx'
 import { modeOptions, useAppearance } from '../theme/appearance.ts'
 
 const modeLabels: Record<Mode, string> = {
@@ -16,7 +17,8 @@ export function SettingsPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-8">
-      <h1 className="text-h2">{copy.settings.title}</h1>
+      <h1 className="text-h2 text-h-2">{copy.settings.title}</h1>
+      <AccountSection />
       <ChoiceGroup
         legend={copy.settings.theme}
         hint={copy.settings.themeHint}
@@ -53,7 +55,7 @@ function ChoiceGroup({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-h3">{legend}</legend>
+      <legend className="text-h3 text-h-3">{legend}</legend>
       {hint ? <p className="text-small text-muted">{hint}</p> : null}
       {options.map((option) => (
         <label
