@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 using Yala.Application.Auth;
 using Yala.Domain.Sessions;
@@ -35,28 +36,6 @@ public sealed class UserRepository : IUserRepository
     public async Task AddAsync(User user, CancellationToken cancellationToken)
     {
         await _database.Users.AddAsync(user, cancellationToken);
-    }
-}
-
-public sealed class TrackRepository : ITrackRepository
-{
-    private readonly YalaDbContext _database;
-
-    public TrackRepository(YalaDbContext database)
-    {
-        _database = database;
-    }
-
-    public async Task AddAsync(Track track, CancellationToken cancellationToken)
-    {
-        await _database.Tracks.AddAsync(track, cancellationToken);
-    }
-
-    public Task<Track?> FindDefaultForUserAsync(Guid userId, CancellationToken cancellationToken)
-    {
-        return _database.Tracks.FirstOrDefaultAsync(
-            track => track.UserId == userId && track.IsDefault,
-            cancellationToken);
     }
 }
 
@@ -129,14 +108,92 @@ public sealed class EfUnitOfWork : IUnitOfWork
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+            await _database.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            await _database.SaveChangesAsync(cancellationToken);
+            await SaveDefaultAwareAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException exception) when (IsUniqueEmail(exception))
         {
             throw new EmailAlreadyUsedException(exception.Message, exception);
         }
+    }
+
+    /// <summary>
+    /// The partial unique index allows only one default track per user, and SQLite checks it
+    /// per statement. Clear or delete the previous default before the new one is written,
+    /// inside this transaction.
+    /// </summary>
+    private async Task SaveDefaultAwareAsync(CancellationToken cancellationToken)
+    {
+        List<EntityEntry<Track>> promotions = [];
+        bool removesDefault = false;
+        foreach (EntityEntry<Track> entry in _database.ChangeTracker.Entries<Track>())
+        {
+            if (IsPromotion(entry))
+            {
+                promotions.Add(entry);
+            }
+
+            if (RemovesDefault(entry))
+            {
+                removesDefault = true;
+            }
+        }
+
+        if (promotions.Count == 0 || !removesDefault)
+        {
+            await _database.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
+        foreach (EntityEntry<Track> promotion in promotions)
+        {
+            promotion.Property(track => track.IsDefault).CurrentValue = false;
+        }
+
+        await _database.SaveChangesAsync(cancellationToken);
+
+        foreach (EntityEntry<Track> promotion in promotions)
+        {
+            promotion.Property(track => track.IsDefault).CurrentValue = true;
+        }
+
+        await _database.SaveChangesAsync(cancellationToken);
+    }
+
+    private static bool IsPromotion(EntityEntry<Track> entry)
+    {
+        if (entry.State == EntityState.Added)
+        {
+            return entry.Entity.IsDefault;
+        }
+
+        if (entry.State != EntityState.Modified)
+        {
+            return false;
+        }
+
+        PropertyEntry<Track, bool> property = entry.Property(track => track.IsDefault);
+        return property.IsModified && entry.Entity.IsDefault && !property.OriginalValue;
+    }
+
+    private static bool RemovesDefault(EntityEntry<Track> entry)
+    {
+        if (entry.State == EntityState.Deleted)
+        {
+            return entry.Property(track => track.IsDefault).OriginalValue;
+        }
+
+        if (entry.State != EntityState.Modified)
+        {
+            return false;
+        }
+
+        PropertyEntry<Track, bool> property = entry.Property(track => track.IsDefault);
+        return property.IsModified && property.OriginalValue && !entry.Entity.IsDefault;
     }
 
     private static bool IsUniqueEmail(DbUpdateException exception)

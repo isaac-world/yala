@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 
+using Yala.Api.Tracks;
 using Yala.Infrastructure.Auth;
 
 namespace Yala.Api.Auth;
@@ -96,5 +97,11 @@ public static class ApiServiceCollectionExtensions
         services.AddScoped<FluentValidation.IValidator<ChangePasswordRequest>, ChangePasswordRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<ForgotPasswordRequest>, ForgotPasswordRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<ResetPasswordRequest>, ResetPasswordRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<CreateTrackRequest>, CreateTrackRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<UpdateTrackRequest>, UpdateTrackRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<ReorderTracksRequest>, ReorderTracksRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<CreateLogTypeRequest>, CreateLogTypeRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<UpdateLogTypeRequest>, UpdateLogTypeRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<ReorderLogTypesRequest>, ReorderLogTypesRequestValidator>();
     }
 }

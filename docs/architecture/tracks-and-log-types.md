@@ -1,0 +1,71 @@
+# Tracks and log types
+
+A track groups log types for one user. Registration creates one default track named "My Track". The signed-in user is the only scope: another user's id is a 404. The decision to store a palette key instead of a hex is [ADR 0004](adr-0004-log-type-color-keys.md). The tables are in the [entity-relationship diagram](erd.md).
+
+Weeks, entries, and stats are not part of this API. `entryCount` is 0 until Epic #4. `IEntryCounter` is the seam that epic fills in. Deleting a track deletes its log types in the database. Deleting a log type will delete its entries the same way once that table exists.
+
+## Routes
+
+All of these require a bearer access token.
+
+| Method and path | Body | Success |
+| --- | --- | --- |
+| `GET /api/v1/tracks` | | The user's tracks, by position |
+| `POST /api/v1/tracks` | `{ "name" }` | `201` and the new track, added last |
+| `GET /api/v1/tracks/{id}` | | One track, including `logTypeCount` and `entryCount` |
+| `PATCH /api/v1/tracks/{id}` | `{ "name"?, "isDefault"? }` | The updated track |
+| `DELETE /api/v1/tracks/{id}` | | `204` |
+| `PUT /api/v1/tracks/order` | `{ "trackIds" }` | The tracks in the new order |
+| `GET /api/v1/tracks/{id}/log-types` | | That track's log types, each with `entryCount` |
+| `POST /api/v1/tracks/{id}/log-types` | `{ "name", "color"?, "iconKind"?, "iconValue"? }` | `201` and the new log type |
+| `PUT /api/v1/tracks/{id}/log-types/order` | `{ "logTypeIds" }` | The log types in the new order |
+| `PATCH /api/v1/log-types/{id}` | `{ "name"?, "color"?, "iconKind"?, "iconValue"? }` | The updated log type |
+| `DELETE /api/v1/log-types/{id}` | | `204` |
+
+A track response is `{ id, name, position, isDefault, logTypeCount, entryCount }`. A log type response is `{ id, trackId, name, color, iconKind, iconValue, position, entryCount }`. `color` is a palette key. `iconKind` is `none`, `emoji`, or `text`. `iconValue` is null, one emoji, or one or two letters or digits.
+
+Business failures use `{ "error", "message" }`.
+
+| Status | When |
+| --- | --- |
+| 404 | The track or log type is not the signed-in user's |
+| 409 `only_track` | That was the only track |
+| 422 `default_required` | The body sets `isDefault` to false |
+| 422 `invalid_track_order` / `invalid_log_type_order` | The id list is not each row of that set exactly once |
+| 422 `invalid_log_type_color` | The color is not a palette key |
+| 422 `invalid_log_type_icon` | The icon is not none, one emoji, or one or two letters or digits |
+| 400 | The body fails FluentValidation (for example a blank name) |
+
+Making a track the default clears the previous default in the same transaction. Deleting the default promotes the next track by position. If the deleted track was last, the first remaining track becomes the default. Omitting `color` on create picks the next palette key.
+
+## curl
+
+Replace the token and the ids. The API in local development listens on `http://localhost:5080`.
+
+```bash
+curl -s http://localhost:5080/api/v1/tracks \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+
+curl -s -X POST http://localhost:5080/api/v1/tracks \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Health"}'
+
+curl -s -X PATCH http://localhost:5080/api/v1/tracks/$TRACK_ID \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"isDefault":true}'
+
+curl -s -X PUT http://localhost:5080/api/v1/tracks/order \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"trackIds\":[\"$TRACK_ID\",\"$OTHER_TRACK_ID\"]}"
+
+curl -s -X POST http://localhost:5080/api/v1/tracks/$TRACK_ID/log-types \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Run","color":"sage","iconKind":"emoji","iconValue":"🏃"}'
+
+curl -s -X DELETE http://localhost:5080/api/v1/log-types/$LOG_TYPE_ID \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```

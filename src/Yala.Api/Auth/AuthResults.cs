@@ -32,7 +32,8 @@ public static class AuthResults
         {
             "invalid_credentials" or "invalid_refresh_token" => StatusCodes.Status401Unauthorized,
             "registration_closed" or "wrong_password" => StatusCodes.Status403Forbidden,
-            "email_taken" => StatusCodes.Status409Conflict,
+            "track_not_found" or "log_type_not_found" => StatusCodes.Status404NotFound,
+            "email_taken" or "only_track" => StatusCodes.Status409Conflict,
             "email_not_configured" or "public_url_missing" or "email_failed" => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status422UnprocessableEntity,
         };

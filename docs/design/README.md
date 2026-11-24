@@ -24,7 +24,7 @@ The day is the hero. Tap a date and a sheet of log types opens. Tap a type to lo
 
 Today is an accent ring. The single filled button on the calendar is "Log today".
 
-A log type stores a color key, not a hex: sage, lilac, amber, slate, lake, clay, rose, olive, in that order. Each theme and mode maps the key to a color.
+A log type stores a color key, not a hex: sage, lilac, amber, slate, lake, clay, rose, olive, in that order. Each theme and mode maps the key to a color. The API stores that key. See [ADR 0004](../architecture/adr-0004-log-type-color-keys.md).
 
 A stat tile is a big number in the display face, with tabular figures, and a smaller lighter unit beside it.
 

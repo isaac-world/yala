@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Yala.Application.Auth;
+using Yala.Application.Tracks;
 using Yala.Infrastructure.Auth;
 using Yala.Infrastructure.Persistence;
 
@@ -25,6 +26,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IEmailTransport, MailKitEmailTransport>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ITrackRepository, TrackRepository>();
+        services.AddScoped<ILogTypeRepository, LogTypeRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();

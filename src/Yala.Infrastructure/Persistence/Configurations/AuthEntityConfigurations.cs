@@ -46,6 +46,37 @@ public sealed class TrackConfiguration : IEntityTypeConfiguration<Track>
     }
 }
 
+public sealed class LogTypeConfiguration : IEntityTypeConfiguration<LogType>
+{
+    public void Configure(EntityTypeBuilder<LogType> builder)
+    {
+        builder.ToTable("LogTypes");
+        builder.HasKey(logType => logType.Id);
+        builder.Property(logType => logType.Id).ValueGeneratedNever();
+        builder.Property(logType => logType.Name).HasMaxLength(LogType.MaxNameLength).IsRequired();
+        builder.Property(logType => logType.ColorKey)
+            .HasColumnName("Color")
+            .HasMaxLength(LogTypeColor.MaxLength)
+            .IsRequired();
+        builder.Ignore(logType => logType.Color);
+        builder.Ignore(logType => logType.Icon);
+        builder.Property(logType => logType.IconKind)
+            .HasConversion(
+                kind => kind == IconKind.Emoji ? "emoji" : kind == IconKind.Text ? "text" : "none",
+                value => value == "emoji" ? IconKind.Emoji : value == "text" ? IconKind.Text : IconKind.None)
+            .HasMaxLength(16)
+            .IsRequired();
+        builder.Property(logType => logType.IconValue).HasMaxLength(LogTypeIcon.MaxValueLength);
+        builder.Property(logType => logType.Position).IsRequired();
+        builder.HasOne<Track>()
+            .WithMany()
+            .HasForeignKey(logType => logType.TrackId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Epic #4 adds Entry and a cascade from LogType to its entries. There is no Entry table yet.
+    }
+}
+
 public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
 {
     public void Configure(EntityTypeBuilder<RefreshToken> builder)
