@@ -1,4 +1,5 @@
 using Yala.Application.Auth;
+using Yala.Application.Data;
 using Yala.Application.Entries;
 using Yala.Application.Statistics;
 using Yala.Application.Tracks;
@@ -62,6 +63,8 @@ public sealed class AuthWorld
 
     private StatsService? _stats;
 
+    private ExportService? _exports;
+
     public AuthWorld()
     {
         Store = new InMemoryAuthStore();
@@ -100,6 +103,10 @@ public sealed class AuthWorld
     public Result<IReadOnlyList<EntryDetails>>? LastEntryList { get; set; }
 
     public Result<TrackStats>? LastStats { get; set; }
+
+    public ExportDocument? LastExport { get; set; }
+
+    public Result? LastImport { get; set; }
 
     public AuthService Auth
     {
@@ -147,6 +154,14 @@ public sealed class AuthWorld
         get
         {
             return _stats ??= new StatsService(Store, Store, Store);
+        }
+    }
+
+    public ExportService Exports
+    {
+        get
+        {
+            return _exports ??= new ExportService(Store, Store, Store, Store, Time);
         }
     }
 

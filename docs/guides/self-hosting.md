@@ -63,6 +63,6 @@ The options on the issue are: document a manual copy (stop the container and cop
 Until then, use one of these:
 
 - Stop the container and copy the `yala_data` volume.
-- Use JSON export, which downloads that user's tracks, log types, and entries. It does not include the password hash or tokens ([#49](https://github.com/isaac-world/yala/issues/49)).
+- Use JSON export (`GET /api/v1/export`), which downloads that user's tracks, log types, and entries. It does not include the password hash or tokens. See [Export and import](../api/export-import.md).
 
 Take a backup before every upgrade.

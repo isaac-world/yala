@@ -224,6 +224,22 @@ public sealed class InMemoryAuthStore :
         return Task.FromResult(entries);
     }
 
+    Task<IReadOnlyList<Entry>> IEntryRepository.ListByUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        HashSet<Guid> trackIds = _tracks
+            .Where(track => track.UserId == userId)
+            .Select(track => track.Id)
+            .ToHashSet();
+        HashSet<Guid> logTypeIds = _logTypes
+            .Where(logType => trackIds.Contains(logType.TrackId))
+            .Select(logType => logType.Id)
+            .ToHashSet();
+        IReadOnlyList<Entry> entries = _entries
+            .Where(entry => logTypeIds.Contains(entry.LogTypeId))
+            .ToList();
+        return Task.FromResult(entries);
+    }
+
     public Task RemoveAsync(Entry entry, CancellationToken cancellationToken)
     {
         _entries.Remove(entry);

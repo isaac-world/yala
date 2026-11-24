@@ -31,6 +31,7 @@ public sealed class AuthSteps
     }
 
     [Given("a user {string} with password {string}")]
+    [When("a user {string} with password {string}")]
     public async Task AUserExists(string email, string password)
     {
         await Register(email, password);

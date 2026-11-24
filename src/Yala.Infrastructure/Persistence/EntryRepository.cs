@@ -60,6 +60,16 @@ public sealed class EntryRepository : IEntryRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<Entry>> ListByUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return await (
+            from entry in _database.Entries.AsNoTracking()
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId
+            select entry).ToListAsync(cancellationToken);
+    }
+
     public Task RemoveAsync(Entry entry, CancellationToken cancellationToken)
     {
         _database.Entries.Remove(entry);

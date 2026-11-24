@@ -15,6 +15,7 @@ Planning notes for Yala. The decisions below match the open issues. They are not
 | [Tracks and log types](tracks-and-log-types.md) | Routes for tracks, the default track, and log types |
 | [Entries](entries.md) | Routes for logging, editing, and listing entries |
 | [Statistics](statistics.md) | Counts, last date, days since, and streaks |
+| [Export and import](../api/export-import.md) | Versioned JSON document, download, and replace |
 | [Design principles](../design/README.md) | How a Yala screen should look and behave |
 | [Design tokens](../design/tokens.md) | Token roles and how to add a theme |
 
@@ -26,7 +27,6 @@ These are tracked as issues. Do not add them by guessing.
 | --- | --- |
 | C4 context diagram (`c4-context.md`) | [#16](https://github.com/isaac-world/yala/issues/16) |
 | C4 container diagram (`c4-containers.md`) | [#16](https://github.com/isaac-world/yala/issues/16) |
-| Versioned JSON export format | [#52](https://github.com/isaac-world/yala/issues/52) |
 
 Diagrams use Mermaid in Markdown. New decisions go in `adr-NNNN-title.md`.
 

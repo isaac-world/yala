@@ -1,4 +1,5 @@
 using Yala.Api.Auth;
+using Yala.Api.Data;
 using Yala.Api.Entries;
 using Yala.Api.Statistics;
 using Yala.Api.Tracks;
@@ -14,6 +15,7 @@ public static class ApiRoutes
         api.MapTrackEndpoints();
         api.MapEntryEndpoints();
         api.MapStatsEndpoints();
+        api.MapExportEndpoints();
         return api;
     }
 }
