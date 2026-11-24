@@ -1,0 +1,160 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Yala.Api.Entries;
+
+public sealed record CreateEntryRequest(Guid? LogTypeId, DateOnly? Date, string? Note);
+
+public sealed record ListEntriesRequest(Guid? TrackId, Guid? LogTypeId, DateOnly? From, DateOnly? To);
+
+[JsonConverter(typeof(UpdateEntryRequestJsonConverter))]
+public sealed record UpdateEntryRequest
+{
+    public DateOnly? Date { get; init; }
+
+    public string? Note { get; init; }
+
+    public Guid? LogTypeId { get; init; }
+
+    [JsonIgnore]
+    public bool HasDate { get; init; }
+
+    [JsonIgnore]
+    public bool HasNote { get; init; }
+
+    [JsonIgnore]
+    public bool HasLogTypeId { get; init; }
+}
+
+public sealed record EntryResponse(
+    Guid Id,
+    Guid TrackId,
+    Guid LogTypeId,
+    DateOnly Date,
+    string? Note,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
+
+public sealed class UpdateEntryRequestJsonConverter : JsonConverter<UpdateEntryRequest>
+{
+    public override UpdateEntryRequest Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType is JsonTokenType.Null)
+        {
+            throw new JsonException("A request body is required.");
+        }
+
+        using JsonDocument document = JsonDocument.ParseValue(ref reader);
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            throw new JsonException("A request body is required.");
+        }
+
+        bool hasDate = false;
+        DateOnly? date = null;
+        bool hasNote = false;
+        string? note = null;
+        bool hasLogTypeId = false;
+        Guid? logTypeId = null;
+        foreach (JsonProperty property in document.RootElement.EnumerateObject())
+        {
+            if (IsName(property.Name, nameof(UpdateEntryRequest.Date)))
+            {
+                if (property.Value.ValueKind == JsonValueKind.Null)
+                {
+                    continue;
+                }
+
+                if (property.Value.ValueKind != JsonValueKind.String)
+                {
+                    throw new JsonException("Date must be YYYY-MM-DD.");
+                }
+
+                hasDate = true;
+                date = property.Value.Deserialize<DateOnly>(options);
+            }
+            else if (IsName(property.Name, nameof(UpdateEntryRequest.Note)))
+            {
+                if (property.Value.ValueKind == JsonValueKind.Null)
+                {
+                    hasNote = true;
+                    note = null;
+                    continue;
+                }
+
+                if (property.Value.ValueKind != JsonValueKind.String)
+                {
+                    throw new JsonException("Note must be text.");
+                }
+
+                hasNote = true;
+                note = property.Value.GetString();
+            }
+            else if (IsName(property.Name, nameof(UpdateEntryRequest.LogTypeId)))
+            {
+                if (property.Value.ValueKind == JsonValueKind.Null)
+                {
+                    continue;
+                }
+
+                if (property.Value.ValueKind != JsonValueKind.String)
+                {
+                    throw new JsonException("Log type id must be a UUID.");
+                }
+
+                hasLogTypeId = true;
+                logTypeId = property.Value.GetGuid();
+            }
+        }
+
+        return new UpdateEntryRequest
+        {
+            Date = date,
+            HasDate = hasDate,
+            Note = note,
+            HasNote = hasNote,
+            LogTypeId = logTypeId,
+            HasLogTypeId = hasLogTypeId,
+        };
+    }
+
+    public override void Write(Utf8JsonWriter writer, UpdateEntryRequest value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        if (value.HasDate && value.Date is DateOnly date)
+        {
+            writer.WritePropertyName(PropertyName(nameof(UpdateEntryRequest.Date), options));
+            JsonSerializer.Serialize(writer, date, options);
+        }
+
+        if (value.HasNote)
+        {
+            writer.WritePropertyName(PropertyName(nameof(UpdateEntryRequest.Note), options));
+            if (value.Note is null)
+            {
+                writer.WriteNullValue();
+            }
+            else
+            {
+                writer.WriteStringValue(value.Note);
+            }
+        }
+
+        if (value.HasLogTypeId && value.LogTypeId is Guid logTypeId)
+        {
+            writer.WriteString(PropertyName(nameof(UpdateEntryRequest.LogTypeId), options), logTypeId);
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static bool IsName(string actual, string clrName)
+    {
+        return actual.Equals(clrName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string PropertyName(string clrName, JsonSerializerOptions options)
+    {
+        return options.PropertyNamingPolicy?.ConvertName(clrName) ?? clrName;
+    }
+}

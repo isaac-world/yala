@@ -2,7 +2,7 @@
 
 A track groups log types for one user. Registration creates one default track named "My Track". The signed-in user is the only scope: another user's id is a 404. The decision to store a palette key instead of a hex is [ADR 0004](adr-0004-log-type-color-keys.md). The tables are in the [entity-relationship diagram](erd.md).
 
-Weeks, entries, and stats are not part of this API. `entryCount` is 0 until Epic #4. `IEntryCounter` is the seam that epic fills in. Deleting a track deletes its log types in the database. Deleting a log type will delete its entries the same way once that table exists.
+`entryCount` is the number of entries on that track or log type. Deleting a track deletes its log types and their entries. Deleting a log type deletes its entries. The entry routes are in [Entries](entries.md). Weeks and stats are not part of this API.
 
 ## Routes
 

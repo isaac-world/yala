@@ -1,0 +1,142 @@
+using Microsoft.EntityFrameworkCore;
+
+using Yala.Application.Entries;
+using Yala.Application.Tracks;
+using Yala.Domain.Entries;
+
+namespace Yala.Infrastructure.Persistence;
+
+public sealed class EntryRepository : IEntryRepository
+{
+    private readonly YalaDbContext _database;
+
+    public EntryRepository(YalaDbContext database)
+    {
+        _database = database;
+    }
+
+    public async Task AddAsync(Entry entry, CancellationToken cancellationToken)
+    {
+        await _database.Entries.AddAsync(entry, cancellationToken);
+    }
+
+    public Task<Entry?> FindByIdAsync(Guid userId, Guid entryId, CancellationToken cancellationToken)
+    {
+        return (
+            from entry in _database.Entries
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId && entry.Id == entryId
+            select entry).FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Entry>> ListAsync(
+        Guid userId,
+        Guid trackId,
+        Guid? logTypeId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        DateOnly start = from;
+        DateOnly end = to;
+        IQueryable<Entry> query =
+            from entry in _database.Entries
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId && track.Id == trackId && entry.Date >= start && entry.Date <= end
+            select entry;
+        if (logTypeId is Guid filter)
+        {
+            query = query.Where(entry => entry.LogTypeId == filter);
+        }
+
+        // SQLite cannot ORDER BY a DateTimeOffset. The range is at most 366 days, so creation order is applied here.
+        List<Entry> entries = await query.ToListAsync(cancellationToken);
+        return entries
+            .OrderBy(entry => entry.Date)
+            .ThenBy(entry => entry.CreatedAt)
+            .ThenBy(entry => entry.Id)
+            .ToList();
+    }
+
+    public Task RemoveAsync(Entry entry, CancellationToken cancellationToken)
+    {
+        _database.Entries.Remove(entry);
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class EntryCounter : IEntryCounter
+{
+    private readonly YalaDbContext _database;
+
+    public EntryCounter(YalaDbContext database)
+    {
+        _database = database;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountForTracksAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> trackIds,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, int> counts = Zeros(trackIds);
+        if (counts.Count == 0)
+        {
+            return counts;
+        }
+
+        Guid[] ids = counts.Keys.ToArray();
+        List<Guid> matched = await (
+            from entry in _database.Entries
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId && ids.Contains(track.Id)
+            select track.Id).ToListAsync(cancellationToken);
+        foreach (Guid trackId in matched)
+        {
+            counts[trackId]++;
+        }
+
+        return counts;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountForLogTypesAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> logTypeIds,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, int> counts = Zeros(logTypeIds);
+        if (counts.Count == 0)
+        {
+            return counts;
+        }
+
+        Guid[] ids = counts.Keys.ToArray();
+        List<Guid> matched = await (
+            from entry in _database.Entries
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId && ids.Contains(logType.Id)
+            select logType.Id).ToListAsync(cancellationToken);
+        foreach (Guid logTypeId in matched)
+        {
+            counts[logTypeId]++;
+        }
+
+        return counts;
+    }
+
+    private static Dictionary<Guid, int> Zeros(IReadOnlyCollection<Guid> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        Dictionary<Guid, int> counts = [];
+        foreach (Guid id in ids)
+        {
+            counts[id] = 0;
+        }
+
+        return counts;
+    }
+}

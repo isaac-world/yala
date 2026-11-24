@@ -1,5 +1,7 @@
 using Yala.Application.Auth;
+using Yala.Application.Entries;
 using Yala.Application.Tracks;
+using Yala.Domain.Entries;
 using Yala.Domain.Sessions;
 using Yala.Domain.Tracks;
 using Yala.Domain.Users;
@@ -10,6 +12,8 @@ public sealed class InMemoryAuthStore :
     IUserRepository,
     ITrackRepository,
     ILogTypeRepository,
+    IEntryRepository,
+    IEntryCounter,
     IRefreshTokenRepository,
     IPasswordResetTokenRepository,
     IUnitOfWork
@@ -17,6 +21,7 @@ public sealed class InMemoryAuthStore :
     private readonly List<User> _users = [];
     private readonly List<Track> _tracks = [];
     private readonly List<LogType> _logTypes = [];
+    private readonly List<Entry> _entries = [];
     private readonly List<RefreshToken> _refreshTokens = [];
     private readonly List<PasswordResetToken> _resetTokens = [];
 
@@ -25,6 +30,8 @@ public sealed class InMemoryAuthStore :
     public IReadOnlyList<Track> Tracks => _tracks;
 
     public IReadOnlyList<LogType> LogTypes => _logTypes;
+
+    public IReadOnlyList<Entry> Entries => _entries;
 
     public IReadOnlyList<RefreshToken> RefreshTokens => _refreshTokens;
 
@@ -79,8 +86,13 @@ public sealed class InMemoryAuthStore :
 
     public Task RemoveAsync(Track track, CancellationToken cancellationToken)
     {
+        HashSet<Guid> logTypeIds = _logTypes
+            .Where(logType => logType.TrackId == track.Id)
+            .Select(logType => logType.Id)
+            .ToHashSet();
         _tracks.Remove(track);
         _logTypes.RemoveAll(logType => logType.TrackId == track.Id);
+        _entries.RemoveAll(entry => logTypeIds.Contains(entry.LogTypeId));
         return Task.CompletedTask;
     }
 
@@ -147,7 +159,132 @@ public sealed class InMemoryAuthStore :
     public Task RemoveAsync(LogType logType, CancellationToken cancellationToken)
     {
         _logTypes.Remove(logType);
+        _entries.RemoveAll(entry => entry.LogTypeId == logType.Id);
         return Task.CompletedTask;
+    }
+
+    public Task AddAsync(Entry entry, CancellationToken cancellationToken)
+    {
+        _entries.Add(entry);
+        return Task.CompletedTask;
+    }
+
+    Task<Entry?> IEntryRepository.FindByIdAsync(Guid userId, Guid entryId, CancellationToken cancellationToken)
+    {
+        Entry? entry = _entries.FirstOrDefault(item => item.Id == entryId);
+        if (entry is null)
+        {
+            return Task.FromResult<Entry?>(null);
+        }
+
+        LogType? logType = _logTypes.FirstOrDefault(item => item.Id == entry.LogTypeId);
+        if (logType is null)
+        {
+            return Task.FromResult<Entry?>(null);
+        }
+
+        Track? track = _tracks.FirstOrDefault(item => item.Id == logType.TrackId && item.UserId == userId);
+        return Task.FromResult(track is null ? null : entry);
+    }
+
+    public Task<IReadOnlyList<Entry>> ListAsync(
+        Guid userId,
+        Guid trackId,
+        Guid? logTypeId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        Track? track = _tracks.FirstOrDefault(item => item.UserId == userId && item.Id == trackId);
+        if (track is null)
+        {
+            return Task.FromResult<IReadOnlyList<Entry>>([]);
+        }
+
+        HashSet<Guid> logTypeIds = _logTypes
+            .Where(item => item.TrackId == track.Id)
+            .Select(item => item.Id)
+            .ToHashSet();
+        if (logTypeId is Guid filter && !logTypeIds.Contains(filter))
+        {
+            return Task.FromResult<IReadOnlyList<Entry>>([]);
+        }
+
+        IReadOnlyList<Entry> entries = _entries
+            .Where(entry => logTypeIds.Contains(entry.LogTypeId)
+                && (logTypeId is null || entry.LogTypeId == logTypeId)
+                && entry.Date >= from
+                && entry.Date <= to)
+            .OrderBy(entry => entry.Date)
+            .ThenBy(entry => entry.CreatedAt)
+            .ThenBy(entry => entry.Id)
+            .ToList();
+        return Task.FromResult(entries);
+    }
+
+    public Task RemoveAsync(Entry entry, CancellationToken cancellationToken)
+    {
+        _entries.Remove(entry);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyDictionary<Guid, int>> CountForTracksAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> trackIds,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(trackIds);
+        Dictionary<Guid, int> counts = [];
+        foreach (Guid trackId in trackIds)
+        {
+            counts[trackId] = 0;
+        }
+
+        HashSet<Guid> owned = _tracks
+            .Where(track => track.UserId == userId && counts.ContainsKey(track.Id))
+            .Select(track => track.Id)
+            .ToHashSet();
+        Dictionary<Guid, Guid> logTypeTracks = _logTypes
+            .Where(logType => owned.Contains(logType.TrackId))
+            .ToDictionary(logType => logType.Id, logType => logType.TrackId);
+        foreach (Entry entry in _entries)
+        {
+            if (logTypeTracks.TryGetValue(entry.LogTypeId, out Guid trackId))
+            {
+                counts[trackId]++;
+            }
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<Guid, int>>(counts);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, int>> CountForLogTypesAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> logTypeIds,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(logTypeIds);
+        Dictionary<Guid, int> counts = [];
+        foreach (Guid id in logTypeIds)
+        {
+            counts[id] = 0;
+        }
+
+        HashSet<Guid> owned = _logTypes
+            .Where(logType => counts.ContainsKey(logType.Id) && _tracks.Any(track => track.Id == logType.TrackId && track.UserId == userId))
+            .Select(logType => logType.Id)
+            .ToHashSet();
+        foreach (Entry entry in _entries)
+        {
+            if (owned.Contains(entry.LogTypeId))
+            {
+                counts[entry.LogTypeId]++;
+            }
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<Guid, int>>(counts);
     }
 
     public Task AddAsync(RefreshToken token, CancellationToken cancellationToken)

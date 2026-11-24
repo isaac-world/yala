@@ -13,6 +13,7 @@ Planning notes for Yala. The decisions below match the open issues. They are not
 | [ADR 0003 — Design tokens and themes](adr-0003-design-tokens-and-themes.md) | One token file, runtime theme switching, no hand-edited CSS |
 | [ADR 0004 — Log type color keys](adr-0004-log-type-color-keys.md) | A log type stores a palette key, not a hex |
 | [Tracks and log types](tracks-and-log-types.md) | Routes for tracks, the default track, and log types |
+| [Entries](entries.md) | Routes for logging, editing, and listing entries |
 | [Design principles](../design/README.md) | How a Yala screen should look and behave |
 | [Design tokens](../design/tokens.md) | Token roles and how to add a theme |
 

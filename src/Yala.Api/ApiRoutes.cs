@@ -1,4 +1,5 @@
 using Yala.Api.Auth;
+using Yala.Api.Entries;
 using Yala.Api.Tracks;
 
 namespace Yala.Api;
@@ -10,6 +11,7 @@ public static class ApiRoutes
         RouteGroupBuilder api = app.MapGroup("/api/v1");
         api.MapAuthEndpoints();
         api.MapTrackEndpoints();
+        api.MapEntryEndpoints();
         return api;
     }
 }

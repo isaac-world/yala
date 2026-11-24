@@ -1,4 +1,5 @@
 using Yala.Application.Auth;
+using Yala.Application.Entries;
 using Yala.Application.Tracks;
 using Yala.Domain.Common;
 
@@ -56,6 +57,8 @@ public sealed class AuthWorld
 
     private LogTypeService? _logTypes;
 
+    private EntryService? _entries;
+
     public AuthWorld()
     {
         Store = new InMemoryAuthStore();
@@ -89,6 +92,10 @@ public sealed class AuthWorld
 
     public Result<LogTypeDetails>? LastLogTypeResult { get; set; }
 
+    public Result<EntryDetails>? LastEntryResult { get; set; }
+
+    public Result<IReadOnlyList<EntryDetails>>? LastEntryList { get; set; }
+
     public AuthService Auth
     {
         get
@@ -110,7 +117,7 @@ public sealed class AuthWorld
     {
         get
         {
-            return _tracks ??= new TrackService(Store, Store, new ZeroEntryCounter(), Store);
+            return _tracks ??= new TrackService(Store, Store, Store, Store);
         }
     }
 
@@ -118,7 +125,15 @@ public sealed class AuthWorld
     {
         get
         {
-            return _logTypes ??= new LogTypeService(Store, Store, new ZeroEntryCounter(), Store);
+            return _logTypes ??= new LogTypeService(Store, Store, Store, Store);
+        }
+    }
+
+    public EntryService Entries
+    {
+        get
+        {
+            return _entries ??= new EntryService(Store, Store, Store, Store, Time);
         }
     }
 
