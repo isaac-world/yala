@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Yala.Application.Auth;
 using Yala.Application.Entries;
+using Yala.Application.Statistics;
 using Yala.Application.Tracks;
 using Yala.Infrastructure.Auth;
 using Yala.Infrastructure.Persistence;
@@ -30,6 +31,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ILogTypeRepository, LogTypeRepository>();
         services.AddScoped<IEntryRepository, EntryRepository>();
         services.AddScoped<IEntryCounter, EntryCounter>();
+        services.AddScoped<ILogTypeDateReader, LogTypeDateReader>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();

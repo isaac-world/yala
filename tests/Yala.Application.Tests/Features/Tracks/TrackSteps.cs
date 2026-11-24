@@ -187,6 +187,7 @@ public sealed class TrackSteps
             color,
             iconKind,
             iconValue,
+            null,
             CancellationToken.None);
         _world.LastLogTypeResult.IsSuccess.Should().Be(_world.LastLogTypeResult.Error != LogTypeErrors.InvalidColor
             && _world.LastLogTypeResult.Error != LogTypeErrors.InvalidIcon, _world.LastLogTypeResult.Error.Message);

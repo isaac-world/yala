@@ -16,4 +16,5 @@ public sealed record LogTypeDetails(
     string IconKind,
     string? IconValue,
     int Position,
+    bool TrackStreaks,
     int EntryCount);

@@ -33,6 +33,7 @@ public sealed class EntrySteps
             null,
             null,
             null,
+            null,
             CancellationToken.None);
         _world.LastLogTypeResult.IsSuccess.Should().BeTrue(_world.LastLogTypeResult.Error.Message);
     }

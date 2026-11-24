@@ -166,7 +166,7 @@ public sealed class LogTypeCollectionTests
         Guid trackId = Guid.CreateVersion7();
         LogType first = LogTypeCollection.Add([], trackId, "Run", null, "emoji", "🏃").GetValueOrThrow();
         LogType second = LogTypeCollection.Add([first], trackId, "Meds", null, "text", "Rx").GetValueOrThrow();
-        LogType third = LogTypeCollection.Add([first, second], trackId, "Rest", null, null, null).GetValueOrThrow();
+        LogType third = LogTypeCollection.Add([first, second], trackId, "Rest", null, null, null, false).GetValueOrThrow();
 
         first.Color.Key.Should().Be("sage");
         first.IconKind.Should().Be(IconKind.Emoji);
@@ -178,6 +178,8 @@ public sealed class LogTypeCollectionTests
         third.IconKind.Should().Be(IconKind.None);
         third.Icon.Kind.Should().Be(IconKind.None);
         third.Id.Version.Should().Be(7);
+        first.TrackStreaks.Should().BeTrue();
+        third.TrackStreaks.Should().BeFalse();
     }
 
     [Fact]
@@ -220,6 +222,11 @@ public sealed class LogTypeCollectionTests
         logType.Color.Key.Should().Be("lake");
         logType.IconKind.Should().Be(IconKind.Text);
         logType.IconValue.Should().Be("W");
+        logType.TrackStreaks.Should().BeTrue();
+        logType.SetTrackStreaks(false);
+        logType.TrackStreaks.Should().BeFalse();
+        logType.SetTrackStreaks(true);
+        logType.TrackStreaks.Should().BeTrue();
         logType.Rename(new string('a', 101)).Error.Should().Be(LogTypeErrors.InvalidName);
         logType.Name.Should().Be("Walk");
         logType.Recolor("nope").Error.Should().Be(LogTypeErrors.InvalidColor);

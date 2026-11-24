@@ -68,6 +68,7 @@ public sealed class LogTypeConfiguration : IEntityTypeConfiguration<LogType>
             .IsRequired();
         builder.Property(logType => logType.IconValue).HasMaxLength(LogTypeIcon.MaxValueLength);
         builder.Property(logType => logType.Position).IsRequired();
+        builder.Property(logType => logType.TrackStreaks).IsRequired();
         builder.HasOne<Track>()
             .WithMany()
             .HasForeignKey(logType => logType.TrackId)

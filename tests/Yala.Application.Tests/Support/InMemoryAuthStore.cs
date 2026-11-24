@@ -1,5 +1,6 @@
 using Yala.Application.Auth;
 using Yala.Application.Entries;
+using Yala.Application.Statistics;
 using Yala.Application.Tracks;
 using Yala.Domain.Entries;
 using Yala.Domain.Sessions;
@@ -14,6 +15,7 @@ public sealed class InMemoryAuthStore :
     ILogTypeRepository,
     IEntryRepository,
     IEntryCounter,
+    ILogTypeDateReader,
     IRefreshTokenRepository,
     IPasswordResetTokenRepository,
     IUnitOfWork
@@ -226,6 +228,30 @@ public sealed class InMemoryAuthStore :
     {
         _entries.Remove(entry);
         return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<LogTypeDateCount>> ILogTypeDateReader.ListByTrackAsync(
+        Guid userId,
+        Guid trackId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Track? track = _tracks.FirstOrDefault(item => item.UserId == userId && item.Id == trackId);
+        if (track is null)
+        {
+            return Task.FromResult<IReadOnlyList<LogTypeDateCount>>([]);
+        }
+
+        HashSet<Guid> logTypeIds = _logTypes
+            .Where(item => item.TrackId == track.Id)
+            .Select(item => item.Id)
+            .ToHashSet();
+        IReadOnlyList<LogTypeDateCount> counts = _entries
+            .Where(entry => logTypeIds.Contains(entry.LogTypeId))
+            .GroupBy(entry => new { entry.LogTypeId, entry.Date })
+            .Select(group => new LogTypeDateCount(group.Key.LogTypeId, group.Key.Date, group.Count()))
+            .ToList();
+        return Task.FromResult(counts);
     }
 
     public Task<IReadOnlyDictionary<Guid, int>> CountForTracksAsync(
