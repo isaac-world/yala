@@ -1,0 +1,403 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+import { App } from '../App.tsx'
+
+const mine = '11111111-1111-7111-8111-111111111111'
+const healthId = '22222222-2222-7222-8222-222222222222'
+const runId = '33333333-3333-7333-8333-333333333333'
+const sleepId = '44444444-4444-7444-8444-444444444444'
+const medsId = '55555555-5555-7555-8555-555555555555'
+const readId = '66666666-6666-7666-8666-666666666666'
+const waterId = '77777777-7777-7777-8777-777777777777'
+const todayEntryId = '88888888-8888-7888-8888-888888888888'
+
+type TrackRow = {
+  id: string
+  name: string
+  position: number
+  isDefault: boolean
+  logTypeCount: number
+  entryCount: number
+}
+
+type LogTypeRow = {
+  id: string
+  trackId: string
+  name: string
+  color: string
+  iconKind: 'none' | 'emoji' | 'text'
+  iconValue: string | null
+  position: number
+  entryCount: number
+}
+
+type EntryRow = {
+  id: string
+  trackId: string
+  logTypeId: string
+  date: string
+  note: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+type World = {
+  tracks: TrackRow[]
+  logTypes: Record<string, LogTypeRow[]>
+  entries: EntryRow[]
+  failEntries: boolean
+  failCreate: boolean
+}
+
+type Call = { method: string; path: string; search: string; body: unknown }
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+function track(partial: Partial<TrackRow> & Pick<TrackRow, 'id' | 'name'>): TrackRow {
+  return { position: 0, isDefault: false, logTypeCount: 0, entryCount: 0, ...partial }
+}
+
+function logType(partial: Partial<LogTypeRow> & Pick<LogTypeRow, 'id' | 'name' | 'color'>): LogTypeRow {
+  return {
+    trackId: mine,
+    iconKind: 'none',
+    iconValue: null,
+    position: 0,
+    entryCount: 0,
+    ...partial,
+  }
+}
+
+function entry(partial: Partial<EntryRow> & Pick<EntryRow, 'id' | 'logTypeId' | 'date'>): EntryRow {
+  return {
+    trackId: mine,
+    note: null,
+    createdAt: '2026-11-02T08:00:00Z',
+    updatedAt: '2026-11-02T08:00:00Z',
+    ...partial,
+  }
+}
+
+function sampleWorld(): World {
+  const types = [
+    logType({ id: runId, name: 'Run', color: 'sage', iconKind: 'emoji', iconValue: '🏃', position: 0, entryCount: 2 }),
+    logType({ id: sleepId, name: 'Sleep', color: 'lilac', iconKind: 'emoji', iconValue: '😴', position: 1, entryCount: 1 }),
+    logType({ id: medsId, name: 'Meds', color: 'amber', iconKind: 'text', iconValue: 'Rx', position: 2, entryCount: 1 }),
+    logType({ id: readId, name: 'Read', color: 'lake', position: 3, entryCount: 1 }),
+    logType({ id: waterId, name: 'Water', color: 'rose', iconKind: 'emoji', iconValue: '💧', position: 4, entryCount: 1 }),
+  ]
+  return {
+    tracks: [
+      track({ id: mine, name: 'My Track', isDefault: true, logTypeCount: types.length, entryCount: 6 }),
+      track({ id: healthId, name: 'Health', position: 1, logTypeCount: 1, entryCount: 0 }),
+    ],
+    logTypes: {
+      [mine]: types,
+      [healthId]: [logType({ id: '99999999-9999-7999-8999-999999999999', trackId: healthId, name: 'Walk', color: 'olive' })],
+    },
+    entries: [
+      entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa1', logTypeId: runId, date: '2026-11-02' }),
+      entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa2', logTypeId: sleepId, date: '2026-11-02' }),
+      entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa3', logTypeId: medsId, date: '2026-11-02' }),
+      entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa4', logTypeId: readId, date: '2026-11-02' }),
+      entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa5', logTypeId: waterId, date: '2026-11-02' }),
+      entry({ id: todayEntryId, logTypeId: runId, date: '2026-11-24', note: 'easy pace', createdAt: '2026-11-24T09:00:00Z' }),
+    ],
+    failEntries: false,
+    failCreate: false,
+  }
+}
+
+function boot(world: World) {
+  const calls: Call[] = []
+  let sequence = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), 'http://localhost')
+      const method = init?.method ?? 'GET'
+      const body = typeof init?.body === 'string' && init.body ? (JSON.parse(init.body) as Record<string, unknown>) : null
+      calls.push({ method, path: url.pathname, search: url.search, body })
+      if (url.pathname === '/api/v1/auth/status') {
+        return json({ authenticated: true, email: 'ada@example.com', registrationOpen: true })
+      }
+      if (url.pathname === '/health') {
+        return json({ status: 'ok' })
+      }
+      if (url.pathname === '/api/v1/tracks' && method === 'GET') {
+        return json(world.tracks)
+      }
+      const listMatch = /^\/api\/v1\/tracks\/([^/]+)\/log-types$/.exec(url.pathname)
+      if (listMatch && method === 'GET') {
+        return json(world.logTypes[listMatch[1] ?? ''] ?? [])
+      }
+      if (url.pathname === '/api/v1/entries' && method === 'GET') {
+        if (world.failEntries) {
+          return json({ message: 'Entries are unavailable.' }, 500)
+        }
+        const trackId = url.searchParams.get('trackId')
+        const from = url.searchParams.get('from') ?? ''
+        const to = url.searchParams.get('to') ?? ''
+        return json(
+          world.entries.filter((item) => item.trackId === trackId && item.date >= from && item.date <= to),
+        )
+      }
+      if (url.pathname === '/api/v1/entries' && method === 'POST') {
+        if (world.failCreate) {
+          return json({ message: 'Could not save the entry.' }, 500)
+        }
+        sequence += 1
+        const logTypeId = String(body?.logTypeId)
+        const owner = Object.values(world.logTypes)
+          .flat()
+          .find((item) => item.id === logTypeId)
+        const created = entry({
+          id: `bbbbbbbb-bbbb-7bbb-8bbb-${String(sequence).padStart(12, '0')}`,
+          trackId: owner?.trackId ?? mine,
+          logTypeId,
+          date: String(body?.date),
+          note: typeof body?.note === 'string' ? body.note : null,
+          createdAt: '2026-11-24T15:00:00Z',
+          updatedAt: '2026-11-24T15:00:00Z',
+        })
+        world.entries = [...world.entries, created]
+        const listed = world.tracks.find((item) => item.id === created.trackId)
+        if (listed) {
+          listed.entryCount += 1
+        }
+        if (owner) {
+          owner.entryCount += 1
+        }
+        return json(created, 201)
+      }
+      const entryMatch = /^\/api\/v1\/entries\/([^/]+)$/.exec(url.pathname)
+      if (entryMatch && method === 'PATCH') {
+        const id = entryMatch[1] ?? ''
+        const current = world.entries.find((item) => item.id === id)
+        if (!current || !body) {
+          return json({ message: 'Entry not found.' }, 404)
+        }
+        if (typeof body.logTypeId === 'string' && body.logTypeId !== current.logTypeId) {
+          for (const logType of Object.values(world.logTypes).flat()) {
+            if (logType.id === current.logTypeId) {
+              logType.entryCount -= 1
+            }
+            if (logType.id === body.logTypeId) {
+              logType.entryCount += 1
+            }
+          }
+          current.logTypeId = body.logTypeId
+        }
+        if (typeof body.date === 'string') {
+          current.date = body.date
+        }
+        if ('note' in body) {
+          current.note = typeof body.note === 'string' ? body.note : null
+        }
+        current.updatedAt = '2026-11-24T16:00:00Z'
+        return json(current)
+      }
+      if (entryMatch && method === 'DELETE') {
+        const id = entryMatch[1] ?? ''
+        const current = world.entries.find((item) => item.id === id)
+        world.entries = world.entries.filter((item) => item.id !== id)
+        if (current) {
+          const listed = world.tracks.find((item) => item.id === current.trackId)
+          if (listed) {
+            listed.entryCount -= 1
+          }
+          const logType = world.logTypes[current.trackId]?.find((item) => item.id === current.logTypeId)
+          if (logType) {
+            logType.entryCount -= 1
+          }
+        }
+        return new Response(null, { status: 204 })
+      }
+      throw new Error(`Unhandled ${method} ${url.pathname}`)
+    }),
+  )
+  return calls
+}
+
+function renderAt(path = '/') {
+  window.history.pushState({}, '', path)
+  return render(<App />)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 10, 24, 15, 0, 0))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+test('shows a Monday-first month, marks today, and moves between months', async () => {
+  const calls = boot(sampleWorld())
+  renderAt()
+
+  const grid = await screen.findByRole('grid', { name: 'November 2026' })
+  expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+  const headers = within(grid).getAllByRole('columnheader')
+  expect(headers.map((header) => header.textContent?.trim())).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+  expect(headers[0]?.querySelector('abbr')).toHaveAttribute('title', 'Monday')
+  const weeks = within(grid).getAllByRole('row')
+  const firstWeek = within(weeks[1]!).getAllByRole('gridcell')
+  expect(firstWeek[0]).toBeEmptyDOMElement()
+  expect(within(firstWeek[6]!).getByRole('button', { name: /November 1, 2026/ })).toBeInTheDocument()
+  const today = within(grid).getByRole('button', { name: /November 24, 2026, Today/ })
+  expect(today).toHaveAttribute('aria-current', 'date')
+  expect(screen.getByRole('button', { name: 'Today' })).toBeDisabled()
+  await waitFor(() =>
+    expect(calls.some((call) => call.search.includes('from=2026-11-01') && call.search.includes('to=2026-11-30'))).toBe(
+      true,
+    ),
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+  expect(await screen.findByRole('heading', { name: 'October 2026' })).toBeInTheDocument()
+  await waitFor(() =>
+    expect(calls.some((call) => call.search.includes('from=2026-10-01') && call.search.includes('to=2026-10-31'))).toBe(
+      true,
+    ),
+  )
+  expect(screen.getByRole('button', { name: 'Today' })).toBeEnabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+  expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+  expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+  expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+})
+
+test('shows one marker per logged log type and a compact overflow', async () => {
+  boot(sampleWorld())
+  renderAt()
+
+  const day = await screen.findByRole('button', { name: /November 2, 2026, Run, Sleep, Meds, Read, Water/ })
+  expect(day).toHaveTextContent('+2')
+  expect(day.querySelector('[data-color="sage"]')).not.toBeNull()
+  expect(day.querySelector('[data-color="lake"]')).toBeNull()
+  expect(day).toHaveTextContent('🏃')
+  expect(day).toHaveTextContent('Rx')
+})
+
+test('arrow keys move across the month grid', async () => {
+  boot(sampleWorld())
+  renderAt()
+
+  const today = await screen.findByRole('button', { name: /November 24, 2026, Today/ })
+  today.focus()
+  fireEvent.keyDown(today, { key: 'ArrowRight' })
+  const next = screen.getByRole('button', { name: /November 25, 2026/ })
+  expect(next).toHaveFocus()
+  fireEvent.keyDown(next, { key: 'ArrowUp' })
+  expect(screen.getByRole('button', { name: /November 18, 2026/ })).toHaveFocus()
+  const first = screen.getByRole('button', { name: /November 1, 2026/ })
+  first.focus()
+  fireEvent.keyDown(first, { key: 'ArrowLeft' })
+  expect(first).toHaveFocus()
+})
+
+test('logs, edits, and deletes an entry from the day sheet', async () => {
+  const calls = boot(sampleWorld())
+  renderAt()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Log today' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Tuesday, November 24, 2026' })
+  expect(within(sheet).getByText('easy pace')).toBeInTheDocument()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+  expect(within(sheet).getByText('Pick a log type.')).toBeInTheDocument()
+
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Sleep' }))
+  expect(within(sheet).getByRole('button', { name: 'Sleep' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.change(within(sheet).getByLabelText('Note'), { target: { value: 'rest' } })
+  expect(within(sheet).getByText('4 / 280')).toBeInTheDocument()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(within(sheet).getByLabelText('Note')).toHaveValue(''))
+  expect(within(sheet).getByText('rest')).toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'POST' && call.body && (call.body as { note?: string }).note === 'rest')).toBe(
+    true,
+  )
+
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Edit Run, easy pace' }))
+  fireEvent.change(within(sheet).getByLabelText('Note'), { target: { value: 'longer' } })
+  fireEvent.change(within(sheet).getByLabelText('Date'), { target: { value: '2026-11-20' } })
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Sleep' }))
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(within(sheet).queryByText('easy pace')).not.toBeInTheDocument())
+  expect(calls.some((call) => call.method === 'PATCH' && call.path === `/api/v1/entries/${todayEntryId}`)).toBe(true)
+  const patch = calls.find((call) => call.method === 'PATCH')?.body
+  expect(patch).toEqual({ date: '2026-11-20', note: 'longer', logTypeId: sleepId })
+
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Delete Sleep, rest' }))
+  const confirm = await screen.findByRole('dialog', { name: 'Delete this entry?' })
+  await waitFor(() => expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus())
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+  expect(within(sheet).getByText('rest')).toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Delete Sleep, rest' }))
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this entry?' })).getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(within(sheet).queryByText('rest')).not.toBeInTheDocument())
+  expect(calls.some((call) => call.method === 'DELETE')).toBe(true)
+})
+
+test('keeps the note when a save fails', async () => {
+  const world = sampleWorld()
+  world.failCreate = true
+  boot(world)
+  renderAt()
+
+  fireEvent.click(await screen.findByRole('button', { name: /November 24, 2026, Today/ }))
+  const sheet = await screen.findByRole('dialog', { name: 'Tuesday, November 24, 2026' })
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Run' }))
+  fireEvent.change(within(sheet).getByLabelText('Note'), { target: { value: 'nope' } })
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(within(sheet).getByRole('alert')).toHaveTextContent('Could not save the entry.'))
+  expect(within(sheet).getByLabelText('Note')).toHaveValue('nope')
+  expect(within(sheet).getAllByRole('listitem')).toHaveLength(1)
+})
+
+test('points to log types when the track has none', async () => {
+  const world = sampleWorld()
+  world.logTypes[mine] = []
+  boot(world)
+  renderAt()
+
+  expect(await screen.findByRole('heading', { name: 'No log types yet' })).toBeInTheDocument()
+  expect(screen.getByText('Add a log type on the Types tab, then log it here.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Log types' })).toHaveAttribute('href', `/types/${mine}`)
+  expect(screen.queryByRole('button', { name: 'Log today' })).not.toBeInTheDocument()
+})
+
+test('switches the calendar to another track', async () => {
+  const calls = boot(sampleWorld())
+  renderAt()
+
+  expect(await screen.findByRole('button', { name: /November 2, 2026, Run/ })).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Track'), { target: { value: healthId } })
+  expect(await screen.findByRole('button', { name: 'Monday, November 2, 2026' })).toBeInTheDocument()
+  await waitFor(() => expect(calls.some((call) => call.search.includes(`trackId=${healthId}`))).toBe(true))
+  expect(screen.queryByRole('button', { name: /November 2, 2026, Run/ })).not.toBeInTheDocument()
+})
+
+test('explains when the month cannot be loaded', async () => {
+  const world = sampleWorld()
+  world.failEntries = true
+  boot(world)
+  renderAt()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Entries are unavailable.')
+  world.failEntries = false
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('button', { name: 'Log today' })).toBeInTheDocument()
+})

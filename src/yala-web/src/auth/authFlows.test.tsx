@@ -61,6 +61,38 @@ function anonymousStatus(registrationOpen: boolean) {
   return json({ authenticated: false, email: null, registrationOpen })
 }
 
+const calendarTrackId = '11111111-1111-7111-8111-111111111111'
+
+function calendarRoutes(): Record<string, () => Response> {
+  return {
+    'GET /api/v1/tracks': () =>
+      json([
+        {
+          id: calendarTrackId,
+          name: 'My Track',
+          position: 0,
+          isDefault: true,
+          logTypeCount: 1,
+          entryCount: 0,
+        },
+      ]),
+    [`GET /api/v1/tracks/${calendarTrackId}/log-types`]: () =>
+      json([
+        {
+          id: '33333333-3333-7333-8333-333333333333',
+          trackId: calendarTrackId,
+          name: 'Run',
+          color: 'sage',
+          iconKind: 'none',
+          iconValue: null,
+          position: 0,
+          entryCount: 0,
+        },
+      ]),
+    'GET /api/v1/entries': () => json([]),
+  }
+}
+
 test('signs in and shows the password when asked', async () => {
   let signedIn = false
   installFetch({
@@ -79,6 +111,7 @@ test('signs in and shows the password when asked', async () => {
       })
     },
     'GET /health': () => json({ status: 'ok' }),
+    ...calendarRoutes(),
   })
   renderAt('/login')
 
@@ -307,6 +340,7 @@ test('opens the calendar when a signed-in person visits login', async () => {
     'GET /api/v1/auth/status': () =>
       json({ authenticated: true, email: 'ada@example.com', registrationOpen: true }),
     'GET /health': () => json({ status: 'ok' }),
+    ...calendarRoutes(),
   })
   renderAt('/login')
 
@@ -332,6 +366,7 @@ test('does not flash sign-in while a stored session is restoring', async () => {
     'GET /api/v1/auth/status': () =>
       json({ authenticated: true, email: 'ada@example.com', registrationOpen: true }),
     'GET /health': () => json({ status: 'ok' }),
+    ...calendarRoutes(),
   })
   renderAt('/')
 

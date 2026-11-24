@@ -28,6 +28,35 @@ test('renders the calendar shell and the server status', async () => {
       if (path === '/health') {
         return json({ status: 'ok' })
       }
+      if (path === '/api/v1/tracks') {
+        return json([
+          {
+            id: '11111111-1111-7111-8111-111111111111',
+            name: 'My Track',
+            position: 0,
+            isDefault: true,
+            logTypeCount: 1,
+            entryCount: 0,
+          },
+        ])
+      }
+      if (path === '/api/v1/tracks/11111111-1111-7111-8111-111111111111/log-types') {
+        return json([
+          {
+            id: '33333333-3333-7333-8333-333333333333',
+            trackId: '11111111-1111-7111-8111-111111111111',
+            name: 'Run',
+            color: 'sage',
+            iconKind: 'none',
+            iconValue: null,
+            position: 0,
+            entryCount: 0,
+          },
+        ])
+      }
+      if (path === '/api/v1/entries') {
+        return json([])
+      }
       throw new Error(`Unhandled ${method} ${path}`)
     }),
   )
@@ -35,6 +64,6 @@ test('renders the calendar shell and the server status', async () => {
   render(<App />)
 
   expect((await screen.findAllByText('YALA')).length).toBeGreaterThan(0)
-  expect(screen.getByRole('button', { name: 'Log today' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Log today' })).toBeInTheDocument()
   expect((await screen.findAllByText('Online')).length).toBeGreaterThan(0)
 })

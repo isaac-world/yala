@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 import { Button } from './Button.tsx'
+import type { ButtonSize } from './buttonClass.ts'
 
 type SheetDialogProps = {
   open: boolean
@@ -9,9 +10,18 @@ type SheetDialogProps = {
   onClose: () => void
   children: ReactNode
   focusClose?: boolean
+  closeSize?: ButtonSize
 }
 
-export function SheetDialog({ open, title, closeLabel, onClose, children, focusClose = false }: SheetDialogProps) {
+export function SheetDialog({
+  open,
+  title,
+  closeLabel,
+  onClose,
+  children,
+  focusClose = false,
+  closeSize = 'touch',
+}: SheetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
@@ -49,7 +59,7 @@ export function SheetDialog({ open, title, closeLabel, onClose, children, focusC
           <h2 id={titleId} className="min-w-0 break-words text-h3 text-h-3">
             {title}
           </h2>
-          <Button ref={closeRef} variant="quiet" autoFocus={focusClose} onClick={onClose}>
+          <Button ref={closeRef} variant="quiet" size={closeSize} autoFocus={focusClose} onClick={onClose}>
             {closeLabel}
           </Button>
         </div>
