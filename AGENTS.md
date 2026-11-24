@@ -47,13 +47,14 @@ Use these terms in code, tests, docs, and conversation.
 | `User` | An account. Email (trimmed, stored lowercase, unique) and a password hash |
 | `Track` | A group of log types that belong to one user. Name is 1 to 100 characters. Has a position |
 | Default track | The one track that opens first. Exactly one per user. Registration creates it and names it "My Track" |
-| `LogType` | One kind of thing you can log inside a track. Name (1 to 100 characters), color (a palette key: sage, lilac, amber, slate, lake, clay, rose, or olive), optional icon, and a position |
+| `LogType` | One kind of thing you can log inside a track. Name (1 to 100 characters), color (a palette key: sage, lilac, amber, slate, lake, clay, rose, or olive), optional icon, a position, and `trackStreaks` (default true) |
 | Icon | Optional. None, one emoji, or one or two letters or digits. Kind is `none`, `emoji`, or `text` |
 | `Entry` | A record that a log type happened on a calendar date. No time zone. Several entries on one day are allowed, including several of the same type. Past and future dates are allowed |
 | `EntryNote` | Optional text on an entry. Trimmed. A blank note counts as no note and is stored as null ([#36](https://github.com/isaac-world/yala/issues/36), [#41](https://github.com/isaac-world/yala/issues/41)). At most 280 characters |
 | `Streak` | A run of consecutive calendar days with at least one entry of that log type. Several entries on one day count as one day |
-| `CurrentStreak` | The streak that is alive when the last entry is today or yesterday. Otherwise it is 0 |
-| `LongestStreak` | The longest streak in the whole history of that log type |
+| `TrackStreaks` | Whether that log type keeps streaks. Default true. When false, current and longest streaks are empty. Count, last date, and days since still apply. A filter change is the kind of log type that turns this off |
+| `CurrentStreak` | The streak that is alive when the last entry is today or yesterday. Otherwise it is 0. Empty when `trackStreaks` is false |
+| `LongestStreak` | The longest streak in the whole history of that log type, using entries on or before `today`. Empty when `trackStreaks` is false |
 | `DaysSinceLast` | The client's `today` minus the last entry date. Empty when there is no entry. Uses the whole history, not only the selected period. The last date is the latest entry on or before `today`. A future entry does not count as the last date |
 
 Weeks start on Monday. The client sends `today`. The server never applies a time zone.
@@ -94,7 +95,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 
 [#31](https://github.com/isaac-world/yala/issues/31)
 
-- Per track: name, color, optional icon, position. Create, edit, reorder, delete.
+- Per track: name, color, optional icon, position, and `trackStreaks` (default true). Create, edit, reorder, delete.
 - The list includes each log type's entry count.
 - Deleting a log type deletes its entries. The count is available for the confirm dialog.
 - The color is a palette key from `design/tokens.json`, not a hex ([ADR 0004](docs/architecture/adr-0004-log-type-color-keys.md), [#55](https://github.com/isaac-world/yala/issues/55)). On the web, each theme and mode maps the key to a color.
@@ -113,14 +114,14 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 
 - The main page is a month calendar of the default track. Weeks start on Monday. Switch track from the top bar. Previous month, next month, and a Today button.
 - Tap a day, pick a log type, add an optional note, save. Each day shows a colored marker (with icon) per logged type.
-- Stats are per log type: count for the month, the year, or all time; last date; days since; current streak; longest streak. Every log type is listed, including zeros. The client sends `today`.
+- Stats are per log type: count for the month, the year, or all time; last date; days since; current streak; longest streak. Every log type is listed, including zeros. The client sends `today`. A log type with `trackStreaks` false still returns count, last date, and days since, and returns the two streak fields empty.
 - `GET /api/v1/stats` takes `trackId`, `period` (`month`, `year`, or `all`), `ref`, and a required `today`. `ref` defaults to `today` ([#48](https://github.com/isaac-world/yala/issues/48)).
 
 ### 4.6 Export and import
 
 [#49](https://github.com/isaac-world/yala/issues/49), [#50](https://github.com/isaac-world/yala/issues/50)
 
-- Export is one versioned JSON document (`version: 1` plus `exportedAt`) of that user's tracks, log types, and entries, in order. It has no internal ids and no account data (email, password hash, or tokens).
+- Export is one versioned JSON document (`version: 1` plus `exportedAt`) of that user's tracks, log types, and entries, in order. It has no internal ids and no account data (email, password hash, or tokens). The document is not in the API yet ([#52](https://github.com/isaac-world/yala/issues/52)). When it is written, each log type includes `trackStreaks`.
 - Import validates the whole document first, including the version, exactly one default track, the log types, and the entries ([#50](https://github.com/isaac-world/yala/issues/50)). If anything is invalid, nothing changes, and the error says what is wrong.
 - A valid import replaces all of that user's tracks, log types, and entries in one transaction. The web app asks for confirmation before it sends the file.
 

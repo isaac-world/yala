@@ -6,9 +6,19 @@ public sealed record UpdateTrackRequest(string? Name, bool? IsDefault);
 
 public sealed record ReorderTracksRequest(IReadOnlyList<Guid>? TrackIds);
 
-public sealed record CreateLogTypeRequest(string? Name, string? Color, string? IconKind, string? IconValue);
+public sealed record CreateLogTypeRequest(
+    string? Name,
+    string? Color,
+    string? IconKind,
+    string? IconValue,
+    bool? TrackStreaks);
 
-public sealed record UpdateLogTypeRequest(string? Name, string? Color, string? IconKind, string? IconValue);
+public sealed record UpdateLogTypeRequest(
+    string? Name,
+    string? Color,
+    string? IconKind,
+    string? IconValue,
+    bool? TrackStreaks);
 
 public sealed record ReorderLogTypesRequest(IReadOnlyList<Guid>? LogTypeIds);
 
@@ -28,4 +38,5 @@ public sealed record LogTypeResponse(
     string IconKind,
     string? IconValue,
     int Position,
+    bool TrackStreaks,
     int EntryCount);

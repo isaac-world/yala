@@ -267,6 +267,7 @@ public static class TrackEndpoints
             request.Color,
             request.IconKind,
             request.IconValue,
+            request.TrackStreaks,
             cancellationToken);
         if (result.IsFailure)
         {
@@ -324,6 +325,7 @@ public static class TrackEndpoints
             request.IconKind,
             request.IconValue,
             updateIcon: request.IconKind is not null,
+            request.TrackStreaks,
             cancellationToken);
         if (result.IsFailure)
         {
@@ -370,6 +372,7 @@ public static class TrackEndpoints
             logType.IconKind,
             logType.IconValue,
             logType.Position,
+            logType.TrackStreaks,
             logType.EntryCount);
     }
 

@@ -19,7 +19,8 @@ public sealed class LogType
         string colorKey,
         IconKind iconKind,
         string? iconValue,
-        int position)
+        int position,
+        bool trackStreaks)
     {
         if (name.Length is < 1 or > MaxNameLength)
         {
@@ -38,6 +39,7 @@ public sealed class LogType
         IconKind = iconKind;
         IconValue = iconValue;
         Position = position;
+        TrackStreaks = trackStreaks;
     }
 
     public Guid Id { get; private set; }
@@ -57,6 +59,11 @@ public sealed class LogType
     public LogTypeIcon Icon => LogTypeIcon.FromPersisted(IconKind, IconValue);
 
     public int Position { get; private set; }
+
+    /// <summary>
+    /// When false, current and longest streaks are left empty. Count, last date, and days since stay.
+    /// </summary>
+    public bool TrackStreaks { get; private set; }
 
     public static Result<string> NormalizeName(string? name)
     {
@@ -112,7 +119,18 @@ public sealed class LogType
         return Result.Success();
     }
 
-    internal static LogType Create(Guid trackId, string name, LogTypeColor color, LogTypeIcon icon, int position)
+    public void SetTrackStreaks(bool trackStreaks)
+    {
+        TrackStreaks = trackStreaks;
+    }
+
+    internal static LogType Create(
+        Guid trackId,
+        string name,
+        LogTypeColor color,
+        LogTypeIcon icon,
+        int position,
+        bool trackStreaks = true)
     {
         ArgumentNullException.ThrowIfNull(color);
         ArgumentNullException.ThrowIfNull(icon);
@@ -121,7 +139,15 @@ public sealed class LogType
             throw new ArgumentException("A track id is required.", nameof(trackId));
         }
 
-        return new LogType(Guid.CreateVersion7(), trackId, name, color.Key, icon.Kind, icon.Value, position);
+        return new LogType(
+            Guid.CreateVersion7(),
+            trackId,
+            name,
+            color.Key,
+            icon.Kind,
+            icon.Value,
+            position,
+            trackStreaks);
     }
 
     internal void MoveTo(int position)

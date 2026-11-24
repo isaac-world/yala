@@ -49,6 +49,7 @@ erDiagram
         string iconKind "none, emoji, or text"
         string iconValue "null, one emoji, or 1-2 letters or digits"
         int position
+        bool trackStreaks "true unless this log type skips streaks"
     }
     ENTRY {
         uuid id PK
@@ -75,7 +76,7 @@ Deletes are database cascades. The web app still asks first and shows the counts
 
 ## What is stored today
 
-The auth migration creates `Users`, `RefreshTokens`, `PasswordResetTokens`, and `Tracks`. The log type migration adds `LogTypes`. The entries migration adds `Entries`. `entryCount` on a track or a log type is the number of those rows. Deleting a log type or a track deletes the entries by cascade.
+The auth migration creates `Users`, `RefreshTokens`, `PasswordResetTokens`, and `Tracks`. The log type migration adds `LogTypes`. The entries migration adds `Entries`. A later migration adds `LogTypes.TrackStreaks`, and existing rows are true. `entryCount` on a track or a log type is the number of those rows. Deleting a log type or a track deletes the entries by cascade.
 
 | Secret | Lifetime | Stored as |
 | --- | --- | --- |
@@ -93,6 +94,7 @@ The auth migration creates `Users`, `RefreshTokens`, `PasswordResetTokens`, and 
 - A note is trimmed. A blank note is stored as null. Longer than 280 characters is rejected ([#36](https://github.com/isaac-world/yala/issues/36), [#41](https://github.com/isaac-world/yala/issues/41)).
 - An entry can move only to a log type on the same track ([#37](https://github.com/isaac-world/yala/issues/37)).
 - Several entries on the same day are allowed, including several of the same log type ([#4](https://github.com/isaac-world/yala/issues/4)). There is no unique constraint on log type and date.
+- `trackStreaks` is true unless the log type is one where a streak is the wrong question. Count, last date, and days since still apply. How the streaks are calculated is in [Statistics](statistics.md).
 - `IX_Entries_LogTypeId` supports the foreign key. `IX_Entries_LogTypeId_Date` supports the month query (log type, then date).
 - A list of entries asks for an inclusive range of at most 366 days ([#38](https://github.com/isaac-world/yala/issues/38), [#40](https://github.com/isaac-world/yala/issues/40)).
 - Refresh tokens and reset tokens are stored only as hashes ([#19](https://github.com/isaac-world/yala/issues/19), [#25](https://github.com/isaac-world/yala/issues/25)).

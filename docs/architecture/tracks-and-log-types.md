@@ -2,7 +2,7 @@
 
 A track groups log types for one user. Registration creates one default track named "My Track". The signed-in user is the only scope: another user's id is a 404. The decision to store a palette key instead of a hex is [ADR 0004](adr-0004-log-type-color-keys.md). The tables are in the [entity-relationship diagram](erd.md).
 
-`entryCount` is the number of entries on that track or log type. Deleting a track deletes its log types and their entries. Deleting a log type deletes its entries. The entry routes are in [Entries](entries.md). Weeks and stats are not part of this API.
+`entryCount` is the number of entries on that track or log type. Deleting a track deletes its log types and their entries. Deleting a log type deletes its entries. The entry routes are in [Entries](entries.md). Counts and streaks are in [Statistics](statistics.md).
 
 ## Routes
 
@@ -17,12 +17,12 @@ All of these require a bearer access token.
 | `DELETE /api/v1/tracks/{id}` | | `204` |
 | `PUT /api/v1/tracks/order` | `{ "trackIds" }` | The tracks in the new order |
 | `GET /api/v1/tracks/{id}/log-types` | | That track's log types, each with `entryCount` |
-| `POST /api/v1/tracks/{id}/log-types` | `{ "name", "color"?, "iconKind"?, "iconValue"? }` | `201` and the new log type |
+| `POST /api/v1/tracks/{id}/log-types` | `{ "name", "color"?, "iconKind"?, "iconValue"?, "trackStreaks"? }` | `201` and the new log type |
 | `PUT /api/v1/tracks/{id}/log-types/order` | `{ "logTypeIds" }` | The log types in the new order |
-| `PATCH /api/v1/log-types/{id}` | `{ "name"?, "color"?, "iconKind"?, "iconValue"? }` | The updated log type |
+| `PATCH /api/v1/log-types/{id}` | `{ "name"?, "color"?, "iconKind"?, "iconValue"?, "trackStreaks"? }` | The updated log type |
 | `DELETE /api/v1/log-types/{id}` | | `204` |
 
-A track response is `{ id, name, position, isDefault, logTypeCount, entryCount }`. A log type response is `{ id, trackId, name, color, iconKind, iconValue, position, entryCount }`. `color` is a palette key. `iconKind` is `none`, `emoji`, or `text`. `iconValue` is null, one emoji, or one or two letters or digits.
+A track response is `{ id, name, position, isDefault, logTypeCount, entryCount }`. A log type response is `{ id, trackId, name, color, iconKind, iconValue, position, trackStreaks, entryCount }`. `color` is a palette key. `iconKind` is `none`, `emoji`, or `text`. `iconValue` is null, one emoji, or one or two letters or digits. `trackStreaks` defaults to true. Set it to false for a log type where the useful question is how long since the last time, such as changing a water faucet filter. Omitting it on create leaves it true. Omitting it on PATCH leaves it as it is.
 
 Business failures use `{ "error", "message" }`.
 

@@ -2,7 +2,7 @@
 
 An entry records that a log type happened on a calendar date. The date has no time zone. A note is optional. Several entries on one day are allowed, including several of the same log type. Past and future dates are allowed.
 
-Ownership is Entry → Log Type → Track → User. Another user's id is a 404. The table is in the [entity-relationship diagram](erd.md).
+Ownership is Entry → Log Type → Track → User. Another user's id is a 404. The table is in the [entity-relationship diagram](erd.md). Counts and streaks for these entries are in [Statistics](statistics.md).
 
 Deleting a log type deletes its entries. Deleting a track deletes its log types and, through them, its entries. `entryCount` on a track or log type is the number of those entries.
 

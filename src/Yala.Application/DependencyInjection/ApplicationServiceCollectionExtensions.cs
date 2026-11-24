@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Yala.Application.Auth;
 using Yala.Application.Entries;
+using Yala.Application.Statistics;
 using Yala.Application.Tracks;
 
 namespace Yala.Application.DependencyInjection;
@@ -16,6 +17,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ITrackService, TrackService>();
         services.AddScoped<ILogTypeService, LogTypeService>();
         services.AddScoped<IEntryService, EntryService>();
+        services.AddScoped<IStatsService, StatsService>();
         return services;
     }
 }

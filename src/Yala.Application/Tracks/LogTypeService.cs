@@ -44,6 +44,7 @@ public sealed class LogTypeService : ILogTypeService
         string? color,
         string? iconKind,
         string? iconValue,
+        bool? trackStreaks,
         CancellationToken cancellationToken)
     {
         if (await _tracks.FindByIdAsync(userId, trackId, cancellationToken) is null)
@@ -52,7 +53,14 @@ public sealed class LogTypeService : ILogTypeService
         }
 
         IReadOnlyList<LogType> existing = await _logTypes.ListByTrackAsync(userId, trackId, cancellationToken);
-        Result<LogType> created = LogTypeCollection.Add(existing, trackId, name, color, iconKind, iconValue);
+        Result<LogType> created = LogTypeCollection.Add(
+            existing,
+            trackId,
+            name,
+            color,
+            iconKind,
+            iconValue,
+            trackStreaks ?? true);
         if (created.IsFailure)
         {
             return Result<LogTypeDetails>.Failure(created.Error);
@@ -73,6 +81,7 @@ public sealed class LogTypeService : ILogTypeService
         string? iconKind,
         string? iconValue,
         bool updateIcon,
+        bool? trackStreaks,
         CancellationToken cancellationToken)
     {
         LogType? logType = await _logTypes.FindByIdAsync(userId, logTypeId, cancellationToken);
@@ -106,6 +115,11 @@ public sealed class LogTypeService : ILogTypeService
             {
                 return Result<LogTypeDetails>.Failure(changed.Error);
             }
+        }
+
+        if (trackStreaks is bool enabled)
+        {
+            logType.SetTrackStreaks(enabled);
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -164,6 +178,7 @@ public sealed class LogTypeService : ILogTypeService
             IconKindNames.ToWire(logType.IconKind),
             logType.IconValue,
             logType.Position,
+            logType.TrackStreaks,
             entries.TryGetValue(logType.Id, out int count) ? count : 0)).ToList();
     }
 }

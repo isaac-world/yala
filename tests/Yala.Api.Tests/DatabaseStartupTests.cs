@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Yala.Api.Tests.Support;
+using Yala.Domain.Tracks;
 using Yala.Infrastructure.Persistence;
 
 namespace Yala.Api.Tests;
@@ -42,6 +43,68 @@ public sealed class DatabaseStartupTests
                 IReadOnlyList<string> appliedAgain = await ReadAppliedMigrationsAsync(second);
                 appliedAgain.Should().Equal(applied);
                 (await ReadPendingMigrationsAsync(second)).Should().BeEmpty();
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Migrate_LogTypeCreatedBeforeTrackStreaks_DefaultsToTrue()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "yala-tests", Guid.NewGuid().ToString("N"));
+        string databasePath = Path.Combine(root, "yala.db");
+        Directory.CreateDirectory(root);
+        try
+        {
+            DbContextOptions<YalaDbContext> options = new DbContextOptionsBuilder<YalaDbContext>()
+                .UseSqlite(YalaDatabase.BuildConnectionString(databasePath))
+                .Options;
+            Guid userId = Guid.CreateVersion7();
+            Guid trackId = Guid.CreateVersion7();
+            Guid logTypeId = Guid.CreateVersion7();
+            DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+            await using (YalaDbContext database = new(options))
+            {
+                string previous = database.Database.GetMigrations()
+                    .Single(name => name.EndsWith("_AddEntries", StringComparison.Ordinal));
+                await database.Database.MigrateAsync(previous);
+                await database.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Users (Id, Email, PasswordHash, CreatedAt) VALUES ({0}, {1}, {2}, {3})",
+                    userId,
+                    "ada@example.com",
+                    "hash",
+                    createdAt);
+                await database.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Tracks (Id, UserId, Name, Position, IsDefault) VALUES ({0}, {1}, {2}, {3}, {4})",
+                    trackId,
+                    userId,
+                    "My Track",
+                    0,
+                    true);
+                await database.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO LogTypes (Id, TrackId, Name, Color, IconKind, Position) VALUES ({0}, {1}, {2}, {3}, {4}, {5})",
+                    logTypeId,
+                    trackId,
+                    "Filter",
+                    "slate",
+                    "none",
+                    0);
+            }
+
+            await using (YalaDbContext database = new(options))
+            {
+                await database.Database.MigrateAsync();
+                LogType logType = await database.LogTypes.SingleAsync(item => item.Id == logTypeId);
+                logType.TrackStreaks.Should().BeTrue();
+                logType.Name.Should().Be("Filter");
             }
         }
         finally

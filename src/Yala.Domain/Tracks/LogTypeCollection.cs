@@ -10,7 +10,8 @@ public static class LogTypeCollection
         string? name,
         string? color,
         string? iconKind,
-        string? iconValue)
+        string? iconValue,
+        bool trackStreaks = true)
     {
         ArgumentNullException.ThrowIfNull(logTypes);
         if (trackId == Guid.Empty)
@@ -47,7 +48,13 @@ public static class LogTypeCollection
         }
 
         int position = logTypes.Count == 0 ? 0 : logTypes.Max(logType => logType.Position) + 1;
-        LogType created = LogType.Create(trackId, normalized.GetValueOrThrow(), chosen, icon.GetValueOrThrow(), position);
+        LogType created = LogType.Create(
+            trackId,
+            normalized.GetValueOrThrow(),
+            chosen,
+            icon.GetValueOrThrow(),
+            position,
+            trackStreaks);
         return Result<LogType>.Success(created);
     }
 

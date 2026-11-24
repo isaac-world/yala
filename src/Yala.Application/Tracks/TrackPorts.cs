@@ -82,6 +82,7 @@ public interface ILogTypeService
         string? color,
         string? iconKind,
         string? iconValue,
+        bool? trackStreaks,
         CancellationToken cancellationToken);
 
     Task<Result<LogTypeDetails>> UpdateAsync(
@@ -92,6 +93,7 @@ public interface ILogTypeService
         string? iconKind,
         string? iconValue,
         bool updateIcon,
+        bool? trackStreaks,
         CancellationToken cancellationToken);
 
     Task<Result> DeleteAsync(Guid userId, Guid logTypeId, CancellationToken cancellationToken);

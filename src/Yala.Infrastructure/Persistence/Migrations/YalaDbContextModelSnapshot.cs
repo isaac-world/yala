@@ -140,6 +140,9 @@ namespace Yala.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TrackId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("TrackStreaks")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TrackId");
