@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using Yala.Application.Auth;
+using Yala.Application.Entries;
 using Yala.Application.Tracks;
 
 namespace Yala.Application.DependencyInjection;
@@ -12,9 +13,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<SessionTokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailSender, EmailSender>();
-        services.AddScoped<IEntryCounter, ZeroEntryCounter>();
         services.AddScoped<ITrackService, TrackService>();
         services.AddScoped<ILogTypeService, LogTypeService>();
+        services.AddScoped<IEntryService, EntryService>();
         return services;
     }
 }

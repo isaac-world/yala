@@ -1,0 +1,65 @@
+using FluentValidation;
+
+using Yala.Domain.Entries;
+
+namespace Yala.Api.Entries;
+
+public sealed class CreateEntryRequestValidator : AbstractValidator<CreateEntryRequest>
+{
+    public CreateEntryRequestValidator()
+    {
+        RuleFor(request => request.LogTypeId)
+            .NotEmpty()
+            .WithMessage("A log type is required.");
+        RuleFor(request => request.Date)
+            .NotNull()
+            .WithMessage("A date is required.");
+        When(request => !string.IsNullOrWhiteSpace(request.Note), () =>
+        {
+            RuleFor(request => request.Note)
+                .Must(note => EntryNote.Create(note).IsSuccess)
+                .WithMessage("A note must be at most 280 characters.");
+        });
+    }
+}
+
+public sealed class UpdateEntryRequestValidator : AbstractValidator<UpdateEntryRequest>
+{
+    public UpdateEntryRequestValidator()
+    {
+        When(request => request.HasDate, () =>
+        {
+            RuleFor(request => request.Date)
+                .NotNull()
+                .WithMessage("A date is required.");
+        });
+        When(request => request.HasNote && !string.IsNullOrWhiteSpace(request.Note), () =>
+        {
+            RuleFor(request => request.Note)
+                .Must(note => EntryNote.Create(note).IsSuccess)
+                .WithMessage("A note must be at most 280 characters.");
+        });
+        When(request => request.HasLogTypeId, () =>
+        {
+            RuleFor(request => request.LogTypeId)
+                .NotEmpty()
+                .WithMessage("A log type is required.");
+        });
+    }
+}
+
+public sealed class ListEntriesRequestValidator : AbstractValidator<ListEntriesRequest>
+{
+    public ListEntriesRequestValidator()
+    {
+        RuleFor(request => request.TrackId)
+            .NotEmpty()
+            .WithMessage("A track is required.");
+        RuleFor(request => request.From)
+            .NotNull()
+            .WithMessage("A start date is required.");
+        RuleFor(request => request.To)
+            .NotNull()
+            .WithMessage("An end date is required.");
+    }
+}

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
+using Yala.Domain.Entries;
 using Yala.Domain.Sessions;
 using Yala.Domain.Tracks;
 using Yala.Domain.Users;
@@ -19,6 +20,8 @@ public sealed class YalaDbContext : DbContext
     public DbSet<Track> Tracks => Set<Track>();
 
     public DbSet<LogType> LogTypes => Set<LogType>();
+
+    public DbSet<Entry> Entries => Set<Entry>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 

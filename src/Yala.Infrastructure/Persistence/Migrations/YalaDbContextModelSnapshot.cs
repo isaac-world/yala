@@ -17,6 +17,37 @@ namespace Yala.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("Yala.Domain.Entries.Entry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LogTypeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NoteValue")
+                        .HasMaxLength(280)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Note");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LogTypeId");
+
+                    b.HasIndex("LogTypeId", "Date");
+
+                    b.ToTable("Entries", (string)null);
+                });
+
             modelBuilder.Entity("Yala.Domain.Sessions.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -170,6 +201,15 @@ namespace Yala.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("Yala.Domain.Entries.Entry", b =>
+                {
+                    b.HasOne("Yala.Domain.Tracks.LogType", null)
+                        .WithMany()
+                        .HasForeignKey("LogTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Yala.Domain.Sessions.PasswordResetToken", b =>

@@ -54,10 +54,10 @@ Feature: Tracks and log types
     When I add a log type named "Run" with color "sage" and text icon "ABC"
     Then the log type is rejected because the icon is invalid
 
-  Scenario: Delete a log type
-    # Entries do not exist yet (Epic #4). The step "its entries are gone" is omitted until then.
-    # Deleting a log type removes that log type. Entry rows will cascade once they exist.
+  Scenario: Delete a log type and its entries
     Given a user "ada@example.com" with password "correct-horse"
     When I add a log type named "Run" with color "sage" and no icon
+    And I log "Run" on "2026-11-02" with note "easy"
     And I delete the log type "Run"
     Then the default track has no log types
+    And its entries are gone

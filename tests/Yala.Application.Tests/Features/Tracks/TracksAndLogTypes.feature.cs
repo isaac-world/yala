@@ -194,16 +194,16 @@ namespace Yala.Application.Tests.Features.Tracks
 #line 10
     await testRunner.AndAsync("I create a track named \"Workout\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table1 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table2 = new global::Reqnroll.Table(new string[] {
                             "name"});
-                table1.AddRow(new string[] {
+                table2.AddRow(new string[] {
                             "Workout"});
-                table1.AddRow(new string[] {
+                table2.AddRow(new string[] {
                             "Health"});
-                table1.AddRow(new string[] {
+                table2.AddRow(new string[] {
                             "My Track"});
 #line 11
-    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table1, "And ");
+    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table2, "And ");
 #line hidden
 #line 16
     await testRunner.ThenAsync("the tracks in order are \"Workout\", \"Health\", \"My Track\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
@@ -424,15 +424,15 @@ namespace Yala.Application.Tests.Features.Tracks
             await this.ScenarioCleanupAsync();
         }
         
-        [global::Xunit.SkippableFactAttribute(DisplayName="Delete a log type")]
+        [global::Xunit.SkippableFactAttribute(DisplayName="Delete a log type and its entries")]
         [global::Xunit.TraitAttribute("FeatureTitle", "Tracks and log types")]
-        [global::Xunit.TraitAttribute("Description", "Delete a log type")]
-        public async global::System.Threading.Tasks.Task DeleteALogType()
+        [global::Xunit.TraitAttribute("Description", "Delete a log type and its entries")]
+        public async global::System.Threading.Tasks.Task DeleteALogTypeAndItsEntries()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             string pickleIndex = "7";
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Delete a log type", "", tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Delete a log type and its entries", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
 #line 57
@@ -445,17 +445,23 @@ namespace Yala.Application.Tests.Features.Tracks
             else
             {
                 await this.ScenarioStartAsync();
-#line 60
+#line 58
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 61
+#line 59
     await testRunner.WhenAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 62
+#line 60
+    await testRunner.AndAsync("I log \"Run\" on \"2026-11-02\" with note \"easy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 61
     await testRunner.AndAsync("I delete the log type \"Run\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 63
+#line 62
     await testRunner.ThenAsync("the default track has no log types", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 63
+    await testRunner.AndAsync("its entries are gone", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

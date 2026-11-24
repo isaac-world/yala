@@ -34,7 +34,6 @@ public interface ILogTypeRepository
 
 /// <summary>
 /// Entry totals for delete confirmations. The ids are already scoped to the signed-in user.
-/// Epic #4 replaces <see cref="ZeroEntryCounter"/> with a query on Entry. Do not add an Entry type here.
 /// </summary>
 public interface IEntryCounter
 {

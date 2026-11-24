@@ -72,8 +72,6 @@ public sealed class LogTypeConfiguration : IEntityTypeConfiguration<LogType>
             .WithMany()
             .HasForeignKey(logType => logType.TrackId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        // Epic #4 adds Entry and a cascade from LogType to its entries. There is no Entry table yet.
     }
 }
 
