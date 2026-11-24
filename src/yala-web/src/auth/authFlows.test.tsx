@@ -277,6 +277,17 @@ test('changes the password and signs out from settings', async () => {
         expiresIn: 900,
       }),
     'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
+    'GET /api/v1/tracks': () =>
+      json([
+        {
+          id: calendarTrackId,
+          name: 'My Track',
+          position: 0,
+          isDefault: true,
+          logTypeCount: 0,
+          entryCount: 0,
+        },
+      ]),
   })
   renderAt('/settings')
 
@@ -318,6 +329,17 @@ test('returns to settings after a signed-out visit', async () => {
       })
     },
     'GET /health': () => json({ status: 'ok' }),
+    'GET /api/v1/tracks': () =>
+      json([
+        {
+          id: calendarTrackId,
+          name: 'My Track',
+          position: 0,
+          isDefault: true,
+          logTypeCount: 0,
+          entryCount: 0,
+        },
+      ]),
   })
   renderAt('/settings')
 

@@ -3,12 +3,19 @@ import { copy } from '../copy.ts'
 export class ApiError extends Error {
   readonly status: number
   readonly code: string | null
+  readonly details: readonly string[]
 
-  constructor(message: string, status: number, code: string | null = null) {
+  constructor(
+    message: string,
+    status: number,
+    code: string | null = null,
+    details: readonly string[] = [],
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -98,7 +105,8 @@ export function messageFromErrorBody(status: number, body: unknown): { message: 
 
 export function toApiError(status: number, body: unknown): ApiError {
   const mapped = messageFromErrorBody(status, body)
-  return new ApiError(mapped.message, status, mapped.code)
+  const details = isRecord(body) ? validationMessages(body.errors) : []
+  return new ApiError(mapped.message, status, mapped.code, details)
 }
 
 export function networkError(): ApiError {

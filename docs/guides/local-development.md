@@ -43,4 +43,6 @@ The Types tab (`/types`) lists tracks and opens each track's log types. A new ac
 
 The Stats tab (`/stats`) summarizes the current track. Month, year, and all time change the count. Previous and next move a month or a year. The page sends the browser's local date as `today`. Days since reads Today, Yesterday, or a number of days ago. A log type with Show streaks off leaves the streak lines out and shows days since as the large figure. A track with nothing logged points back to the calendar.
 
+Settings (`/settings`) holds the account, data, and appearance. Export downloads one JSON file. Import asks before it replaces every track, log type, and entry. A file the server rejects is shown on that dialog, and the current data stays as it is.
+
 `design/tokens.json` is the source of the colors, type, and motion. From `src/yala-web`, `npm run tokens` writes `src/generated/tokens.css`, `src/generated/themes.ts`, and the theme boot block in `index.html`. `npm run tokens:check` fails when those files are stale. Do not edit the generated files by hand.

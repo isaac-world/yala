@@ -1,4 +1,4 @@
-export type ButtonVariant = 'primary' | 'quiet'
+export type ButtonVariant = 'primary' | 'quiet' | 'danger'
 export type ButtonSize = 'touch' | 'comfort'
 
 export function buttonClassName(variant: ButtonVariant, size: ButtonSize = 'touch') {
@@ -8,10 +8,14 @@ export function buttonClassName(variant: ButtonVariant, size: ButtonSize = 'touc
   if (variant === 'primary') {
     return `${shared} bg-accent text-on-accent disabled:bg-surface-3 disabled:text-tertiary`
   }
+  if (variant === 'danger') {
+    return `${shared} bg-danger text-on-accent disabled:bg-surface-3 disabled:text-tertiary`
+  }
   return `${shared} bg-transparent text-ink disabled:text-tertiary`
 }
 
 export const buttonClass = {
   primary: buttonClassName('primary'),
   quiet: buttonClassName('quiet'),
+  danger: buttonClassName('danger'),
 } as const
