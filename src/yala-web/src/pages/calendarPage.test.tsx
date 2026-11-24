@@ -29,6 +29,7 @@ type LogTypeRow = {
   iconKind: 'none' | 'emoji' | 'text'
   iconValue: string | null
   position: number
+  trackStreaks: boolean
   entryCount: number
 }
 
@@ -69,6 +70,7 @@ function logType(partial: Partial<LogTypeRow> & Pick<LogTypeRow, 'id' | 'name' |
     iconKind: 'none',
     iconValue: null,
     position: 0,
+    trackStreaks: true,
     entryCount: 0,
     ...partial,
   }

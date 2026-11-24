@@ -17,7 +17,7 @@ dotnet test Yala.slnx
 dotnet run --project src/Yala.Api
 ```
 
-`dotnet run` uses `src/Yala.Api/Properties/launchSettings.json` and the project directory as its working directory. The API listens on `http://localhost:5080`. `GET /health` returns `{ "status": "ok" }`. Account routes are under `/api/v1/auth`. Track and log type routes are under `/api/v1/tracks` and `/api/v1/log-types`. Entry routes are under `/api/v1/entries`.
+`dotnet run` uses `src/Yala.Api/Properties/launchSettings.json` and the project directory as its working directory. The API listens on `http://localhost:5080`. `GET /health` returns `{ "status": "ok" }`. Account routes are under `/api/v1/auth`. Track and log type routes are under `/api/v1/tracks` and `/api/v1/log-types`. Entry routes are under `/api/v1/entries`. Statistics are `GET /api/v1/stats`.
 
 The SQLite file defaults to `data/yala.db`, relative to that working directory, so this command creates `src/Yala.Api/data/yala.db`. The first start creates the file and applies migrations. A later start leaves an up-to-date file unchanged. The connection uses WAL mode and foreign keys.
 
@@ -39,6 +39,8 @@ The dev server is `http://localhost:5173`. It proxies `/api` and `/health` to `h
 
 Sign in and the calendar opens on the default track for this month. Weeks start on Monday. When the account has more than one track, switch track at the top of the calendar. Previous, Next, and Today move the month. Log today opens the current day. Tap a day to add an entry (pick a log type and an optional note), edit one, or delete one. A date is a calendar day, `YYYY-MM-DD`. Today is the browser's local date, with no time zone shift.
 
-The Types tab (`/types`) lists tracks and opens each track's log types. A new account already has one track, named My Track. A track with no log types points back to that tab from the calendar.
+The Types tab (`/types`) lists tracks and opens each track's log types. A new account already has one track, named My Track. A track with no log types points back to that tab from the calendar. Creating or editing a log type includes Show streaks, on by default. Turn it off when you only want days since, such as changing a filter.
+
+The Stats tab (`/stats`) summarizes the current track. Month, year, and all time change the count. Previous and next move a month or a year. The page sends the browser's local date as `today`. Days since reads Today, Yesterday, or a number of days ago. A log type with Show streaks off leaves the streak lines out and shows days since as the large figure. A track with nothing logged points back to the calendar.
 
 `design/tokens.json` is the source of the colors, type, and motion. From `src/yala-web`, `npm run tokens` writes `src/generated/tokens.css`, `src/generated/themes.ts`, and the theme boot block in `index.html`. `npm run tokens:check` fails when those files are stale. Do not edit the generated files by hand.

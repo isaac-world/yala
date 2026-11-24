@@ -89,6 +89,7 @@ test('useLogTypes loads a track and useDeleteLogType deletes one', async () => {
       iconKind: 'emoji',
       iconValue: '🏃',
       position: 0,
+      trackStreaks: true,
       entryCount: 4,
     },
   ]
