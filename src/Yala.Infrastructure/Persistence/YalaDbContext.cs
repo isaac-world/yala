@@ -18,6 +18,8 @@ public sealed class YalaDbContext : DbContext
 
     public DbSet<Track> Tracks => Set<Track>();
 
+    public DbSet<LogType> LogTypes => Set<LogType>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();

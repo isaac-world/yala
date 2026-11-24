@@ -47,7 +47,7 @@ Use these terms in code, tests, docs, and conversation.
 | `User` | An account. Email (trimmed, stored lowercase, unique) and a password hash |
 | `Track` | A group of log types that belong to one user. Name is 1 to 100 characters. Has a position |
 | Default track | The one track that opens first. Exactly one per user. Registration creates it and names it "My Track" |
-| `LogType` | One kind of thing you can log inside a track. Name (1 to 100 characters), color (`#rrggbb`, stored lowercase), optional icon, and a position |
+| `LogType` | One kind of thing you can log inside a track. Name (1 to 100 characters), color (a palette key: sage, lilac, amber, slate, lake, clay, rose, or olive), optional icon, and a position |
 | Icon | Optional. None, one emoji, or one or two letters or digits. Kind is `none`, `emoji`, or `text` |
 | `Entry` | A record that a log type happened on a calendar date. No time zone. Several entries on one day are allowed, including several of the same type. Past and future dates are allowed |
 | `EntryNote` | Optional text on an entry. Trimmed. A blank note counts as no note and is stored as null ([#36](https://github.com/isaac-world/yala/issues/36), [#41](https://github.com/isaac-world/yala/issues/41)). At most 280 characters |
@@ -97,7 +97,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 - Per track: name, color, optional icon, position. Create, edit, reorder, delete.
 - The list includes each log type's entry count.
 - Deleting a log type deletes its entries. The count is available for the confirm dialog.
-- On the web, the color comes from a fixed palette ([#55](https://github.com/isaac-world/yala/issues/55)). The API still stores any lowercase `#rrggbb`.
+- The color is a palette key from `design/tokens.json`, not a hex ([ADR 0004](docs/architecture/adr-0004-log-type-color-keys.md), [#55](https://github.com/isaac-world/yala/issues/55)). On the web, each theme and mode maps the key to a color.
 
 ### 4.4 Entries
 

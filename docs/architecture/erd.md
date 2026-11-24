@@ -45,7 +45,7 @@ erDiagram
         uuid id PK
         uuid trackId FK
         string name "1 to 100 characters"
-        string color "lowercase #rrggbb"
+        string color "palette key, not a hex"
         string iconKind "none, emoji, or text"
         string iconValue "null, one emoji, or 1-2 letters or digits"
         int position
@@ -75,7 +75,7 @@ Deletes are database cascades. The web app still asks first and shows the counts
 
 ## What is stored today
 
-The auth migration creates `Users`, `RefreshTokens`, `PasswordResetTokens`, and `Tracks`. Log types and entries stay in the diagram as the target model. Their tables arrive with later epics.
+The auth migration creates `Users`, `RefreshTokens`, `PasswordResetTokens`, and `Tracks`. The log type migration adds `LogTypes`. Entries stay in the diagram as the target model. Their table arrives with Epic #4. Until then the API reports `entryCount` as 0 through `IEntryCounter`, so the confirm dialog can keep the same field when entries exist.
 
 | Secret | Lifetime | Stored as |
 | --- | --- | --- |
@@ -89,6 +89,7 @@ The auth migration creates `Users`, `RefreshTokens`, `PasswordResetTokens`, and 
 
 - Email is unique ([#17](https://github.com/isaac-world/yala/issues/17)).
 - Exactly one track per user is the default. A partial unique index enforces that ([#33](https://github.com/isaac-world/yala/issues/33)).
+- A log type color is a palette key (`sage`, `lilac`, `amber`, `slate`, `lake`, `clay`, `rose`, `olive`), not a hex ([ADR 0004](adr-0004-log-type-color-keys.md)).
 - A note is trimmed. A blank note is stored as null. Longer than 280 characters is rejected ([#36](https://github.com/isaac-world/yala/issues/36), [#41](https://github.com/isaac-world/yala/issues/41)).
 - An entry can move only to a log type on the same track ([#37](https://github.com/isaac-world/yala/issues/37)).
 - Several entries on the same day are allowed, including several of the same log type ([#4](https://github.com/isaac-world/yala/issues/4)).

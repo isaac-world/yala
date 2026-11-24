@@ -1,6 +1,5 @@
 using Yala.Domain.Common;
 using Yala.Domain.Sessions;
-using Yala.Domain.Tracks;
 using Yala.Domain.Users;
 
 namespace Yala.Application.Auth;
@@ -38,13 +37,6 @@ public interface IUserRepository
     Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
 
     Task AddAsync(User user, CancellationToken cancellationToken);
-}
-
-public interface ITrackRepository
-{
-    Task AddAsync(Track track, CancellationToken cancellationToken);
-
-    Task<Track?> FindDefaultForUserAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public interface IRefreshTokenRepository

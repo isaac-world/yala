@@ -1,4 +1,5 @@
 using Yala.Application.Auth;
+using Yala.Application.Tracks;
 using Yala.Domain.Common;
 
 namespace Yala.Application.Tests.Support;
@@ -51,6 +52,10 @@ public sealed class AuthWorld
 
     private AuthService? _auth;
 
+    private TrackService? _tracks;
+
+    private LogTypeService? _logTypes;
+
     public AuthWorld()
     {
         Store = new InMemoryAuthStore();
@@ -80,6 +85,10 @@ public sealed class AuthWorld
 
     public Result? LastReset { get; set; }
 
+    public Result? LastTrackResult { get; set; }
+
+    public Result<LogTypeDetails>? LastLogTypeResult { get; set; }
+
     public AuthService Auth
     {
         get
@@ -94,6 +103,22 @@ public sealed class AuthWorld
                 new RegistrationOptions(AllowRegistration, PublicUrl),
                 Time,
                 new SessionTokenService(Store, Store, new StaticAccessTokenIssuer(), Time));
+        }
+    }
+
+    public TrackService Tracks
+    {
+        get
+        {
+            return _tracks ??= new TrackService(Store, Store, new ZeroEntryCounter(), Store);
+        }
+    }
+
+    public LogTypeService LogTypes
+    {
+        get
+        {
+            return _logTypes ??= new LogTypeService(Store, Store, new ZeroEntryCounter(), Store);
         }
     }
 

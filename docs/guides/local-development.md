@@ -17,7 +17,7 @@ dotnet test Yala.slnx
 dotnet run --project src/Yala.Api
 ```
 
-`dotnet run` uses `src/Yala.Api/Properties/launchSettings.json` and the project directory as its working directory. The API listens on `http://localhost:5080`. `GET /health` returns `{ "status": "ok" }`. Account routes are under `/api/v1/auth`.
+`dotnet run` uses `src/Yala.Api/Properties/launchSettings.json` and the project directory as its working directory. The API listens on `http://localhost:5080`. `GET /health` returns `{ "status": "ok" }`. Account routes are under `/api/v1/auth`. Track and log type routes are under `/api/v1/tracks` and `/api/v1/log-types`.
 
 The SQLite file defaults to `data/yala.db`, relative to that working directory, so this command creates `src/Yala.Api/data/yala.db`. The first start creates the file and applies migrations. A later start leaves an up-to-date file unchanged. The connection uses WAL mode and foreign keys.
 
