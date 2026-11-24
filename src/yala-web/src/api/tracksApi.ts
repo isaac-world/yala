@@ -29,6 +29,7 @@ export type LogType = {
   iconKind: IconKind
   iconValue: string | null
   position: number
+  trackStreaks: boolean
   entryCount: number
 }
 
@@ -37,6 +38,7 @@ export type LogTypeWrite = {
   color: string
   iconKind: IconKind
   iconValue: string | null
+  trackStreaks: boolean
 }
 
 export type TrackPatch = {
@@ -99,7 +101,12 @@ export function readTrackList(body: unknown): Track[] {
 }
 
 export function readLogType(body: unknown): LogType {
-  if (!isRecord(body) || typeof body.iconKind !== 'string' || !isIconKind(body.iconKind)) {
+  if (
+    !isRecord(body) ||
+    typeof body.iconKind !== 'string' ||
+    !isIconKind(body.iconKind) ||
+    typeof body.trackStreaks !== 'boolean'
+  ) {
     invalidResponse()
   }
   const iconKind = body.iconKind
@@ -115,6 +122,7 @@ export function readLogType(body: unknown): LogType {
     iconKind,
     iconValue,
     position: readCount(body.position),
+    trackStreaks: body.trackStreaks,
     entryCount: readCount(body.entryCount),
   }
 }

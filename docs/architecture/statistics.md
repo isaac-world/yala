@@ -4,7 +4,7 @@ Statistics answer how often a log type happened, when it last happened, and, whe
 
 A count uses the selected period. Last date, days since, and streaks use the whole history, and they ignore any entry after `today`. A future entry can still fall inside the period and add to the count.
 
-`trackStreaks` on the log type decides whether the streak fields are filled. It defaults to true. Turn it off for a log type where the useful question is how long since the last time, such as changing a water faucet filter. Count, last date, and days since stay. The web editor for that switch is later ([#56](https://github.com/isaac-world/yala/issues/56)).
+`trackStreaks` on the log type decides whether the streak fields are filled. It defaults to true. Turn it off for a log type where the useful question is how long since the last time, such as changing a water faucet filter. Count, last date, and days since stay. The Types screen edits that switch. See [Web](#web).
 
 There is no export document yet ([#52](https://github.com/isaac-world/yala/issues/52)). `trackStreaks` is part of the log type and belongs in that document when it is written.
 
@@ -58,6 +58,16 @@ Business failures use `{ "error", "message" }`.
 | 422 `invalid_date` | `today` is missing, or `today` or `ref` is not `YYYY-MM-DD` |
 | 400 | `trackId` is missing |
 | 401 | No signed-in user |
+
+## Web
+
+The Stats tab (`/stats`) shows the current track. When the account has more than one track, the same track menu as the calendar sits at the top. Month, year, and all time change `period`. Previous and next move the month or the year. They are absent for all time. The page sends the browser's local calendar date as `today`, with no time zone shift.
+
+Each log type is a row: swatch, icon, name, the count for that period, the last date, and days since. Days since reads "Today", "Yesterday", "N days ago", or "Not logged yet". Current streak and longest streak stay on the row when `trackStreaks` is true. When it is false, those lines are left out and days since is the large figure, for example "Filter changed" and "42 days ago".
+
+A track with no log types points to the Types tab. A track with log types and no entries points to the calendar. There is no chart.
+
+The log type editor has a Show streaks switch. It is on for a new log type. Turning it off saves `trackStreaks` as false.
 
 ## curl
 

@@ -86,6 +86,7 @@ function calendarRoutes(): Record<string, () => Response> {
           iconKind: 'none',
           iconValue: null,
           position: 0,
+          trackStreaks: true,
           entryCount: 0,
         },
       ]),

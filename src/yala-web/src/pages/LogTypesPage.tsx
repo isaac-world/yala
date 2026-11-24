@@ -176,6 +176,7 @@ export function LogTypesPage() {
           initialColor={nextPaletteKey(list.map((logType) => logType.color))}
           initialIconKind="none"
           initialIconValue=""
+          initialTrackStreaks
           pending={create.isPending}
           error={create.error ? authErrorMessage(create.error) : null}
           onClose={closeDialog}
@@ -228,6 +229,7 @@ function EditLogTypeForm({
       initialColor={paletteKey(logType.color) ?? nextPaletteKey([])}
       initialIconKind={logType.iconKind}
       initialIconValue={logType.iconValue ?? ''}
+      initialTrackStreaks={logType.trackStreaks}
       pending={pending}
       error={error}
       onClose={onClose}

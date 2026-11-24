@@ -25,6 +25,7 @@ type LogTypeRow = {
   iconKind: 'none' | 'emoji' | 'text'
   iconValue: string | null
   position: number
+  trackStreaks: boolean
   entryCount: number
 }
 
@@ -58,6 +59,7 @@ function logType(partial: Partial<LogTypeRow> & Pick<LogTypeRow, 'id' | 'name' |
     iconKind: 'none',
     iconValue: null,
     position: 0,
+    trackStreaks: true,
     entryCount: 0,
     ...partial,
   }
@@ -136,7 +138,13 @@ function boot(world: World) {
       }
       if (listMatch && method === 'POST') {
         const id = listMatch[1] ?? ''
-        const input = body as { name: string; color: string; iconKind: LogTypeRow['iconKind']; iconValue: string | null }
+        const input = body as {
+          name: string
+          color: string
+          iconKind: LogTypeRow['iconKind']
+          iconValue: string | null
+          trackStreaks?: boolean
+        }
         const created = logType({
           id: '55555555-5555-7555-8555-555555555555',
           trackId: id,
@@ -144,6 +152,7 @@ function boot(world: World) {
           color: input.color,
           iconKind: input.iconKind,
           iconValue: input.iconValue,
+          trackStreaks: input.trackStreaks ?? true,
           position: (world.logTypes[id] ?? []).length,
         })
         world.logTypes[id] = [...(world.logTypes[id] ?? []), created]
@@ -170,7 +179,13 @@ function boot(world: World) {
       const logTypeMatch = /^\/api\/v1\/log-types\/([^/]+)$/.exec(path)
       if (logTypeMatch && method === 'PATCH') {
         const id = logTypeMatch[1] ?? ''
-        const input = body as { name: string; color: string; iconKind: LogTypeRow['iconKind']; iconValue: string | null }
+        const input = body as {
+          name: string
+          color: string
+          iconKind: LogTypeRow['iconKind']
+          iconValue: string | null
+          trackStreaks?: boolean
+        }
         for (const list of Object.values(world.logTypes)) {
           const found = list.find((item) => item.id === id)
           if (found) {
@@ -178,6 +193,9 @@ function boot(world: World) {
             found.color = input.color
             found.iconKind = input.iconKind
             found.iconValue = input.iconValue
+            if (typeof input.trackStreaks === 'boolean') {
+              found.trackStreaks = input.trackStreaks
+            }
             return json(found)
           }
         }
@@ -393,6 +411,7 @@ test('creates and edits a log type from the palette and icon choices', async () 
     color: 'rose',
     iconKind: 'emoji',
     iconValue: '🚶',
+    trackStreaks: true,
   })
 
   fireEvent.click(screen.getByRole('button', { name: 'Edit Run' }))
@@ -433,6 +452,42 @@ test('reorders log types and confirms delete with the entry count', async () => 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
   await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Run' })).not.toBeInTheDocument())
   expect(screen.getByRole('listitem', { name: 'Meds' })).toBeInTheDocument()
+})
+
+test('saves the show streaks switch', async () => {
+  const calls = boot(worldWith([track({ id: mine, name: 'My Track', isDefault: true })], { [mine]: [] }))
+  renderAt(`/types/${mine}`)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'New type' }))
+  const dialog = await screen.findByRole('dialog', { name: 'New type' })
+  const streaks = within(dialog).getByRole('switch', { name: 'Show streaks' })
+  expect(streaks).toBeChecked()
+  expect(
+    within(dialog).getByText('Turn off for things you only want to time since, like changing a filter.'),
+  ).toBeInTheDocument()
+  fireEvent.click(streaks)
+  expect(streaks).not.toBeChecked()
+  fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Filter changed' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByRole('listitem', { name: 'Filter changed' })).toBeInTheDocument()
+  expect(calls.find((call) => call.method === 'POST' && call.path.endsWith('/log-types'))?.body).toMatchObject({
+    name: 'Filter changed',
+    trackStreaks: false,
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Filter changed' }))
+  const edit = await screen.findByRole('dialog', { name: 'Edit type' })
+  const editStreaks = within(edit).getByRole('switch', { name: 'Show streaks' })
+  expect(editStreaks).not.toBeChecked()
+  fireEvent.click(editStreaks)
+  fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))
+  await waitFor(() =>
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({
+      name: 'Filter changed',
+      trackStreaks: true,
+    }),
+  )
 })
 
 test('shows an empty log type list and a missing track', async () => {

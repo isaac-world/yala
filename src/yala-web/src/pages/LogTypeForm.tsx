@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 
 import type { IconKind, LogTypeWrite } from '../api/tracksApi.ts'
 import { Alert } from '../components/Alert.tsx'
@@ -24,6 +24,7 @@ type LogTypeFormProps = {
   initialColor: PaletteKey
   initialIconKind: IconKind
   initialIconValue: string
+  initialTrackStreaks: boolean
   pending: boolean
   error: string | null
   onClose: () => void
@@ -36,6 +37,7 @@ export function LogTypeForm({
   initialColor,
   initialIconKind,
   initialIconValue,
+  initialTrackStreaks,
   pending,
   error,
   onClose,
@@ -45,6 +47,8 @@ export function LogTypeForm({
   const [color, setColor] = useState<PaletteKey>(initialColor)
   const [iconKind, setIconKind] = useState<IconKind>(initialIconKind)
   const [iconValue, setIconValue] = useState(initialIconValue)
+  const [trackStreaks, setTrackStreaks] = useState(initialTrackStreaks)
+  const streaksHintId = useId()
   const [nameError, setNameError] = useState<string | null>(null)
   const [iconFieldError, setIconFieldError] = useState<string | null>(null)
 
@@ -69,6 +73,7 @@ export function LogTypeForm({
       color,
       iconKind,
       iconValue: iconKind === 'none' ? null : iconValue.trim(),
+      trackStreaks,
     })
   }
 
@@ -159,6 +164,27 @@ export function LogTypeForm({
             />
           )}
         </fieldset>
+        <div className="flex flex-col gap-2">
+          <label
+            className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-md border px-3 text-body text-ink ${
+              trackStreaks ? 'border-accent bg-surface-2' : 'border-line bg-surface-1'
+            }`}
+          >
+            <input
+              type="checkbox"
+              role="switch"
+              name="track-streaks"
+              checked={trackStreaks}
+              aria-describedby={streaksHintId}
+              onChange={(event) => setTrackStreaks(event.target.checked)}
+              className="size-icon shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            />
+            {copy.types.showStreaks}
+          </label>
+          <p id={streaksHintId} className="text-small text-muted">
+            {copy.types.showStreaksHint}
+          </p>
+        </div>
         <Button type="submit" variant="primary" size="comfort" className="w-full" disabled={pending}>
           {copy.types.save}
         </Button>

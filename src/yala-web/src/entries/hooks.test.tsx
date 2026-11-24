@@ -28,6 +28,7 @@ type LogTypeRow = {
   iconKind: 'none' | 'emoji' | 'text'
   iconValue: string | null
   position: number
+  trackStreaks: boolean
   entryCount: number
 }
 
@@ -73,6 +74,7 @@ function world(): World {
         iconKind: 'emoji',
         iconValue: '🏃',
         position: 0,
+        trackStreaks: true,
         entryCount: 1,
       },
       {
@@ -83,6 +85,7 @@ function world(): World {
         iconKind: 'none',
         iconValue: null,
         position: 1,
+        trackStreaks: true,
         entryCount: 0,
       },
     ],

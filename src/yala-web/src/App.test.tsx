@@ -50,6 +50,7 @@ test('renders the calendar shell and the server status', async () => {
             iconKind: 'none',
             iconValue: null,
             position: 0,
+            trackStreaks: true,
             entryCount: 0,
           },
         ])

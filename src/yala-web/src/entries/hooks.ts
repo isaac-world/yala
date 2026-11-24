@@ -13,6 +13,7 @@ import {
   type Entry,
   type EntryPatch,
 } from '../api/entriesApi.ts'
+import { statsTrackKey } from '../api/statsApi.ts'
 import { logTypesKey, tracksKey, type LogType, type Track } from '../api/tracksApi.ts'
 
 type EntrySnapshot = Array<[QueryKey, Entry[] | undefined]>
@@ -133,6 +134,7 @@ function refresh(queryClient: QueryClient, trackId: string, entryId?: string) {
   void queryClient.invalidateQueries({ queryKey: ['entries', trackId] })
   void queryClient.invalidateQueries({ queryKey: tracksKey })
   void queryClient.invalidateQueries({ queryKey: logTypesKey(trackId) })
+  void queryClient.invalidateQueries({ queryKey: statsTrackKey(trackId) })
   if (entryId) {
     void queryClient.invalidateQueries({ queryKey: entryKey(entryId) })
   }

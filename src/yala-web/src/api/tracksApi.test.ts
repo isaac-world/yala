@@ -51,6 +51,7 @@ test('readTrackList sorts by position and rejects a bad payload', () => {
       iconKind: 'emoji',
       iconValue: null,
       position: 0,
+      trackStreaks: true,
       entryCount: 0,
     }),
   ).toThrow(ApiError)
@@ -66,9 +67,10 @@ test('readLogType keeps a text icon and drops a value on none', () => {
       iconKind: 'text',
       iconValue: 'Rx',
       position: 1,
+      trackStreaks: true,
       entryCount: 4,
     }),
-  ).toMatchObject({ iconKind: 'text', iconValue: 'Rx', entryCount: 4 })
+  ).toMatchObject({ iconKind: 'text', iconValue: 'Rx', trackStreaks: true, entryCount: 4 })
   expect(
     readLogType({
       id: mine,
@@ -78,9 +80,23 @@ test('readLogType keeps a text icon and drops a value on none', () => {
       iconKind: 'none',
       iconValue: null,
       position: 0,
+      trackStreaks: false,
       entryCount: 0,
     }).iconValue,
   ).toBeNull()
+  expect(
+    readLogType({
+      id: mine,
+      trackId: mine,
+      name: 'Filter changed',
+      color: 'slate',
+      iconKind: 'none',
+      iconValue: null,
+      position: 2,
+      trackStreaks: false,
+      entryCount: 1,
+    }).trackStreaks,
+  ).toBe(false)
 })
 
 test('track and log type requests use the signed-in client', async () => {
@@ -109,6 +125,7 @@ test('track and log type requests use the signed-in client', async () => {
             iconKind: 'emoji',
             iconValue: '🏃',
             position: 0,
+            trackStreaks: true,
             entryCount: 0,
           },
           201,
@@ -124,7 +141,7 @@ test('track and log type requests use the signed-in client', async () => {
   await listTracks()
   await createTrack('Health')
   await reorderTracks([mine, '22222222-2222-7222-8222-222222222222'])
-  await createLogType(mine, { name: 'Run', color: 'rose', iconKind: 'emoji', iconValue: '🏃' })
+  await createLogType(mine, { name: 'Run', color: 'rose', iconKind: 'emoji', iconValue: '🏃', trackStreaks: true })
   await deleteLogType(mine)
 
   expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual([
@@ -137,5 +154,5 @@ test('track and log type requests use the signed-in client', async () => {
   expect(calls.every((call) => call.authorization === 'Bearer access-1')).toBe(true)
   expect(calls[1]?.body).toEqual({ name: 'Health' })
   expect(calls[2]?.body).toEqual({ trackIds: [mine, '22222222-2222-7222-8222-222222222222'] })
-  expect(calls[3]?.body).toEqual({ name: 'Run', color: 'rose', iconKind: 'emoji', iconValue: '🏃' })
+  expect(calls[3]?.body).toEqual({ name: 'Run', color: 'rose', iconKind: 'emoji', iconValue: '🏃', trackStreaks: true })
 })

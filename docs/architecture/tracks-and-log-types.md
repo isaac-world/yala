@@ -42,7 +42,7 @@ Making a track the default clears the previous default in the same transaction. 
 
 The Types tab (`/types`) lists the signed-in user's tracks. From there they can create a track, rename one, make one the default, and reorder with Up and Down. Those controls are buttons, so a keyboard reaches them. The only track has no delete action. Delete asks for confirmation and shows that track's log type count and entry count.
 
-Open a track at `/types/{id}` to list its log types. Each row shows a swatch, the palette name, the icon, and the entry count. The swatch uses the current theme's `--yala-color-log-*` token for that key, so Quiet Iris and Dusk Plum, in light and dark, paint the same key differently. Create and edit choose a key from sage, lilac, amber, slate, lake, clay, rose, and olive, and an icon of none, one emoji, or one or two letters or digits. Delete asks for confirmation and shows the entry count. Up and Down reorder the list.
+Open a track at `/types/{id}` to list its log types. Each row shows a swatch, the palette name, the icon, and the entry count. The swatch uses the current theme's `--yala-color-log-*` token for that key, so Quiet Iris and Dusk Plum, in light and dark, paint the same key differently. Create and edit choose a key from sage, lilac, amber, slate, lake, clay, rose, and olive, and an icon of none, one emoji, or one or two letters or digits. Show streaks is on by default. Turn it off for a log type you only want to time since, such as changing a filter. That saves `trackStreaks`. Delete asks for confirmation and shows the entry count. Up and Down reorder the list.
 
 ## curl
 
