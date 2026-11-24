@@ -2,7 +2,7 @@
 
 A signed-in user can download every track, log type, and entry they own, and can replace that data from the same kind of file. The file is one versioned JSON document. It has no database ids and no account data: no email, no password hash, and no tokens. Another user's rows stay as they are.
 
-The web app will ask before it sends an import. That screen is not part of these endpoints.
+The web app asks before it sends an import. That screen is not part of these endpoints.
 
 ## Document
 

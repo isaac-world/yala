@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { copy } from '../copy.ts'
-import { messageFromErrorBody } from './errors.ts'
+import { messageFromErrorBody, toApiError } from './errors.ts'
 
 test('maps a validation problem to the field messages', () => {
   const mapped = messageFromErrorBody(400, {
@@ -40,6 +40,22 @@ test('maps an API error and a rate limit', () => {
     message: 'Too many attempts. Try again later.',
     code: 'rate_limited',
   })
+})
+
+test('keeps each validation message on the error', () => {
+  const error = toApiError(422, {
+    title: 'One or more validation errors occurred.',
+    errors: {
+      color: ['A log type color must be a palette key.'],
+      note: ['A note must be 280 characters or fewer.'],
+    },
+  })
+
+  expect(error.status).toBe(422)
+  expect(error.details).toEqual([
+    'A log type color must be a palette key.',
+    'A note must be 280 characters or fewer.',
+  ])
 })
 
 test('maps an empty or unknown body to a short fallback', () => {

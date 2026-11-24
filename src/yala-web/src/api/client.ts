@@ -135,19 +135,19 @@ export function createApiClient(deps: ApiClientDeps) {
     return body
   }
 
-  async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  async function sendAuthorized(path: string, options: RequestOptions): Promise<Response> {
     const auth = options.auth ?? true
     const accessToken = auth ? deps.getAccessToken() : null
     const response = await send(path, options, accessToken)
     if (response.status !== 401 || !auth) {
-      return (await finish(response)) as T
+      return response
     }
 
     if (!deps.getRefreshToken()) {
       if (accessToken) {
         deps.loseSession()
       }
-      return (await finish(response)) as T
+      return response
     }
 
     const tokens = await singleFlightRefresh()
@@ -155,11 +155,24 @@ export function createApiClient(deps: ApiClientDeps) {
     if (retried.status === 401) {
       deps.loseSession()
     }
-    return (await finish(retried)) as T
+    return retried
+  }
+
+  async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    return (await finish(await sendAuthorized(path, options))) as T
+  }
+
+  async function requestResponse(path: string, options: RequestOptions = {}): Promise<Response> {
+    const response = await sendAuthorized(path, options)
+    if (!response.ok) {
+      throw toApiError(response.status, await readBody(response))
+    }
+    return response
   }
 
   return {
     request,
+    requestResponse,
     exchangeRefreshToken,
     resetForTests() {
       refreshInFlight = null
