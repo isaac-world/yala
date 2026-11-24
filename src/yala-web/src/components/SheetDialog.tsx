@@ -8,10 +8,12 @@ type SheetDialogProps = {
   closeLabel: string
   onClose: () => void
   children: ReactNode
+  focusClose?: boolean
 }
 
-export function SheetDialog({ open, title, closeLabel, onClose, children }: SheetDialogProps) {
+export function SheetDialog({ open, title, closeLabel, onClose, children, focusClose = false }: SheetDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
 
   useEffect(() => {
@@ -25,7 +27,10 @@ export function SheetDialog({ open, title, closeLabel, onClose, children }: Shee
     if (!open && dialog.open) {
       dialog.close()
     }
-  }, [open])
+    if (open && focusClose) {
+      closeRef.current?.focus()
+    }
+  }, [open, focusClose])
 
   return (
     <dialog
@@ -41,10 +46,10 @@ export function SheetDialog({ open, title, closeLabel, onClose, children }: Shee
     >
       <div className="max-h-full w-full overflow-auto rounded-t-xl bg-surface-1 p-4 max-lg:animate-sheet-in lg:max-w-[calc(var(--spacing-14)*8)] lg:rounded-xl lg:animate-dialog-in">
         <div className="flex items-center justify-between gap-3">
-          <h2 id={titleId} className="text-h3">
+          <h2 id={titleId} className="min-w-0 break-words text-h3 text-h-3">
             {title}
           </h2>
-          <Button variant="quiet" onClick={onClose}>
+          <Button ref={closeRef} variant="quiet" autoFocus={focusClose} onClick={onClose}>
             {closeLabel}
           </Button>
         </div>

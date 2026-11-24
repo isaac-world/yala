@@ -7,6 +7,7 @@ import { RedirectIfAuthenticated, RequireAuth } from './auth/guards.tsx'
 import { CalendarPage } from './pages/CalendarPage.tsx'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { LogTypesPage } from './pages/LogTypesPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 import { ResetPasswordPage } from './pages/ResetPasswordPage.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
@@ -41,6 +42,7 @@ export function App() {
                 <Route index element={<CalendarPage />} />
                 <Route path="stats" element={<StatsPage />} />
                 <Route path="types" element={<TypesPage />} />
+                <Route path="types/:trackId" element={<LogTypesPage />} />
                 <Route path="settings" element={<SettingsPage />} />
               </Route>
             </Route>

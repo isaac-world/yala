@@ -37,4 +37,6 @@ npm run dev
 
 The dev server is `http://localhost:5173`. It proxies `/api` and `/health` to `http://localhost:5080`. `npm run lint` runs oxlint. `npm run build` checks that generated theme files are current, typechecks, and builds the production bundle. Those are the same commands CI runs.
 
+Sign in, then open the Types tab (`/types`). It lists tracks and opens each track's log types. A new account already has one track, named My Track.
+
 `design/tokens.json` is the source of the colors, type, and motion. From `src/yala-web`, `npm run tokens` writes `src/generated/tokens.css`, `src/generated/themes.ts`, and the theme boot block in `index.html`. `npm run tokens:check` fails when those files are stale. Do not edit the generated files by hand.
