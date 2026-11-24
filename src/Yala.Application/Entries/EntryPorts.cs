@@ -17,6 +17,11 @@ public interface IEntryRepository
         DateOnly to,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Every entry owned by the user, through that user's tracks and log types.
+    /// </summary>
+    Task<IReadOnlyList<Entry>> ListByUserAsync(Guid userId, CancellationToken cancellationToken);
+
     Task RemoveAsync(Entry entry, CancellationToken cancellationToken);
 }
 

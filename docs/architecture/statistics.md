@@ -6,7 +6,7 @@ A count uses the selected period. Last date, days since, and streaks use the who
 
 `trackStreaks` on the log type decides whether the streak fields are filled. It defaults to true. Turn it off for a log type where the useful question is how long since the last time, such as changing a water faucet filter. Count, last date, and days since stay. The Types screen edits that switch. See [Web](#web).
 
-There is no export document yet ([#52](https://github.com/isaac-world/yala/issues/52)). `trackStreaks` is part of the log type and belongs in that document when it is written.
+`trackStreaks` is stored on the log type and is included on each log type in the [export document](../api/export-import.md).
 
 ## How a streak is calculated
 

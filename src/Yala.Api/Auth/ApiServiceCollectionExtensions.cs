@@ -6,9 +6,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 
+using Yala.Api.Data;
 using Yala.Api.Entries;
 using Yala.Api.Statistics;
 using Yala.Api.Tracks;
+using Yala.Application.Data;
 using Yala.Infrastructure.Auth;
 
 namespace Yala.Api.Auth;
@@ -109,5 +111,6 @@ public static class ApiServiceCollectionExtensions
         services.AddScoped<FluentValidation.IValidator<UpdateEntryRequest>, UpdateEntryRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<ListEntriesRequest>, ListEntriesRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<GetStatsRequest>, GetStatsRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<ExportDocument>, ImportDocumentValidator>();
     }
 }
