@@ -37,6 +37,8 @@ npm run dev
 
 The dev server is `http://localhost:5173`. It proxies `/api` and `/health` to `http://localhost:5080`. `npm run lint` runs oxlint. `npm run build` checks that generated theme files are current, typechecks, and builds the production bundle. Those are the same commands CI runs.
 
-Sign in, then open the Types tab (`/types`). It lists tracks and opens each track's log types. A new account already has one track, named My Track.
+Sign in and the calendar opens on the default track for this month. Weeks start on Monday. When the account has more than one track, switch track at the top of the calendar. Previous, Next, and Today move the month. Log today opens the current day. Tap a day to add an entry (pick a log type and an optional note), edit one, or delete one. A date is a calendar day, `YYYY-MM-DD`. Today is the browser's local date, with no time zone shift.
+
+The Types tab (`/types`) lists tracks and opens each track's log types. A new account already has one track, named My Track. A track with no log types points back to that tab from the calendar.
 
 `design/tokens.json` is the source of the colors, type, and motion. From `src/yala-web`, `npm run tokens` writes `src/generated/tokens.css`, `src/generated/themes.ts`, and the theme boot block in `index.html`. `npm run tokens:check` fails when those files are stale. Do not edit the generated files by hand.
