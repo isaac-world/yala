@@ -1,65 +1,154 @@
 # Self-hosting
 
-Quick start is below. The finished guide, including reverse-proxy examples, is still [#68](https://github.com/isaac-world/yala/issues/68). Where the image is published is still open ([#77](https://github.com/isaac-world/yala/issues/77)). Until that is decided, build locally. CI builds the image and does not push it.
+Yala runs as one container, one SQLite file, and one `.env`. The image is [`smrsgv/yala`](https://hub.docker.com/r/smrsgv/yala) on Docker Hub, for `linux/amd64` and `linux/arm64`. It serves the API at `/api/v1` and the web app. Idle memory should stay around 150 MB.
 
-v1 is one `docker-compose.yml`, one app container, one SQLite file, and one `.env` file. The container serves the API at `/api/v1` and the built web app. Idle memory should stay around 150 MB.
+Running without Docker is in [Local development](local-development.md). Account routes are in [Authentication flow](../architecture/auth-flow.md).
+
+## Requirements
+
+- Docker with Compose v2.
+- A machine that runs `linux/amd64` or `linux/arm64` (a PC or an ARM NAS).
+- A folder for this app's data. On a NAS, use one folder per app, such as `./yala-data`.
+- Optional: an SMTP server, if people should reset passwords by email.
+- Optional: a reverse proxy, if the site should be reached over HTTPS.
+
+## Install
+
+Create a directory and save this as `docker-compose.yml`. It matches `docker-compose.yml` in the repository.
+
+```yaml
+services:
+  yala:
+    image: smrsgv/yala:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      YALA_DB_PATH: /data/yala.db
+      PUID: ${PUID:-1654}
+      PGID: ${PGID:-1654}
+    ports:
+      - "${YALA_PORT:-8080}:8080"
+    volumes:
+      - ${YALA_DATA_DIR:-yala_data}:/data
+
+volumes:
+  yala_data:
+```
+
+Save this as `.env` next to it. Generate a signing key with `openssl rand -base64 32`. On a NAS, set `PUID` and `PGID` to the account that should own the data folder (`id -u` and `id -g`).
+
+```env
+YALA_JWT_SIGNING_KEY=replace-with-at-least-32-bytes
+YALA_PUBLIC_URL=http://localhost:8080
+YALA_ALLOW_REGISTRATION=true
+YALA_PORT=8080
+YALA_DATA_DIR=./yala-data
+PUID=1654
+PGID=1654
+```
+
+A clone of the repository can start from [`.env.example`](../../.env.example) instead of that block. Compose sets `YALA_DB_PATH` to `/data/yala.db`, so the path in `.env.example` is only for `dotnet run`.
+
+```bash
+mkdir -p yala-data
+docker compose pull && docker compose up -d
+```
+
+Open `http://<host>:8080` (the host and `YALA_PORT`). Register the first account. That account gets a default track named "My Track". The password is 8 to 128 characters.
+
+Registration stays open while no account exists, even when `YALA_ALLOW_REGISTRATION=false`. After the accounts you want are created, set `YALA_ALLOW_REGISTRATION=false` and run `docker compose up -d` again.
+
+`latest` follows the main branch. A release tag `v1.2.3` is published as `1.2.3`. The tags `1.2` and `1` move when a later release is published. Pin `1.2.3` in `docker-compose.yml` for a fixed version. Each main build is also tagged `sha-` plus the short commit.
 
 ## Settings
 
-Every setting uses the `YALA_` prefix and lives in `.env`. `.env.example` lists them with comments and empty secrets. The API reads the database path and the account settings below. `YALA_PORT`, `YALA_DATA_DIR`, `PUID`, and `PGID` are for Compose. How the account routes behave is in [Authentication flow](../architecture/auth-flow.md).
+Every setting uses the `YALA_` prefix except `PUID` and `PGID`. Secrets stay in `.env`. Compose passes that file into the container. The API reads the variables from the environment.
 
 | Setting | Purpose |
 | --- | --- |
 | `YALA_DB_PATH` | SQLite file. Default `data/yala.db` for `dotnet run`. Compose sets `/data/yala.db`. |
-| `YALA_JWT_SIGNING_KEY` | HS256 key for access tokens. At least 32 bytes. Required outside Development. The app refuses to start without it. Development uses a built-in local key when this is unset. |
-| `YALA_PUBLIC_URL` | Public base URL. Password-reset links are `{url}/reset-password?token=...`. |
-| `YALA_ALLOW_REGISTRATION` | `true` (default) or `false`. Registration stays open while no user exists, even when this is `false`. |
+| `YALA_JWT_SIGNING_KEY` | HS256 key for access tokens. At least 32 bytes. Required outside Development. The app refuses to start without it. |
+| `YALA_PUBLIC_URL` | Public base URL, with no path. Password-reset links are `{url}/reset-password?token=...`. |
+| `YALA_ALLOW_REGISTRATION` | `true` (default) or `false`. The first account can always be created. |
 | `YALA_PORT` | Host port published by Compose. The process inside the container listens on 8080. |
-| `YALA_DATA_DIR` | Compose only. Default `yala_data`, a named volume. Set `./yala-data` to bind-mount one host folder. `yala.db`, `yala.db-wal`, and `yala.db-shm` all live there. |
-| `PUID` | User id the app runs as. Default `1654`. For a bind mount, set the owner of that folder. Must not be `0`. |
-| `PGID` | Group id the app runs as. Default `1654`. |
+| `YALA_DATA_DIR` | Compose only. Default `yala_data`, a named volume. `./yala-data` bind-mounts one host folder. `yala.db`, `yala.db-wal`, and `yala.db-shm` all live there. |
+| `PUID` | User id the app runs as. Default `1654`. Must be a positive integer. |
+| `PGID` | Group id the app runs as. Default `1654`. `0` is allowed. |
 | `YALA_SMTP_HOST` | SMTP server. Optional. Without it, password reset cannot send mail. |
-| `YALA_SMTP_PORT` | SMTP port. |
+| `YALA_SMTP_PORT` | SMTP port. Empty uses 25 for `none`, 587 for `starttls`, and 465 for `tls`. |
 | `YALA_SMTP_USERNAME` | SMTP username. |
 | `YALA_SMTP_PASSWORD` | SMTP password. |
 | `YALA_SMTP_FROM` | From address on the reset email. |
 | `YALA_SMTP_SECURITY` | `none`, `starttls`, or `tls`. Empty means `starttls`. |
 
-Outside Development, a missing SMTP setup fails the reset request closed. It does not stop the app, and it does not write the reset token to the log ([#26](https://github.com/isaac-world/yala/issues/26)).
+A missing SMTP setup fails the reset request. It does not stop the app, and it does not write the reset token to the log. How that request behaves is in [Authentication flow](../architecture/auth-flow.md).
 
-## First start
+```env
+YALA_SMTP_HOST=smtp.example.com
+YALA_SMTP_PORT=587
+YALA_SMTP_USERNAME=yala@example.com
+YALA_SMTP_PASSWORD=replace-me
+YALA_SMTP_FROM=yala@example.com
+YALA_SMTP_SECURITY=starttls
+```
 
-Running the API and the web app without Docker is in [Local development](local-development.md).
-
-1. Copy `.env.example` to `.env`.
-2. Set `YALA_JWT_SIGNING_KEY` to at least 32 bytes. Set `YALA_PUBLIC_URL` to the origin people use, such as `http://localhost:8080` for a local trial. Fill in SMTP if people should be able to reset passwords.
-3. Run `docker compose up -d`. The first start builds the image. Compose sets `YALA_DB_PATH=/data/yala.db` and runs as Production.
-4. Open `http://localhost:8080` (or `YALA_PORT`) and register the first account. That account gets a default track named "My Track".
-5. When everyone has an account, set `YALA_ALLOW_REGISTRATION=false` and run `docker compose up -d` again.
-
-The Compose service is named `yala`, with `restart: unless-stopped` and `env_file: .env`. Data goes to the named volume `yala_data` unless `YALA_DATA_DIR` is a host path such as `./yala-data`. A health check calls `/health`.
-
-The app does not run as root. On startup the container is root only long enough to give `/data` to `PUID`:`PGID` (default `1654`:`1654`), including `yala.db`, `yala.db-wal`, and `yala.db-shm`. For a bind mount, set `PUID` and `PGID` to the account that should own that folder.
+The container starts as root only long enough to give `/data` to `PUID`:`PGID`, including the SQLite files. The app then runs as that user.
 
 ## HTTPS
 
-Yala does not terminate TLS. Put any reverse proxy in front of the container and proxy to `YALA_PORT`.
+Yala does not terminate TLS. Put a reverse proxy in front and proxy to the published port. Set `YALA_PUBLIC_URL` to the public `https` origin, such as `https://yala.example.com`.
 
-Forward the original scheme, host, and client address (`X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-For`). The app trusts those forwarded headers so reset links use `https`. Set `YALA_PUBLIC_URL` to the public `https` origin.
+Forward one hop: `X-Forwarded-Proto`, `X-Forwarded-Host`, and `X-Forwarded-For`. The app trusts the proxy that connects to it, and only that hop. When the proxy is on the same machine, publish Yala on localhost:
 
-Short Caddy and nginx examples belong in the finished guide ([#68](https://github.com/isaac-world/yala/issues/68)), not here.
+```yaml
+ports:
+  - "127.0.0.1:8080:8080"
+```
 
-## Upgrades
+Caddy sets the forwarded headers itself:
 
-Migrations run on startup in every environment ([ADR 0001](../architecture/adr-0001-sqlite.md)).
+```caddy
+yala.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+```
 
-1. Back up first. See below.
-2. Rebuild with `docker compose up -d --build`. Pulling a published image waits on [#77](https://github.com/isaac-world/yala/issues/77).
-3. The data mount keeps the SQLite file. Confirm `/health` before you delete the old image.
+nginx:
 
-## Backups
+```nginx
+server {
+    listen 443 ssl;
+    server_name yala.example.com;
+    ssl_certificate /path/to/fullchain.pem;
+    ssl_certificate_key /path/to/privkey.pem;
 
-Set `YALA_DATA_DIR=./yala-data` so the database is one folder on the host. That folder holds `yala.db`, `yala.db-wal`, and `yala.db-shm`. Keep those three files together.
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+Certificates stay on the proxy.
+
+## Updating
+
+Migrations run on startup ([ADR 0001](../architecture/adr-0001-sqlite.md)). Back up first.
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+The data folder stays in place. `GET /health` returns `{ "status": "ok" }` when the new container is ready.
+
+## Backup and restore
+
+Use `YALA_DATA_DIR=./yala-data` so this app's database is one folder. That folder holds `yala.db`, `yala.db-wal`, and `yala.db-shm`. Keep those three files together.
 
 1. `docker compose stop`
 2. Copy the whole `yala-data` folder, or take a snapshot of it.
@@ -79,4 +168,28 @@ To restore a folder copy: `docker compose stop`, replace the `yala-data` folder,
 
 JSON export (`GET /api/v1/export`) is an extra portable copy of that user's tracks, log types, and entries. It does not include the password hash or tokens. See [Export and import](../api/export-import.md).
 
-Take a backup before every upgrade.
+Take a backup before every upgrade. If `YALA_DATA_DIR` is unset, the files are in the named volume `yala_data`. Set `YALA_DATA_DIR=./yala-data`, copy the three files into that folder, and use the folder from then on.
+
+## Build from source
+
+Developers with this repository can build a local image instead of pulling:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+`docker-compose.build.yml` tags that image `yala:local`.
+
+## Troubleshooting
+
+**Permissions.** The log line `PUID must be a positive integer` means `PUID` is empty, `0`, or not a number. `PGID must be a non-negative integer` means `PGID` is not a number. A failed `chown` means the mount does not allow ownership changes. Set `PUID` and `PGID` to the account that owns `./yala-data`, create that folder before the first start, and keep `yala.db`, `yala.db-wal`, and `yala.db-shm` in it.
+
+**Health.** `docker compose ps` shows `healthy` after the start period (about 25 seconds). From the host:
+
+```bash
+curl -fsS http://127.0.0.1:8080/health
+```
+
+Use `YALA_PORT` in that URL when it is not 8080. A restart loop with `YALA_JWT_SIGNING_KEY is required outside Development` or `must be at least 32 bytes` means the key is missing or short.
+
+**Logs.** `docker compose logs yala` prints the startup line `yala: starting as <PUID>:<PGID>` and anything the app writes after that.

@@ -1,10 +1,10 @@
 # One app container. It serves the API and the built web app.
-# Where to publish the image is open (issue 77). Build from this directory.
-# Nothing is pushed.
+# Self-hosters pull smrsgv/yala. This file does not build an image.
+# To build this checkout instead:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   yala:
-    build: .
-    # image: <registry>/<name>:<tag>
+    image: smrsgv/yala:latest
     restart: unless-stopped
     env_file: .env
     environment:

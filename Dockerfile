@@ -3,8 +3,12 @@
 # a NAS bind mount needs PUID/PGID, which means chown of /data and then
 # su-exec. The chiseled image has no shell and no chown, so it cannot do
 # that without copying those tools back in. SQLite ships a musl build.
+#
+# The web bundle and the published app are portable. Build those stages on
+# the runner's architecture. Only the runtime stage follows the target
+# platform, so linux/arm64 does not emulate Node or the .NET SDK.
 
-FROM node:22-bookworm-slim AS web
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS web
 WORKDIR /repo
 COPY src/yala-web/package.json src/yala-web/package-lock.json src/yala-web/
 COPY design/tokens.json design/tokens.json
@@ -12,7 +16,7 @@ RUN npm ci --prefix src/yala-web
 COPY src/yala-web/ src/yala-web/
 RUN npm run build --prefix src/yala-web
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY src/Yala.Domain/Yala.Domain.csproj src/Yala.Domain/

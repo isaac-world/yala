@@ -1,0 +1,6 @@
+# Build from this directory and tag the result yala:local.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  yala:
+    image: yala:local
+    build: .

@@ -1,6 +1,6 @@
 # Local development
 
-Run the API and the web app on the host. Docker Compose is not part of this setup ([#66](https://github.com/isaac-world/yala/issues/66)).
+Run the API and the web app on the host. The container install is in [Self-hosting](self-hosting.md).
 
 ## Requirements
 
