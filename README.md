@@ -4,7 +4,7 @@ Tap a day, pick what happened, and add an optional short note. Yala shows how ma
 
 It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
 
-**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log entries on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)). C4 diagrams are still to be written ([#16](https://github.com/isaac-world/yala/issues/16)).
+**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log entries on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)).
 
 ## v1
 
@@ -22,6 +22,8 @@ Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#1
 
 - [Project instructions](AGENTS.md)
 - [Architecture](docs/architecture/README.md)
+- [C4 context](docs/architecture/c4-context.md)
+- [C4 containers](docs/architecture/c4-containers.md)
 - [Local development](docs/guides/local-development.md)
 - [Self-hosting](docs/guides/self-hosting.md)
 
