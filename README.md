@@ -23,7 +23,11 @@ Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#1
 - [Project instructions](AGENTS.md)
 - [Architecture](docs/architecture/README.md)
 - [Local development](docs/guides/local-development.md)
-- [Self-hosting (planned)](docs/guides/self-hosting.md)
+- [Self-hosting](docs/guides/self-hosting.md)
+
+## Backup
+
+With `YALA_DATA_DIR=./yala-data`, run `docker compose stop`, copy that whole folder, then `docker compose start`. A Btrfs or ZFS snapshot is fine while Yala is running. A plain file copy is not. Keep `yala.db`, `yala.db-wal`, and `yala.db-shm` together. The steps, the online `sqlite3 .backup` command, and JSON export are in [Self-hosting](docs/guides/self-hosting.md).
 
 ## Credits
 

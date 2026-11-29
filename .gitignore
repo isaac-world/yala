@@ -35,7 +35,9 @@ dist-ssr
 
 # SQLite. The default file is data/yala.db. YALA_DB_PATH can point elsewhere.
 # `data/` matches every directory with that name, including the web module, so that path is put back.
+# yala-data is the bind-mount folder from the Compose example.
 data/
+yala-data/
 !src/yala-web/src/data/
 !src/yala-web/src/data/**
 *.db

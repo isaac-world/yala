@@ -30,4 +30,4 @@ These are tracked as issues. Do not add them by guessing.
 
 Diagrams use Mermaid in Markdown. New decisions go in `adr-NNNN-title.md`.
 
-How to run the API and the web app on a machine is in [Local development](../guides/local-development.md). The planned install steps are in [Self-hosting](../guides/self-hosting.md). How to back up the database is open ([#75](https://github.com/isaac-world/yala/issues/75)). Where to publish the image is open ([#77](https://github.com/isaac-world/yala/issues/77)).
+How to run the API and the web app on a machine is in [Local development](../guides/local-development.md). Install and backup steps are in [Self-hosting](../guides/self-hosting.md). Where to publish the image is open ([#77](https://github.com/isaac-world/yala/issues/77)).

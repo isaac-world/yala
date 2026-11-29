@@ -203,7 +203,7 @@ The visual rules live in [docs/design/README.md](docs/design/README.md). Token r
 
 ## 7. Repo structure
 
-This is the layout ([#12](https://github.com/isaac-world/yala/issues/12), [#13](https://github.com/isaac-world/yala/issues/13)). `yala-android`, `yala-ios`, and `docker-compose.yml` are later.
+This is the layout ([#12](https://github.com/isaac-world/yala/issues/12), [#13](https://github.com/isaac-world/yala/issues/13)). `yala-android` and `yala-ios` are later.
 
 ```
 yala/
@@ -319,7 +319,7 @@ Build in this order. v1 is phases 1–8. Phases 9 and 10 are after v1.
 | 5 | [#5](https://github.com/isaac-world/yala/issues/5) Statistics | Yes | Children [#43](https://github.com/isaac-world/yala/issues/43)–[#48](https://github.com/isaac-world/yala/issues/48) |
 | 6 | [#6](https://github.com/isaac-world/yala/issues/6) Export and import | Yes | Children [#49](https://github.com/isaac-world/yala/issues/49)–[#52](https://github.com/isaac-world/yala/issues/52) |
 | 7 | [#7](https://github.com/isaac-world/yala/issues/7) Web frontend | Yes | The v1 UI. Children [#53](https://github.com/isaac-world/yala/issues/53)–[#61](https://github.com/isaac-world/yala/issues/61) |
-| 8 | [#8](https://github.com/isaac-world/yala/issues/8) Self-hosting and release | Yes | One container. Children [#62](https://github.com/isaac-world/yala/issues/62)–[#68](https://github.com/isaac-world/yala/issues/68). Backup ([#75](https://github.com/isaac-world/yala/issues/75)) and image publishing ([#77](https://github.com/isaac-world/yala/issues/77)) stay open |
+| 8 | [#8](https://github.com/isaac-world/yala/issues/8) Self-hosting and release | Yes | One container. Children [#62](https://github.com/isaac-world/yala/issues/62)–[#68](https://github.com/isaac-world/yala/issues/68). Backup steps are in the self-hosting guide ([#75](https://github.com/isaac-world/yala/issues/75)). Image publishing ([#77](https://github.com/isaac-world/yala/issues/77)) stays open |
 | 9 | [#9](https://github.com/isaac-world/yala/issues/9) Android | No | After v1. Children [#69](https://github.com/isaac-world/yala/issues/69)–[#71](https://github.com/isaac-world/yala/issues/71) |
 | 10 | [#10](https://github.com/isaac-world/yala/issues/10) iOS | No | After Android. Children [#72](https://github.com/isaac-world/yala/issues/72)–[#74](https://github.com/isaac-world/yala/issues/74) |
 
@@ -369,7 +369,7 @@ Yala should be cheap to run. No paid hosted database and no extra containers.
 - Idle memory target is about 150 MB. Prefer the smaller ASP.NET runtime image and turn server GC off ([#65](https://github.com/isaac-world/yala/issues/65)).
 - Any reverse proxy can provide HTTPS.
 
-Details and the planned first-start steps are in [docs/guides/self-hosting.md](docs/guides/self-hosting.md).
+The first-start steps are in [docs/guides/self-hosting.md](docs/guides/self-hosting.md). The reverse-proxy examples are still [#68](https://github.com/isaac-world/yala/issues/68).
 
 ---
 
@@ -379,11 +379,10 @@ Track these as issues. Do not close them by guessing, and do not write the answe
 
 | Issue | Question |
 | --- | --- |
-| [#75](https://github.com/isaac-world/yala/issues/75) | How should self-hosters back up the SQLite file? |
 | [#76](https://github.com/isaac-world/yala/issues/76) | Is "Yala" the final name, and which license should the repo use? |
 | [#77](https://github.com/isaac-world/yala/issues/77) | Where, if anywhere, should the Docker image be published? |
 
-Until [#75](https://github.com/isaac-world/yala/issues/75) is decided, back up by stopping the container and copying the `yala_data` volume, or by using JSON export. Until [#77](https://github.com/isaac-world/yala/issues/77) is decided, CI builds the image and does not push it.
+Back up by stopping the container and copying the `YALA_DATA_DIR` folder. The steps are in the [self-hosting guide](docs/guides/self-hosting.md). Until [#77](https://github.com/isaac-world/yala/issues/77) is decided, CI builds the image and does not push it.
 
 ---
 
