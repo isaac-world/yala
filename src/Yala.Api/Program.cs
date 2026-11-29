@@ -1,6 +1,7 @@
 using Yala.Api;
 using Yala.Api.Auth;
 using Yala.Api.Data;
+using Yala.Api.Hosting;
 using Yala.Application.DependencyInjection;
 using Yala.Infrastructure.Auth;
 using Yala.Infrastructure.DependencyInjection;
@@ -17,6 +18,7 @@ WebApplication app = builder.Build();
 await YalaDatabaseMigrator.ApplyAsync(app.Services);
 
 app.UseForwardedHeaders();
+app.UseYalaStaticFiles();
 app.UseImportSizeLimit();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -25,6 +27,7 @@ app.UseRateLimiter();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapOpenApi();
 app.MapApi();
+app.MapYalaSpaFallback();
 
 JwtOptions jwt = app.Services.GetRequiredService<JwtOptions>();
 if (jwt.UsingDevelopmentSigningKey)

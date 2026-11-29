@@ -1,0 +1,23 @@
+# One app container. It serves the API and the built web app.
+# Where to publish the image is open (issue 77). Build from this directory.
+# Nothing is pushed.
+services:
+  yala:
+    build: .
+    # image: <registry>/<name>:<tag>
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      YALA_DB_PATH: /data/yala.db
+      PUID: ${PUID:-1654}
+      PGID: ${PGID:-1654}
+    ports:
+      - "${YALA_PORT:-8080}:8080"
+    volumes:
+      # Named volume yala_data by default. Set YALA_DATA_DIR=./yala-data for a bind mount.
+      - ${YALA_DATA_DIR:-yala_data}:/data
+
+volumes:
+  yala_data:

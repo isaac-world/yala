@@ -20,6 +20,6 @@ v1 uses SQLite through EF Core (`Microsoft.EntityFrameworkCore.Sqlite`).
 
 ## Consequences
 
-- Backup is a file copy, but the exact procedure is still open ([#75](https://github.com/isaac-world/yala/issues/75)). Until that is decided, stop the container and copy the volume, or use JSON export. Do not invent a backup feature to close that issue.
+- Backup is a copy of the data folder. The steps are in the [self-hosting guide](../guides/self-hosting.md). v1 has no backup endpoint.
 - SQLite has one writer. That fits a small shared server. It is not a multi-server database.
 - PostgreSQL is not a v1 feature. A later version could add it with another EF Core provider. v1 does not ship that provider, a second compose service, or a setting to switch databases.

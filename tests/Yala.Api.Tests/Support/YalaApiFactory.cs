@@ -28,6 +28,8 @@ public sealed class YalaApiFactoryOptions
     public int RatePermitLimit { get; init; } = 1000;
 
     public bool UseCapturingEmail { get; init; } = true;
+
+    public string? WebRoot { get; init; }
 }
 
 public sealed class YalaApiFactory : WebApplicationFactory<Program>
@@ -58,6 +60,10 @@ public sealed class YalaApiFactory : WebApplicationFactory<Program>
             ? string.Empty
             : Options.SigningKey ?? TestSigningKey;
         builder.UseEnvironment(Options.Environment);
+        if (!string.IsNullOrEmpty(Options.WebRoot))
+        {
+            builder.UseWebRoot(Options.WebRoot);
+        }
         builder.UseSetting("YALA_JWT_SIGNING_KEY", signingKey);
         builder.UseSetting("YALA_ALLOW_REGISTRATION", Options.AllowRegistration ? "true" : "false");
         builder.UseSetting("YALA_PUBLIC_URL", Options.PublicUrl);
