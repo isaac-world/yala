@@ -23,6 +23,7 @@ import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useEntries } from '../entries/hooks.ts'
 import { useLogTypes, useTracks } from '../tracks/hooks.ts'
+import { selectedTrack, useTrackSelection } from '../tracks/selection.ts'
 import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
 import { DaySheet } from './DaySheet.tsx'
 
@@ -60,14 +61,17 @@ export function CalendarPage() {
   const today = localToday()
   const todayIso = formatIso(today)
   const monthId = useId()
-  const trackFieldId = useId()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
+  const trackId = useTrackSelection((state) => state.trackId)
+  const selected = selectedTrack(tracks, trackId)
   const [visible, setVisible] = useState({ year: today.year, month: today.month })
-  const [chosenId, setChosenId] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
-  const selected =
-    tracks.find((track) => track.id === chosenId) ?? tracks.find((track) => track.isDefault) ?? tracks[0]
+  const [trackedId, setTrackedId] = useState(selected?.id ?? '')
+  if ((selected?.id ?? '') !== trackedId) {
+    setTrackedId(selected?.id ?? '')
+    setSelectedDate(null)
+  }
   const selectedId = selected?.id ?? ''
   const range = monthRange(visible.year, visible.month)
   const logTypesQuery = useLogTypes(selectedId)
@@ -131,28 +135,6 @@ export function CalendarPage() {
 
   return (
     <section className={sectionClass} aria-busy={loading}>
-      {tracks.length > 1 ? (
-        <div className="flex min-w-0 flex-col gap-2">
-          <label htmlFor={trackFieldId} className="text-body text-ink">
-            {copy.calendar.track}
-          </label>
-          <select
-            id={trackFieldId}
-            value={selectedId}
-            onChange={(event) => {
-              setChosenId(event.target.value)
-              setSelectedDate(null)
-            }}
-            className="min-h-14 w-full min-w-0 rounded-md border border-line bg-surface-1 px-4 text-body text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {tracks.map((track) => (
-              <option key={track.id} value={track.id}>
-                {track.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
       <div className="flex flex-col gap-3">
         <h1 id={monthId} className="text-h2 text-h-2">
           {monthLabel}

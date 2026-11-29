@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 
 import { statsPeriods, type StatsLogType, type StatsPeriod } from '../api/statsApi.ts'
-import type { Track } from '../api/tracksApi.ts'
 import { authErrorMessage } from '../auth/hooks.ts'
 import { formatIso, localToday, shiftMonth } from '../calendar/dates.ts'
 import { Alert } from '../components/Alert.tsx'
@@ -22,6 +21,7 @@ import {
 } from '../stats/format.ts'
 import { useStats } from '../stats/hooks.ts'
 import { useTracks } from '../tracks/hooks.ts'
+import { selectedTrack, useTrackSelection } from '../tracks/selection.ts'
 import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
@@ -37,17 +37,15 @@ const periodLabels: Record<StatsPeriod, string> = {
 export function StatsPage() {
   const todayIso = formatIso(localToday())
   const headingId = useId()
-  const trackFieldId = useId()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
+  const trackId = useTrackSelection((state) => state.trackId)
+  const selected = selectedTrack(tracks, trackId)
   const [period, setPeriod] = useState<StatsPeriod>('month')
   const [visible, setVisible] = useState(() => {
     const now = localToday()
     return { year: now.year, month: now.month }
   })
-  const [chosenId, setChosenId] = useState<string | null>(null)
-  const selected =
-    tracks.find((track) => track.id === chosenId) ?? tracks.find((track) => track.isDefault) ?? tracks[0]
   const selectedId = selected?.id ?? ''
   const ref = periodRef(period, visible.year, visible.month)
   const wantsStats = Boolean(selected && selected.logTypeCount > 0 && selected.entryCount > 0)
@@ -81,14 +79,6 @@ export function StatsPage() {
 
   return (
     <section className={sectionClass} aria-busy={loading}>
-      {tracks.length > 1 ? (
-        <TrackSelect
-          id={trackFieldId}
-          tracks={tracks}
-          value={selectedId}
-          onChange={(id) => setChosenId(id)}
-        />
-      ) : null}
       <fieldset aria-label={copy.stats.period} className="flex flex-wrap gap-2">
         {statsPeriods.map((id) => {
           const selectedPeriod = period === id
@@ -175,38 +165,6 @@ export function StatsPage() {
         </ul>
       ) : null}
     </section>
-  )
-}
-
-function TrackSelect({
-  id,
-  tracks,
-  value,
-  onChange,
-}: {
-  id: string
-  tracks: Track[]
-  value: string
-  onChange: (id: string) => void
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <label htmlFor={id} className="text-body text-ink">
-        {copy.stats.track}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-14 w-full min-w-0 rounded-md border border-line bg-surface-1 px-4 text-body text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        {tracks.map((track) => (
-          <option key={track.id} value={track.id}>
-            {track.name}
-          </option>
-        ))}
-      </select>
-    </div>
   )
 }
 

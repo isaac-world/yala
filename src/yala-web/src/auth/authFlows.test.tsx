@@ -127,7 +127,8 @@ test('signs in and shows the password when asked', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
   expect(await screen.findByRole('button', { name: 'Log today' })).toBeInTheDocument()
-  expect(screen.getAllByText('ada@example.com').length).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole('button', { name: 'Account' }))
+  expect(screen.getByRole('menu', { name: 'Account' })).toHaveTextContent('ada@example.com')
 })
 
 test('shows the server message when sign in fails', async () => {
@@ -304,7 +305,17 @@ test('changes the password and signs out from settings', async () => {
   expect(passwordCall?.authorization).toMatch(/^Bearer /)
   expect(passwordCall?.body).toEqual({ currentPassword: 'correct-horse', newPassword: 'new-password-1' })
 
-  fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))
+  expect(within(account).queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+  const accountButton = screen.getByRole('button', { name: 'Account' })
+  fireEvent.click(accountButton)
+  const menu = screen.getByRole('menu', { name: 'Account' })
+  expect(within(menu).getByText('ada@example.com')).toBeInTheDocument()
+  expect(within(menu).getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+  fireEvent.keyDown(menu, { key: 'Escape' })
+  expect(screen.queryByRole('menu', { name: 'Account' })).not.toBeInTheDocument()
+  expect(accountButton).toHaveFocus()
+  fireEvent.click(accountButton)
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   expect(localStorage.getItem(refreshTokenStorageKey)).toBeNull()
