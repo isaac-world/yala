@@ -10,6 +10,9 @@ export const copy = {
     types: 'Types',
     settings: 'Settings',
   },
+  shell: {
+    track: 'Track',
+  },
   status: {
     online: 'Online',
     offline: "Can't reach the server. Start the API, then refresh.",
@@ -22,7 +25,6 @@ export const copy = {
     next: 'Next',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
-    track: 'Track',
     loading: 'Loading',
     tryAgain: 'Try again',
     noTypesTitle: 'No log types yet',
@@ -72,7 +74,6 @@ export const copy = {
     nextMonth: 'Next month',
     previousYear: 'Previous year',
     nextYear: 'Next year',
-    track: 'Track',
     loading: 'Loading',
     tryAgain: 'Try again',
     emptyTitle: 'Nothing logged yet',
@@ -227,7 +228,6 @@ export const copy = {
     passwordUnchanged: 'Choose a different password.',
     passwordUpdated: 'Password updated. Other devices were signed out.',
     signOut: 'Sign out',
-    accountLabel: (email: string) => `Account, ${email}`,
   },
   errors: {
     offline: "Can't reach the server. Check your connection and try again.",

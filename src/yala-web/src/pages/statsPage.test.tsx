@@ -197,7 +197,8 @@ test('shows counts, days since, and hides streaks when the log type turns them o
     expect(october.length).toBeGreaterThan(0)
   })
 
-  fireEvent.change(screen.getByLabelText('Track'), { target: { value: healthId } })
+  fireEvent.click(screen.getByRole('button', { name: 'Track, My Track' }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Health' }))
   expect(await screen.findByRole('heading', { name: 'No log types yet' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Log types' })).toHaveAttribute('href', `/types/${healthId}`)
   expect(screen.queryByRole('listitem', { name: 'Run' })).not.toBeInTheDocument()

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
-import { authErrorMessage, useAuthStatus, useChangePassword, useLogout } from '../auth/hooks.ts'
+import { authErrorMessage, useAuthStatus, useChangePassword } from '../auth/hooks.ts'
 import { passwordLength } from '../auth/validation.ts'
 import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
@@ -10,7 +10,6 @@ import { copy } from '../copy.ts'
 export function AccountSection() {
   const status = useAuthStatus()
   const change = useChangePassword()
-  const logout = useLogout()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [currentError, setCurrentError] = useState<string | null>(null)
@@ -73,9 +72,6 @@ export function AccountSection() {
           {copy.auth.changePassword}
         </Button>
       </form>
-      <Button variant="quiet" size="comfort" onClick={() => logout.mutate()} disabled={logout.isPending}>
-        {copy.auth.signOut}
-      </Button>
     </section>
   )
 }

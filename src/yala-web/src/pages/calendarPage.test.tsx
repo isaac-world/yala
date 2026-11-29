@@ -381,15 +381,33 @@ test('points to log types when the track has none', async () => {
   expect(screen.queryByRole('button', { name: 'Log today' })).not.toBeInTheDocument()
 })
 
-test('switches the calendar to another track', async () => {
+test('switches the calendar to another track from the top bar', async () => {
   const calls = boot(sampleWorld())
   renderAt()
 
   expect(await screen.findByRole('button', { name: /November 2, 2026, Run/ })).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('Track'), { target: { value: healthId } })
+  const switcher = screen.getByRole('button', { name: 'Track, My Track' })
+  fireEvent.click(switcher)
+  const menu = screen.getByRole('menu', { name: 'Track' })
+  expect(within(menu).getByRole('menuitemradio', { name: 'My Track' })).toHaveAttribute('aria-checked', 'true')
+  fireEvent.keyDown(menu, { key: 'Escape' })
+  expect(screen.queryByRole('menu', { name: 'Track' })).not.toBeInTheDocument()
+  expect(switcher).toHaveFocus()
+
+  fireEvent.click(switcher)
+  fireEvent.pointerDown(document.body)
+  expect(screen.queryByRole('menu', { name: 'Track' })).not.toBeInTheDocument()
+
+  fireEvent.click(switcher)
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Health' }))
   expect(await screen.findByRole('button', { name: 'Monday, November 2, 2026' })).toBeInTheDocument()
   await waitFor(() => expect(calls.some((call) => call.search.includes(`trackId=${healthId}`))).toBe(true))
   expect(screen.queryByRole('button', { name: /November 2, 2026, Run/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Track, Health' })).toHaveFocus()
+
+  fireEvent.click(screen.getAllByRole('link', { name: 'Stats' })[0]!)
+  expect(await screen.findByRole('heading', { name: 'Nothing logged yet' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Track, Health' })).toBeInTheDocument()
 })
 
 test('explains when the month cannot be loaded', async () => {
