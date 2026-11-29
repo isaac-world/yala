@@ -4,17 +4,17 @@ Tap a day, pick what happened, and add an optional short note. Yala shows how ma
 
 It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
 
-**Status:** the API has email and password accounts. The web shell is in place. Track management, entries, and the account screens are still to come. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)).
+**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log entries on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)). C4 diagrams are still to be written ([#16](https://github.com/isaac-world/yala/issues/16)).
 
-## Planned for v1
+## v1
 
-- Email and password accounts, including a forgot-password email ([#2](https://github.com/isaac-world/yala/issues/2)). The API routes are in place. The screens come with the web app.
+- Email and password accounts, including a forgot-password email, on the API and in the web app ([#2](https://github.com/isaac-world/yala/issues/2))
 - Tracks and log types ([#3](https://github.com/isaac-world/yala/issues/3))
 - Entries on a month calendar ([#4](https://github.com/isaac-world/yala/issues/4))
 - Counts, days since last, and streaks ([#5](https://github.com/isaac-world/yala/issues/5))
 - JSON export and import ([#6](https://github.com/isaac-world/yala/issues/6))
 - A responsive web app ([#7](https://github.com/isaac-world/yala/issues/7))
-- Self-hosting with one Docker Compose file ([#8](https://github.com/isaac-world/yala/issues/8))
+- Self-hosting with Docker Compose ([#8](https://github.com/isaac-world/yala/issues/8)). The image is `smrsgv/yala` on Docker Hub.
 
 Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#10](https://github.com/isaac-world/yala/issues/10)) apps come after v1.
 
@@ -28,7 +28,3 @@ Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#1
 ## Self-hosting
 
 The image is `smrsgv/yala` on Docker Hub. Install, HTTPS, updates, and backup are in [Self-hosting](docs/guides/self-hosting.md).
-
-## Credits
-
-The core idea is inspired by [TRAKKO](https://github.com/pernastefano/trakko) by Stefano Perna, which is released under the MIT license. Yala is a separate implementation. No TRAKKO code is copied.

@@ -37,7 +37,7 @@ npm run dev
 
 The dev server is `http://localhost:5173`. It proxies `/api` and `/health` to `http://localhost:5080`. `npm run lint` runs oxlint. `npm run build` checks that generated theme files are current, typechecks, and builds the production bundle. Those are the same commands CI runs.
 
-Sign in and the calendar opens on the default track for this month. Weeks start on Monday. When the account has more than one track, switch it from the top bar. The calendar and stats follow that choice. Previous, Next, and Today move the month. Log today opens the current day. Tap a day to add an entry (pick a log type and an optional note), edit one, or delete one. A date is a calendar day, `YYYY-MM-DD`. Today is the browser's local date, with no time zone shift.
+Sign in and the calendar opens on the default track for this month. Weeks start on Monday. When the account has more than one track, switch it from the top bar. That bar also shows the mark, the wordmark, and an account menu with the email, Settings, and Sign out. The calendar and stats follow that choice. Previous, Next, and Today move the month. Log today opens the current day. Tap a day to add an entry (pick a log type and an optional note), edit one, or delete one. A date is a calendar day, `YYYY-MM-DD`. Today is the browser's local date, with no time zone shift.
 
 The Types tab (`/types`) lists tracks and opens each track's log types. A new account already has one track, named My Track. A track with no log types points back to that tab from the calendar. Creating or editing a log type includes Show streaks, on by default. Turn it off when you only want days since, such as changing a filter.
 

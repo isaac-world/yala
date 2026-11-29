@@ -1,6 +1,6 @@
 # Architecture
 
-Planning notes for Yala. The decisions below match the open issues. They are not a substitute for the issues.
+Planning notes for Yala. The notes below record the accepted decisions. They are not a substitute for the issues.
 
 ## In this folder
 

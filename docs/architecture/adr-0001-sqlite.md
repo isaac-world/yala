@@ -12,7 +12,7 @@ Yala is a small self-hosted app. A typical install has a few people, one server,
 
 v1 uses SQLite through EF Core (`Microsoft.EntityFrameworkCore.Sqlite`).
 
-- One database file. `YALA_DB_PATH` defaults to `data/yala.db`. In the container the file is `/data/yala.db` on the `yala_data` volume.
+- One database file. `YALA_DB_PATH` defaults to `data/yala.db`. In the container the file is `/data/yala.db`. Compose stores it on the named volume `yala_data`, or in a host folder when `YALA_DATA_DIR` is set. The usual layout is `./yala-data`.
 - The API applies pending migrations on startup in every environment, including Production.
 - The connection enables WAL mode and foreign keys.
 - Ids are UUID v7 (`Guid.CreateVersion7()`), never sequential integers.
