@@ -148,7 +148,6 @@ Do not add these in v1:
 - Languages other than English
 - Admin screens
 - .NET MAUI, or any shared UI between web, Android, and iOS
-- A published Docker image, until [#77](https://github.com/isaac-world/yala/issues/77) is decided
 - PostgreSQL, or a second container
 
 Android and iOS are real later phases. They are not part of v1.
@@ -225,7 +224,8 @@ yala/
 │   ├── architecture/
 │   ├── design/
 │   └── guides/
-├── docker-compose.yml       # one service, #66
+├── docker-compose.yml       # one service, pulls smrsgv/yala
+├── docker-compose.build.yml # build this checkout
 ├── .env.example
 ├── Yala.slnx
 └── README.md
@@ -273,11 +273,11 @@ GitHub Actions on pull requests to `main` ([#15](https://github.com/isaac-world/
 | --- | --- |
 | Backend | `dotnet format --verify-no-changes`, Release build, `dotnet test` (xUnit, Reqnroll, API integration tests) |
 | Web | `npm ci`, `npm run tokens:check`, `npm run lint`, `npm test`, `npm run build` on Node 22 |
-| Docker | Build the image. A broken Dockerfile fails the pull request |
+| Docker | On a pull request, build `linux/amd64` and `linux/arm64` and do not push. On a push to `main`, push `smrsgv/yala:latest` and `smrsgv/yala:sha-<short>`. On a `v*.*.*` tag, push the semver tags. |
 
-`permissions: contents: read`. Cancel older runs in the same concurrency group. `.github/workflows/pr.yml` runs the backend and web jobs. The Docker job is added with the Dockerfile ([#67](https://github.com/isaac-world/yala/issues/67)).
+`permissions: contents: read` on the pull-request workflow. The Docker workflow also sets `actions: write` for the build cache. Cancel older runs in the same concurrency group. `.github/workflows/pr.yml` runs the backend and web jobs. `.github/workflows/docker.yml` builds and publishes the image ([#67](https://github.com/isaac-world/yala/issues/67), [#77](https://github.com/isaac-world/yala/issues/77)).
 
-Publishing the image is open ([#77](https://github.com/isaac-world/yala/issues/77)). CI builds it and does not push it anywhere until that issue is decided. There is no deploy workflow in v1 planning.
+The image is `smrsgv/yala` on Docker Hub ([ADR 0005](docs/architecture/adr-0005-docker-hub-image.md)). Pull requests do not log in and do not read the Docker Hub secrets. There is no deploy workflow.
 
 ---
 
@@ -319,7 +319,7 @@ Build in this order. v1 is phases 1–8. Phases 9 and 10 are after v1.
 | 5 | [#5](https://github.com/isaac-world/yala/issues/5) Statistics | Yes | Children [#43](https://github.com/isaac-world/yala/issues/43)–[#48](https://github.com/isaac-world/yala/issues/48) |
 | 6 | [#6](https://github.com/isaac-world/yala/issues/6) Export and import | Yes | Children [#49](https://github.com/isaac-world/yala/issues/49)–[#52](https://github.com/isaac-world/yala/issues/52) |
 | 7 | [#7](https://github.com/isaac-world/yala/issues/7) Web frontend | Yes | The v1 UI. Children [#53](https://github.com/isaac-world/yala/issues/53)–[#61](https://github.com/isaac-world/yala/issues/61) |
-| 8 | [#8](https://github.com/isaac-world/yala/issues/8) Self-hosting and release | Yes | One container. Children [#62](https://github.com/isaac-world/yala/issues/62)–[#68](https://github.com/isaac-world/yala/issues/68). Backup steps are in the self-hosting guide ([#75](https://github.com/isaac-world/yala/issues/75)). Image publishing ([#77](https://github.com/isaac-world/yala/issues/77)) stays open |
+| 8 | [#8](https://github.com/isaac-world/yala/issues/8) Self-hosting and release | Yes | One container. Children [#62](https://github.com/isaac-world/yala/issues/62)–[#68](https://github.com/isaac-world/yala/issues/68). Backup and the install guide are in [Self-hosting](docs/guides/self-hosting.md). The image is `smrsgv/yala` on Docker Hub ([#77](https://github.com/isaac-world/yala/issues/77)) |
 | 9 | [#9](https://github.com/isaac-world/yala/issues/9) Android | No | After v1. Children [#69](https://github.com/isaac-world/yala/issues/69)–[#71](https://github.com/isaac-world/yala/issues/71) |
 | 10 | [#10](https://github.com/isaac-world/yala/issues/10) iOS | No | After Android. Children [#72](https://github.com/isaac-world/yala/issues/72)–[#74](https://github.com/isaac-world/yala/issues/74) |
 
@@ -364,12 +364,13 @@ Yala should be cheap to run. No paid hosted database and no extra containers.
 
 - One `docker-compose.yml`.
 - One app container. It serves `/api/v1` and the built web app.
-- One SQLite file on the `yala_data` volume.
-- One `.env`. Every setting uses the `YALA_` prefix: `YALA_DB_PATH`, `YALA_JWT_SIGNING_KEY`, `YALA_PUBLIC_URL`, `YALA_ALLOW_REGISTRATION`, `YALA_PORT`, `YALA_SMTP_HOST`, `YALA_SMTP_PORT`, `YALA_SMTP_USERNAME`, `YALA_SMTP_PASSWORD`, `YALA_SMTP_FROM`, `YALA_SMTP_SECURITY`.
+- One SQLite file. Compose stores it on the named volume `yala_data`, or in a host folder when `YALA_DATA_DIR` is set. The usual NAS layout is `./yala-data`.
+- One `.env`. Every setting uses the `YALA_` prefix: `YALA_DB_PATH`, `YALA_JWT_SIGNING_KEY`, `YALA_PUBLIC_URL`, `YALA_ALLOW_REGISTRATION`, `YALA_PORT`, `YALA_DATA_DIR`, `YALA_SMTP_HOST`, `YALA_SMTP_PORT`, `YALA_SMTP_USERNAME`, `YALA_SMTP_PASSWORD`, `YALA_SMTP_FROM`, `YALA_SMTP_SECURITY`. `PUID` and `PGID` are the user and group the app runs as.
+- The published image is `smrsgv/yala` on Docker Hub. `docker-compose.yml` pulls it. `docker-compose.build.yml` builds this checkout.
 - Idle memory target is about 150 MB. Prefer the smaller ASP.NET runtime image and turn server GC off ([#65](https://github.com/isaac-world/yala/issues/65)).
 - Any reverse proxy can provide HTTPS.
 
-The first-start steps are in [docs/guides/self-hosting.md](docs/guides/self-hosting.md). The reverse-proxy examples are still [#68](https://github.com/isaac-world/yala/issues/68).
+The first-start steps, the proxy examples, and the backup steps are in [docs/guides/self-hosting.md](docs/guides/self-hosting.md).
 
 ---
 
@@ -380,9 +381,8 @@ Track these as issues. Do not close them by guessing, and do not write the answe
 | Issue | Question |
 | --- | --- |
 | [#76](https://github.com/isaac-world/yala/issues/76) | Is "Yala" the final name, and which license should the repo use? |
-| [#77](https://github.com/isaac-world/yala/issues/77) | Where, if anywhere, should the Docker image be published? |
 
-Back up by stopping the container and copying the `YALA_DATA_DIR` folder. The steps are in the [self-hosting guide](docs/guides/self-hosting.md). Until [#77](https://github.com/isaac-world/yala/issues/77) is decided, CI builds the image and does not push it.
+Back up by stopping the container and copying the `YALA_DATA_DIR` folder. The steps are in the [self-hosting guide](docs/guides/self-hosting.md). The image is `smrsgv/yala` on Docker Hub ([ADR 0005](docs/architecture/adr-0005-docker-hub-image.md)).
 
 ---
 
