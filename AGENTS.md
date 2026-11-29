@@ -21,7 +21,7 @@ v1 is the web app plus that self-hosting setup ([#7](https://github.com/isaac-wo
 
 This repository is Yala only. Do not change the Sendify or Lately repositories.
 
-The product name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)). Do not close that issue by picking one.
+The license is the MIT License. The product name is still open ([#76](https://github.com/isaac-world/yala/issues/76)). Do not close that issue by picking a name.
 
 ---
 
@@ -326,7 +326,7 @@ Build in this order. v1 is phases 1–8. Phases 9 and 10 are after v1.
 
 | Phase | Epic | v1 | Outcome |
 | --- | --- | --- | --- |
-| 1 | [#1](https://github.com/isaac-world/yala/issues/1) Project foundation | Yes | Solution, web scaffold, SQLite, CI, these docs. Children [#11](https://github.com/isaac-world/yala/issues/11)–[#16](https://github.com/isaac-world/yala/issues/16). Name and license stay open ([#76](https://github.com/isaac-world/yala/issues/76)) |
+| 1 | [#1](https://github.com/isaac-world/yala/issues/1) Project foundation | Yes | Solution, web scaffold, SQLite, CI, these docs. Children [#11](https://github.com/isaac-world/yala/issues/11)–[#16](https://github.com/isaac-world/yala/issues/16). The name stays open ([#76](https://github.com/isaac-world/yala/issues/76)). The license is the MIT License. |
 | 2 | [#2](https://github.com/isaac-world/yala/issues/2) Authentication and accounts | Yes | Register, sign in, reset, sessions. Children [#17](https://github.com/isaac-world/yala/issues/17)–[#28](https://github.com/isaac-world/yala/issues/28) |
 | 3 | [#3](https://github.com/isaac-world/yala/issues/3) Tracks and log types | Yes | Children [#29](https://github.com/isaac-world/yala/issues/29)–[#35](https://github.com/isaac-world/yala/issues/35) |
 | 4 | [#4](https://github.com/isaac-world/yala/issues/4) Entries and calendar | Yes | Children [#36](https://github.com/isaac-world/yala/issues/36)–[#42](https://github.com/isaac-world/yala/issues/42) |
@@ -394,7 +394,7 @@ Track these as issues. Do not close them by guessing, and do not write the answe
 
 | Issue | Question |
 | --- | --- |
-| [#76](https://github.com/isaac-world/yala/issues/76) | Is "Yala" the final name, and which license should the repo use? |
+| [#76](https://github.com/isaac-world/yala/issues/76) | Is "Yala" the final name? The license is the MIT License. |
 
 Back up by stopping the container and copying the `YALA_DATA_DIR` folder. The steps are in the [self-hosting guide](docs/guides/self-hosting.md). The image is `smrsgv/yala` on Docker Hub ([ADR 0005](docs/architecture/adr-0005-docker-hub-image.md)).
 

@@ -4,7 +4,7 @@ Tap a day, pick what happened, and add an optional short note. Yala shows how ma
 
 It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
 
-**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log entries on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name and the license are still open ([#76](https://github.com/isaac-world/yala/issues/76)). C4 diagrams are still to be written ([#16](https://github.com/isaac-world/yala/issues/16)).
+**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log entries on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name is still open ([#76](https://github.com/isaac-world/yala/issues/76)). C4 diagrams are still to be written ([#16](https://github.com/isaac-world/yala/issues/16)).
 
 ## v1
 
@@ -28,3 +28,7 @@ Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#1
 ## Self-hosting
 
 The image is `smrsgv/yala` on Docker Hub. Install, HTTPS, updates, and backup are in [Self-hosting](docs/guides/self-hosting.md).
+
+## License
+
+Yala is released under the MIT License. See LICENSE.
