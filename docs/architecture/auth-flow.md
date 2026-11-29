@@ -30,6 +30,7 @@ A token pair is `{ accessToken, refreshToken, expiresIn }`. `expiresIn` is the a
 | Reset token is bad, expired, or already used | 422 | `invalid_reset_token` |
 | Too many attempts | 429 | `rate_limited` |
 | SMTP or the public URL is missing outside a working send | 503 | `email_not_configured` or `public_url_missing` |
+| SMTP is configured and the send fails | 503 | `email_failed` |
 
 Register, sign-in, and forgot-password share one fixed window: 10 requests per minute per client address. The app trusts one forwarded hop, so the reverse proxy's `X-Forwarded-For` is the address that is limited.
 
@@ -96,7 +97,7 @@ Forgot-password returns 204 whether or not the email is registered. An invalid a
 
 SMTP is read from `YALA_SMTP_HOST`, `YALA_SMTP_PORT`, `YALA_SMTP_USERNAME`, `YALA_SMTP_PASSWORD`, `YALA_SMTP_FROM`, and `YALA_SMTP_SECURITY` (`none`, `starttls`, or `tls`). An empty security value means `starttls`. An empty port uses 25, 587, or 465 for those three modes. A host is enough to turn SMTP on, and then the from address is required.
 
-When SMTP is not configured, Development writes the email, including the link, to the log. Any other environment returns 503 `email_not_configured`, sends nothing, and does not log the token. A missing `YALA_PUBLIC_URL` returns 503 `public_url_missing` before the app looks up the user. Those two failures are the same for every caller.
+When SMTP is not configured, Development writes the email, including the link, to the log. Any other environment returns 503 `email_not_configured`, sends nothing, and does not log the token. A missing `YALA_PUBLIC_URL` returns 503 `public_url_missing` before the app looks up the user. Those two failures are the same for every caller. When SMTP is configured and the send throws, the response is 503 `email_failed`. The token is not written to the log.
 
 ```mermaid
 sequenceDiagram

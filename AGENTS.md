@@ -10,7 +10,7 @@
 
 **Yala** is a small logging app. You tap a day, pick what happened, and optionally add a short note. It shows counts, how many days since the last time, and streaks. It is not a to-do app. There are no tasks, reminders, or due dates.
 
-The core idea is inspired by [TRAKKO](https://github.com/pernastefano/trakko) by Stefano Perna (MIT). Yala is a separate implementation. No TRAKKO code is copied. What Yala adds:
+Yala adds:
 
 - A responsive web UI (phones and desktop)
 - Email registration and a forgot-password email
@@ -121,7 +121,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 
 [#49](https://github.com/isaac-world/yala/issues/49), [#50](https://github.com/isaac-world/yala/issues/50)
 
-- Export is one versioned JSON document (`version: 1` plus `exportedAt`) of that user's tracks, log types, and entries, in order. It has no internal ids and no account data (email, password hash, or tokens). The document is not in the API yet ([#52](https://github.com/isaac-world/yala/issues/52)). When it is written, each log type includes `trackStreaks`.
+- Export is one versioned JSON document (`version: 1` plus `exportedAt`) of that user's tracks, log types, and entries, in order. It has no internal ids and no account data (email, password hash, or tokens). Each log type includes `trackStreaks`. The document is described in [Export and import](docs/api/export-import.md).
 - Import validates the whole document first, including the version, exactly one default track, the log types, and the entries ([#50](https://github.com/isaac-world/yala/issues/50)). If anything is invalid, nothing changes, and the error says what is wrong.
 - A valid import replaces all of that user's tracks, log types, and entries in one transaction. The web app asks for confirmation before it sends the file.
 
@@ -194,7 +194,7 @@ The visual rules live in [docs/design/README.md](docs/design/README.md). Token r
 - `design/tokens.json` is the source of truth. Components use the generated semantic tokens. Do not put raw hex, raw px, or raw durations in a component.
 - A theme is data. Add it to the token file and regenerate. Do not branch components on a theme id.
 - Quiet Iris is the default. Dark values are their own colors, not an inversion of light.
-- The calendar day is the hero. Logging a day takes at most two taps. Today is an accent ring, so the filled button on that screen is "Log today".
+- The calendar day is the hero. Tap a day, pick a log type, add an optional note, and save. Today is an accent ring, so the filled button on the calendar is "Log today".
 - A pull request that changes the web UI fills in the checklist in [.github/pull_request_template.md](.github/pull_request_template.md). That includes light and dark, phone and desktop, 200% text, and screenshots.
 - Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source. Ideas from those apps are fine. The implementation is ours.
 
@@ -303,6 +303,20 @@ docs(docs): describe the SQLite file layout
 - Squash merge, so `main` stays readable.
 - CI must be green before merge.
 - Never merge unless Samir merges or clearly asks. Do not merge your own pull request, and do not merge one you were only asked to open.
+
+Labels used on issues:
+
+| Label | Meaning |
+| --- | --- |
+| `epic` | Large feature grouping multiple stories |
+| `story` | User-facing value, expressed as a user story |
+| `task` | Technical unit of work |
+| `bdd` | BDD feature file to be written before implementation |
+| `backend` | C# / ASP.NET Core backend |
+| `frontend` | React web frontend |
+| `mobile` | Native Android (Kotlin/Compose) and iOS (Swift/SwiftUI) apps |
+| `infra` | Infrastructure, CI/CD, Docker |
+| `docs` | Documentation work |
 
 ---
 

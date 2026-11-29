@@ -102,6 +102,7 @@ The whole document is checked before anything is written. If it is invalid, noth
 | 422 `unknown_reference` | An entry's track or log type index is not in the document |
 | 422 `entry_date_required` | An entry has no date |
 | 422 `note_too_long` | A note is longer than 280 characters |
+| 422 `invalid_export` | A track, log type, or entry in a list is null |
 | 400 | The body is missing or is not JSON |
 
 A valid import deletes that user's tracks, log types, and entries and inserts the document, in one transaction. Only the signed-in user's rows are deleted.

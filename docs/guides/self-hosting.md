@@ -69,7 +69,7 @@ Every setting uses the `YALA_` prefix except `PUID` and `PGID`. Secrets stay in 
 | Setting | Purpose |
 | --- | --- |
 | `YALA_DB_PATH` | SQLite file. Default `data/yala.db` for `dotnet run`. Compose sets `/data/yala.db`. |
-| `YALA_JWT_SIGNING_KEY` | HS256 key for access tokens. At least 32 bytes. Required outside Development. The app refuses to start without it. |
+| `YALA_JWT_SIGNING_KEY` | HS256 key for access tokens. At least 32 bytes. Required outside Development. The app refuses to start without it. Checked tokens allow 30 seconds of clock skew. |
 | `YALA_PUBLIC_URL` | Public base URL, with no path. Password-reset links are `{url}/reset-password?token=...`. |
 | `YALA_ALLOW_REGISTRATION` | `true` (default) or `false`. The first account can always be created. |
 | `YALA_PORT` | Host port published by Compose. The process inside the container listens on 8080. |
@@ -95,6 +95,8 @@ YALA_SMTP_SECURITY=starttls
 ```
 
 The container starts as root only long enough to give `/data` to `PUID`:`PGID`, including the SQLite files. The app then runs as that user.
+
+The image turns server GC off (`DOTNET_gcServer=0`) and sets `DOTNET_GCConserveMemory=9` so an idle container stays small. Those two values are set in the image. They are not `.env` settings.
 
 ## HTTPS
 
@@ -156,13 +158,13 @@ Use `YALA_DATA_DIR=./yala-data` so this app's database is one folder. That folde
 
 A Btrfs or ZFS snapshot of that folder is fine while Yala is running. A plain file copy is not, because SQLite can be writing during the copy.
 
-To copy while Yala is running, use SQLite's own backup command. Inside the container the file is `/data/yala.db`:
+To copy while Yala is running, install `sqlite3` on the host and use SQLite's own backup command. The app image does not include `sqlite3`. With `YALA_DATA_DIR=./yala-data`:
 
 ```bash
-sqlite3 /data/yala.db ".backup /data/backup.db"
+sqlite3 ./yala-data/yala.db ".backup ./yala-backup.db"
 ```
 
-On the host, the same command is `sqlite3 ./yala-data/yala.db ".backup ./yala-backup.db"`. The image does not include the `sqlite3` program.
+Inside the container the database file is `/data/yala.db`.
 
 To restore a folder copy: `docker compose stop`, replace the `yala-data` folder, then `docker compose start`.
 
@@ -191,5 +193,7 @@ curl -fsS http://127.0.0.1:8080/health
 ```
 
 Use `YALA_PORT` in that URL when it is not 8080. A restart loop with `YALA_JWT_SIGNING_KEY is required outside Development` or `must be at least 32 bytes` means the key is missing or short.
+
+**Startup.** A value the app cannot read stops the process before it serves requests. `YALA_ALLOW_REGISTRATION must be true or false` means the value is neither `true` nor `false` (empty still means `true`). `YALA_SMTP_SECURITY must be none, starttls, or tls` means the security value is not one of those three (empty still means `starttls`). `YALA_SMTP_PORT must be a port number` means the port is not a number from 1 to 65535 (empty still uses 25, 587, or 465). `YALA_SMTP_FROM is required when YALA_SMTP_HOST is set` means a host was set and the from address was left empty.
 
 **Logs.** `docker compose logs yala` prints the startup line `yala: starting as <PUID>:<PGID>` and anything the app writes after that.

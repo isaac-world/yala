@@ -20,9 +20,9 @@ The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be c
 
 ## The calendar
 
-The day is the hero. Tap a date and a sheet of log types opens. Tap a type to log it. Tap it again to undo it. That is at most two taps. "Add a note" is a quiet link, not a second filled button. Where the browser allows it, the tap sends a short `navigator.vibrate` pulse.
+The day is the hero. Tap a date and a sheet opens. Pick a log type, add an optional note, and save. Delete asks for confirmation. Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse.
 
-Today is an accent ring. The single filled button on the calendar is "Log today".
+Today is an accent ring. The filled button on the calendar is "Log today". Save is the filled button on the day sheet.
 
 A log type stores a color key, not a hex: sage, lilac, amber, slate, lake, clay, rose, olive, in that order. Each theme and mode maps the key to a color. The API stores that key. See [ADR 0004](../architecture/adr-0004-log-type-color-keys.md).
 

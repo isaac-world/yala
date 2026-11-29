@@ -27,6 +27,6 @@ This decision replaces the `#rrggbb` / `HexColor` wording in #31 and #33. The is
 ## Consequences
 
 - Light and dark, and every theme, can change the paint for a key without a data migration.
-- Export and import, when they arrive, carry the key. They do not carry a hex.
+- The version 1 export document carries the key. It does not carry a hex. See [Export and import](../api/export-import.md).
 - A log type is still shown with its name. Some light pairs are close in luminance ([design](../design/README.md)).
 - The API does not accept an arbitrary hex. Clients send a key.
