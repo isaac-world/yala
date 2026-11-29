@@ -50,6 +50,8 @@ COPY --from=web /repo/src/yala-web/dist ./wwwroot
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod 755 /entrypoint.sh
 
+LABEL org.opencontainers.image.licenses=MIT
+
 VOLUME /data
 EXPOSE 8080
 
