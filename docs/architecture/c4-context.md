@@ -10,13 +10,8 @@ The drawing below is a flowchart in C4 colours, so GitHub can render it. Dashed 
 flowchart TB
     person(["Person logging"])
     host(["Self-hoster"])
-
     proxy["Reverse proxy<br/>Caddy or nginx<br/>optional"]
-
-    subgraph yala ["Yala"]
-        app["Web app and API<br/>one container"]
-    end
-
+    app["Yala<br/>web app and API<br/>one container"]
     smtp["SMTP server<br/>optional"]
     hub["Docker Hub<br/>smrsgv/yala"]
     actions["GitHub Actions"]
@@ -38,8 +33,6 @@ flowchart TB
     class app systemNode
     class hub,actions externalNode
     class proxy,smtp optionalNode
-
-    style yala fill:#E7F1FA,stroke:#1168BD,stroke-width:2px,color:#0B4884
 ```
 
 ## Elements
