@@ -6,6 +6,8 @@ Planning notes for Yala. The notes below record the accepted decisions. They are
 
 | Doc | What it decides |
 | --- | --- |
+| [C4 context](c4-context.md) | People, Yala, the reverse proxy, SMTP, and the published image |
+| [C4 containers](c4-containers.md) | The web app, the API, the SQLite file, and the later native apps |
 | [Entity-relationship diagram](erd.md) | User, tokens, tracks, log types, entries, and delete cascades |
 | [ADR 0001 — SQLite](adr-0001-sqlite.md) | SQLite as the only database in v1 |
 | [ADR 0002 — Email and password](adr-0002-auth-email-password.md) | Accounts, sessions, and password reset |
@@ -19,15 +21,6 @@ Planning notes for Yala. The notes below record the accepted decisions. They are
 | [Export and import](../api/export-import.md) | Versioned JSON document, download, and replace |
 | [Design principles](../design/README.md) | How a Yala screen should look and behave |
 | [Design tokens](../design/tokens.md) | Token roles and how to add a theme |
-
-## Still to write
-
-These are tracked as issues. Do not add them by guessing.
-
-| Doc | Issue |
-| --- | --- |
-| C4 context diagram (`c4-context.md`) | [#16](https://github.com/isaac-world/yala/issues/16) |
-| C4 container diagram (`c4-containers.md`) | [#16](https://github.com/isaac-world/yala/issues/16) |
 
 Diagrams use Mermaid in Markdown. New decisions go in `adr-NNNN-title.md`.
 

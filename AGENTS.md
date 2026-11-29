@@ -261,7 +261,7 @@ Planned feature files:
 - An architecture decision is an ADR: `docs/architecture/adr-NNNN-title.md`.
 - Diagrams are Mermaid inside Markdown. No image files for diagrams.
 - The index is [docs/architecture/README.md](docs/architecture/README.md).
-- C4 context and container diagrams are still to be written ([#16](https://github.com/isaac-world/yala/issues/16)).
+- C4 diagrams: [context](docs/architecture/c4-context.md) and [containers](docs/architecture/c4-containers.md).
 
 ---
 
