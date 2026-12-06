@@ -1,0 +1,86 @@
+# Requirements
+
+Part of the [project instructions](../AGENTS.md). v1 behaviour. Route and screen detail lives in the docs linked from each part.
+
+## Functional requirements v1
+
+Issues [#2](https://github.com/isaac-world/yala/issues/2) through [#8](https://github.com/isaac-world/yala/issues/8) are the source for this section. Endpoints live under `/api/v1`.
+
+### Accounts
+
+[#17](https://github.com/isaac-world/yala/issues/17), [#18](https://github.com/isaac-world/yala/issues/18), [#19](https://github.com/isaac-world/yala/issues/19), [#20](https://github.com/isaac-world/yala/issues/20), [#21](https://github.com/isaac-world/yala/issues/21)
+
+- Register, sign in, and sign out with email and password.
+- A new account is signed in and gets a default track named "My Track".
+- Password is 8 to 128 characters and is stored only as a hash.
+- An email that is already registered returns a clear error. Wrong email and wrong password both return the same 401.
+- Forgot password sends a reset link by SMTP. The response is the same whether or not the email is registered. The token is hashed, single use, and short-lived. A successful reset revokes every session.
+- When SMTP is not configured, Development writes the email (with the link) to the log. Any other environment fails closed and does not log the token.
+- Change password requires the current password (wrong password returns 403). The new password must differ. Other sessions are signed out. The current session gets new tokens.
+- `YALA_ALLOW_REGISTRATION=false` closes registration. It stays open while no user exists. The web app reads `GET /api/v1/auth/status`.
+- Sign-in, registration, and forgot-password are rate limited.
+- Access tokens are short-lived JWTs. Refresh tokens rotate. Reusing an old refresh token revokes all of that user's sessions.
+
+Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1/auth/status`, `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/password`, `POST /api/v1/auth/password/forgot`, `POST /api/v1/auth/password/reset`.
+
+How these routes run is in [Authentication flow](architecture/auth-flow.md).
+
+### Tracks
+
+[#29](https://github.com/isaac-world/yala/issues/29), [#30](https://github.com/isaac-world/yala/issues/30)
+
+- Create, rename, reorder, and delete tracks. New tracks are added last. A reorder lists every track exactly once.
+- Exactly one default track. Making one the default clears the previous one in the same transaction. Unsetting the default directly is rejected (422).
+- The only remaining track cannot be deleted (409). Deleting the default track promotes the next track by position.
+- Deleting a track deletes its log types and entries. The API provides counts so the confirm dialog can show them.
+
+### Log types
+
+[#31](https://github.com/isaac-world/yala/issues/31)
+
+- Per track: name, color, optional icon, position, and `trackStreaks` (default true). Create, edit, reorder, delete.
+- The list includes each log type's entry count.
+- Deleting a log type deletes its entries. The count is available for the confirm dialog.
+- The color is a palette key from `design/tokens.json`, not a hex ([ADR 0004](architecture/adr-0004-log-type-color-keys.md), [#55](https://github.com/isaac-world/yala/issues/55)). On the web, each theme and mode maps the key to a color.
+
+Track and log type routes are in [Tracks and log types](architecture/tracks-and-log-types.md).
+
+### Entries
+
+[#36](https://github.com/isaac-world/yala/issues/36), [#37](https://github.com/isaac-world/yala/issues/37), [#38](https://github.com/isaac-world/yala/issues/38)
+
+- Create, read, edit, and delete. Fields: log type, calendar date (`YYYY-MM-DD`), optional note.
+- An entry can move to another date, note, or log type. The new log type must be in the same track (422 otherwise).
+- List by track, optional log type, and an inclusive date range. Sorted by date, then by creation time.
+
+Entry routes are in [Entries](architecture/entries.md).
+
+### Main page and statistics
+
+[#54](https://github.com/isaac-world/yala/issues/54), [#43](https://github.com/isaac-world/yala/issues/43), [#44](https://github.com/isaac-world/yala/issues/44), [#45](https://github.com/isaac-world/yala/issues/45)
+
+- The main page is a month calendar of the default track. Weeks start on Monday. Switch track from the top bar. Previous month, next month, and a Today button.
+- Tap a day, pick a log type, add an optional note, save. Each day shows a colored marker (with icon) per logged type.
+- Stats are per log type: count for the month, the year, or all time; last date; days since; current streak; longest streak. Every log type is listed, including zeros. The client sends `today`. A log type with `trackStreaks` false still returns count, last date, and days since, and returns the two streak fields empty.
+- `GET /api/v1/stats` takes `trackId`, `period` (`month`, `year`, or `all`), `ref`, and a required `today`. `ref` defaults to `today` ([#48](https://github.com/isaac-world/yala/issues/48)).
+
+Counts and streaks are in [Statistics](architecture/statistics.md). The calendar screen is in [Local development](guides/local-development.md) and [Design](design/README.md).
+
+### Export and import
+
+[#49](https://github.com/isaac-world/yala/issues/49), [#50](https://github.com/isaac-world/yala/issues/50)
+
+- Export is one versioned JSON document (`version: 1` plus `exportedAt`) of that user's tracks, log types, and entries, in order. It has no internal ids and no account data (email, password hash, or tokens). Each log type includes `trackStreaks`. The document is described in [Export and import](api/export-import.md).
+- Import validates the whole document first, including the version, exactly one default track, the log types, and the entries ([#50](https://github.com/isaac-world/yala/issues/50)). If anything is invalid, nothing changes, and the error says what is wrong.
+- A valid import replaces all of that user's tracks, log types, and entries in one transaction. The web app asks for confirmation before it sends the file.
+
+### Web app behaviour
+
+[#7](https://github.com/isaac-world/yala/issues/7), [#53](https://github.com/isaac-world/yala/issues/53), [#61](https://github.com/isaac-world/yala/issues/61)
+
+- Every screen works at about 390px and 1280px wide. Touch targets are at least 44px on the web, and at least 48dp on Android later. An icon button has a visible label.
+- English only. Light and dark appearance, switched at runtime. See [UI and UX](design/README.md#ui-and-ux).
+- Destructive actions (delete entry, log type, track, and import) go through one confirm dialog that states the counts. Cancel is the default focus.
+- Every list has loading, empty, and error states.
+
+The same screen rules are kept with the visual language in [Design](design/README.md#web-app-behaviour).

@@ -21,11 +21,15 @@ Native Android ([#9](https://github.com/isaac-world/yala/issues/9)) and iOS ([#1
 ## Docs
 
 - [Project instructions](AGENTS.md)
+- [Product](docs/product.md)
+- [Requirements](docs/requirements.md)
+- [Roadmap](docs/roadmap.md)
 - [Architecture](docs/architecture/README.md)
 - [C4 context](docs/architecture/c4-context.md)
 - [C4 containers](docs/architecture/c4-containers.md)
 - [Local development](docs/guides/local-development.md)
 - [Self-hosting](docs/guides/self-hosting.md)
+- [Contributing](docs/guides/contributing.md)
 
 ## Self-hosting
 

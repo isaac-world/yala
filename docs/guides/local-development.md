@@ -1,6 +1,6 @@
 # Local development
 
-Run the API and the web app on the host. The container install is in [Self-hosting](self-hosting.md).
+Run the API and the web app on the host. The container install is in [Self-hosting](self-hosting.md). The project instructions are in [AGENTS.md](../../AGENTS.md). How tests are written is in [Testing](testing.md). What CI runs is in [CI](ci.md).
 
 ## Requirements
 
