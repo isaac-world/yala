@@ -30,7 +30,7 @@ public sealed class EntryService : IEntryService
 
     public async Task<Result<IReadOnlyList<EntryDetails>>> ListAsync(
         Guid userId,
-        Guid trackId,
+        Guid? trackId,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,
@@ -42,7 +42,8 @@ public sealed class EntryService : IEntryService
             return Result<IReadOnlyList<EntryDetails>>.Failure(range.Error);
         }
 
-        if (await _tracks.FindByIdAsync(userId, trackId, cancellationToken) is null)
+        if (trackId is Guid requestedTrack
+            && await _tracks.FindByIdAsync(userId, requestedTrack, cancellationToken) is null)
         {
             return Result<IReadOnlyList<EntryDetails>>.Failure(TrackErrors.NotFound);
         }
@@ -55,20 +56,21 @@ public sealed class EntryService : IEntryService
                 return Result<IReadOnlyList<EntryDetails>>.Failure(LogTypeErrors.NotFound);
             }
 
-            if (logType.TrackId != trackId)
+            if (trackId is not null && logType.TrackId != trackId.Value)
             {
                 return Result<IReadOnlyList<EntryDetails>>.Failure(EntryErrors.DifferentTrack);
             }
         }
 
-        IReadOnlyList<Entry> entries = await _entries.ListAsync(
+        IReadOnlyList<TrackedEntry> entries = await _entries.ListAsync(
             userId,
             trackId,
             logTypeId,
             from,
             to,
             cancellationToken);
-        return Result<IReadOnlyList<EntryDetails>>.Success(entries.Select(entry => ToDetails(entry, trackId)).ToList());
+        return Result<IReadOnlyList<EntryDetails>>.Success(
+            entries.Select(entry => ToDetails(entry.Entry, entry.TrackId)).ToList());
     }
 
     public async Task<Result<EntryDetails>> GetAsync(Guid userId, Guid entryId, CancellationToken cancellationToken)

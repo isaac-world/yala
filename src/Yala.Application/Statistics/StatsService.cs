@@ -20,7 +20,7 @@ public sealed class StatsService : IStatsService
 
     public async Task<Result<TrackStats>> GetAsync(
         Guid userId,
-        Guid trackId,
+        Guid? trackId,
         string? period,
         string? reference,
         string? today,
@@ -42,23 +42,52 @@ public sealed class StatsService : IStatsService
             return Result<TrackStats>.Failure(StatisticsErrors.InvalidPeriod);
         }
 
-        if (await _tracks.FindByIdAsync(userId, trackId, cancellationToken) is null)
+        StatsWindow window = StatsWindow.For(parsed, referenceDate);
+        if (trackId is Guid requestedTrackId)
         {
-            return Result<TrackStats>.Failure(TrackErrors.NotFound);
+            Track? track = await _tracks.FindByIdAsync(userId, requestedTrackId, cancellationToken);
+            if (track is null)
+            {
+                return Result<TrackStats>.Failure(TrackErrors.NotFound);
+            }
+
+            IReadOnlyList<LogType> logTypes = await _logTypes.ListByTrackAsync(userId, requestedTrackId, cancellationToken);
+            IReadOnlyList<LogTypeDateCount> rows = await _dates.ListByTrackAsync(userId, requestedTrackId, cancellationToken);
+            return Result<TrackStats>.Success(Build(
+                track.Id,
+                parsed,
+                window,
+                todayDate,
+                logTypes,
+                rows,
+                new Dictionary<Guid, Track> { [track.Id] = track }));
         }
 
-        StatsWindow window = StatsWindow.For(parsed, referenceDate);
-        IReadOnlyList<LogType> logTypes = await _logTypes.ListByTrackAsync(userId, trackId, cancellationToken);
-        IReadOnlyList<LogTypeDateCount> rows = await _dates.ListByTrackAsync(userId, trackId, cancellationToken);
-        Dictionary<Guid, List<EntryDateCount>> byLogType = Group(rows);
+        IReadOnlyList<Track> tracks = await _tracks.ListByUserAsync(userId, cancellationToken);
+        IReadOnlyList<LogType> owned = await _logTypes.ListByUserAsync(userId, cancellationToken);
+        IReadOnlyList<LogTypeDateCount> rowsForUser = await _dates.ListByUserAsync(userId, cancellationToken);
+        Dictionary<Guid, Track> byId = tracks.ToDictionary(track => track.Id);
+        return Result<TrackStats>.Success(Build(null, parsed, window, todayDate, owned, rowsForUser, byId));
+    }
 
+    private static TrackStats Build(
+        Guid? trackId,
+        StatsPeriod period,
+        StatsWindow window,
+        DateOnly today,
+        IReadOnlyList<LogType> logTypes,
+        IReadOnlyList<LogTypeDateCount> rows,
+        IReadOnlyDictionary<Guid, Track> tracks)
+    {
+        Dictionary<Guid, List<EntryDateCount>> byLogType = Group(rows);
         List<StatsItem> items = [];
         foreach (LogType logType in logTypes)
         {
+            Track track = tracks[logType.TrackId];
             IReadOnlyList<EntryDateCount> dates = byLogType.TryGetValue(logType.Id, out List<EntryDateCount>? found)
                 ? found
                 : [];
-            LogTypeSummary summary = LogTypeStatistics.Calculate(dates, window, todayDate, logType.TrackStreaks);
+            LogTypeSummary summary = LogTypeStatistics.Calculate(dates, window, today, logType.TrackStreaks);
             items.Add(new StatsItem(
                 logType.Id,
                 logType.Name,
@@ -70,15 +99,17 @@ public sealed class StatsService : IStatsService
                 summary.LastDate,
                 summary.DaysSinceLast,
                 summary.CurrentStreak,
-                summary.LongestStreak));
+                summary.LongestStreak,
+                track.Id,
+                track.Name));
         }
 
-        return Result<TrackStats>.Success(new TrackStats(
+        return new TrackStats(
             trackId,
-            StatsPeriodNames.ToWire(parsed),
+            StatsPeriodNames.ToWire(period),
             window.Start,
             window.End,
-            items));
+            items);
     }
 
     private static Dictionary<Guid, List<EntryDateCount>> Group(IReadOnlyList<LogTypeDateCount> rows)

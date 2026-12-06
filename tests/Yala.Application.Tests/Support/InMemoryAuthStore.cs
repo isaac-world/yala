@@ -120,6 +120,21 @@ public sealed class InMemoryAuthStore :
         return Task.FromResult(logTypes);
     }
 
+    Task<IReadOnlyList<LogType>> ILogTypeRepository.ListByUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, Track> tracks = _tracks
+            .Where(track => track.UserId == userId)
+            .ToDictionary(track => track.Id);
+        IReadOnlyList<LogType> logTypes = _logTypes
+            .Where(logType => tracks.ContainsKey(logType.TrackId))
+            .OrderBy(logType => tracks[logType.TrackId].Position)
+            .ThenBy(logType => tracks[logType.TrackId].Id)
+            .ThenBy(logType => logType.Position)
+            .ThenBy(logType => logType.Id)
+            .ToList();
+        return Task.FromResult(logTypes);
+    }
+
     Task<LogType?> ILogTypeRepository.FindByIdAsync(Guid userId, Guid logTypeId, CancellationToken cancellationToken)
     {
         LogType? logType = _logTypes.FirstOrDefault(item => item.Id == logTypeId);
@@ -189,37 +204,34 @@ public sealed class InMemoryAuthStore :
         return Task.FromResult(track is null ? null : entry);
     }
 
-    public Task<IReadOnlyList<Entry>> ListAsync(
+    public Task<IReadOnlyList<TrackedEntry>> ListAsync(
         Guid userId,
-        Guid trackId,
+        Guid? trackId,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,
         CancellationToken cancellationToken)
     {
-        Track? track = _tracks.FirstOrDefault(item => item.UserId == userId && item.Id == trackId);
-        if (track is null)
+        Dictionary<Guid, Guid> logTypeTracks = _logTypes
+            .Where(logType => _tracks.Any(track =>
+                track.Id == logType.TrackId
+                && track.UserId == userId
+                && (trackId is null || track.Id == trackId)))
+            .ToDictionary(logType => logType.Id, logType => logType.TrackId);
+        if (logTypeId is Guid filter && !logTypeTracks.ContainsKey(filter))
         {
-            return Task.FromResult<IReadOnlyList<Entry>>([]);
+            return Task.FromResult<IReadOnlyList<TrackedEntry>>([]);
         }
 
-        HashSet<Guid> logTypeIds = _logTypes
-            .Where(item => item.TrackId == track.Id)
-            .Select(item => item.Id)
-            .ToHashSet();
-        if (logTypeId is Guid filter && !logTypeIds.Contains(filter))
-        {
-            return Task.FromResult<IReadOnlyList<Entry>>([]);
-        }
-
-        IReadOnlyList<Entry> entries = _entries
-            .Where(entry => logTypeIds.Contains(entry.LogTypeId)
+        IReadOnlyList<TrackedEntry> entries = _entries
+            .Where(entry => logTypeTracks.ContainsKey(entry.LogTypeId)
                 && (logTypeId is null || entry.LogTypeId == logTypeId)
                 && entry.Date >= from
                 && entry.Date <= to)
             .OrderBy(entry => entry.Date)
             .ThenBy(entry => entry.CreatedAt)
             .ThenBy(entry => entry.Id)
+            .Select(entry => new TrackedEntry(entry, logTypeTracks[entry.LogTypeId]))
             .ToList();
         return Task.FromResult(entries);
     }
@@ -261,6 +273,27 @@ public sealed class InMemoryAuthStore :
         HashSet<Guid> logTypeIds = _logTypes
             .Where(item => item.TrackId == track.Id)
             .Select(item => item.Id)
+            .ToHashSet();
+        IReadOnlyList<LogTypeDateCount> counts = _entries
+            .Where(entry => logTypeIds.Contains(entry.LogTypeId))
+            .GroupBy(entry => new { entry.LogTypeId, entry.Date })
+            .Select(group => new LogTypeDateCount(group.Key.LogTypeId, group.Key.Date, group.Count()))
+            .ToList();
+        return Task.FromResult(counts);
+    }
+
+    Task<IReadOnlyList<LogTypeDateCount>> ILogTypeDateReader.ListByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        HashSet<Guid> trackIds = _tracks
+            .Where(track => track.UserId == userId)
+            .Select(track => track.Id)
+            .ToHashSet();
+        HashSet<Guid> logTypeIds = _logTypes
+            .Where(logType => trackIds.Contains(logType.TrackId))
+            .Select(logType => logType.Id)
             .ToHashSet();
         IReadOnlyList<LogTypeDateCount> counts = _entries
             .Where(entry => logTypeIds.Contains(entry.LogTypeId))

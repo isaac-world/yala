@@ -52,6 +52,8 @@ public sealed class StatsEndpointTests
         filterItem.GetProperty("longestStreak").ValueKind.Should().Be(JsonValueKind.Null);
 
         JsonElement runItem = Item(month, "Run");
+        runItem.GetProperty("trackId").GetGuid().Should().Be(trackId);
+        runItem.GetProperty("trackName").GetString().Should().Be("My Track");
         runItem.GetProperty("color").GetString().Should().Be("sage");
         runItem.GetProperty("iconKind").GetString().Should().Be("emoji");
         runItem.GetProperty("iconValue").GetString().Should().Be("🏃");
@@ -161,14 +163,77 @@ public sealed class StatsEndpointTests
     }
 
     [Fact]
-    public async Task GetStats_MissingTrack_Returns400()
+    public async Task GetStats_WithoutTrack_ReturnsEveryLogTypeInPositionOrder()
+    {
+        await using AuthTest api = new();
+        await SignInAsync(api, "ada@example.com");
+        Guid mine = await DefaultTrackIdAsync(api);
+        Guid health = await CreateTrackAsync(api, "Health");
+        Guid empty = await CreateTrackAsync(api, "Empty");
+        using HttpResponseMessage order = await api.Client.PutAsJsonAsync(
+            "/api/v1/tracks/order",
+            new { trackIds = new[] { health, mine, empty } },
+            Json);
+        order.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        Guid walk = await CreateLogTypeAsync(api, health, "Walk", "amber", "none", null, null);
+        Guid swim = await CreateLogTypeAsync(api, health, "Swim", "lake", "none", null, null);
+        await ReorderAsync(api, health, swim, walk);
+        Guid rest = await CreateLogTypeAsync(api, mine, "Rest", "lilac", "none", null, null);
+        Guid run = await CreateLogTypeAsync(api, mine, "Run", "sage", "emoji", "🏃", null);
+        await CreateEntryAsync(api, swim, "2026-11-02");
+        await CreateEntryAsync(api, run, "2026-11-03");
+        await CreateEntryAsync(api, run, "2026-10-01");
+
+        JsonElement all = await ReadStatsAsync(api, "/api/v1/stats?period=month&today=2026-11-24");
+        all.GetProperty("trackId").ValueKind.Should().Be(JsonValueKind.Null);
+        all.GetProperty("period").GetString().Should().Be("month");
+        all.GetProperty("start").GetString().Should().Be("2026-11-01");
+        all.GetProperty("end").GetString().Should().Be("2026-11-30");
+        all.EnumerateObject().Select(property => property.Name).Should().Equal("trackId", "period", "start", "end", "logTypes");
+        Names(all).Should().Equal("Swim", "Walk", "Rest", "Run");
+
+        JsonElement swimItem = Item(all, "Swim");
+        swimItem.GetProperty("id").GetGuid().Should().Be(swim);
+        swimItem.GetProperty("trackId").GetGuid().Should().Be(health);
+        swimItem.GetProperty("trackName").GetString().Should().Be("Health");
+        swimItem.GetProperty("count").GetInt32().Should().Be(1);
+
+        JsonElement walkItem = Item(all, "Walk");
+        walkItem.GetProperty("id").GetGuid().Should().Be(walk);
+        walkItem.GetProperty("trackId").GetGuid().Should().Be(health);
+        walkItem.GetProperty("count").GetInt32().Should().Be(0);
+
+        JsonElement restItem = Item(all, "Rest");
+        restItem.GetProperty("id").GetGuid().Should().Be(rest);
+        restItem.GetProperty("trackId").GetGuid().Should().Be(mine);
+        restItem.GetProperty("trackName").GetString().Should().Be("My Track");
+        restItem.GetProperty("count").GetInt32().Should().Be(0);
+
+        JsonElement runItem = Item(all, "Run");
+        runItem.GetProperty("trackId").GetGuid().Should().Be(mine);
+        runItem.GetProperty("trackName").GetString().Should().Be("My Track");
+        runItem.GetProperty("count").GetInt32().Should().Be(1);
+        runItem.GetProperty("lastDate").GetString().Should().Be("2026-11-03");
+
+        JsonElement one = await ReadStatsAsync(api, $"/api/v1/stats?trackId={health}&today=2026-11-24");
+        one.GetProperty("trackId").GetGuid().Should().Be(health);
+        Names(one).Should().Equal("Swim", "Walk");
+        Item(one, "Swim").GetProperty("trackName").GetString().Should().Be("Health");
+        Item(one, "Walk").GetProperty("count").GetInt32().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetStats_WithoutTrack_AndNoLogTypes_ReturnsAnEmptyList()
     {
         await using AuthTest api = new();
         await SignInAsync(api, "ada@example.com");
 
-        using HttpResponseMessage response = await api.Client.GetAsync("/api/v1/stats?today=2026-11-24");
+        JsonElement body = await ReadStatsAsync(api, "/api/v1/stats?today=2026-11-24");
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        body.GetProperty("trackId").ValueKind.Should().Be(JsonValueKind.Null);
+        body.GetProperty("period").GetString().Should().Be("month");
+        body.GetProperty("logTypes").GetArrayLength().Should().Be(0);
     }
 
     [Fact]
@@ -191,9 +256,17 @@ public sealed class StatsEndpointTests
         (await AuthTest.ReadAsync(hidden)).GetProperty("error").GetString().Should().Be("track_not_found");
 
         JsonElement own = await ReadStatsAsync(api, $"/api/v1/stats?trackId={beaTrack}&today=2026-11-24");
+        own.GetProperty("trackId").GetGuid().Should().Be(beaTrack);
         own.GetProperty("logTypes").GetArrayLength().Should().Be(1);
         own.GetProperty("logTypes")[0].GetProperty("id").GetGuid().Should().Be(beaRest);
+        own.GetProperty("logTypes")[0].GetProperty("trackId").GetGuid().Should().Be(beaTrack);
         own.GetProperty("logTypes")[0].GetProperty("count").GetInt32().Should().Be(0);
+
+        JsonElement all = await ReadStatsAsync(api, "/api/v1/stats?today=2026-11-24");
+        all.GetProperty("trackId").ValueKind.Should().Be(JsonValueKind.Null);
+        all.GetProperty("logTypes").GetArrayLength().Should().Be(1);
+        all.GetProperty("logTypes")[0].GetProperty("id").GetGuid().Should().Be(beaRest);
+        all.GetProperty("logTypes")[0].GetProperty("trackName").GetString().Should().Be("My Track");
     }
 
     [Fact]
@@ -224,6 +297,72 @@ public sealed class StatsEndpointTests
         document.Should().Contain("daysSinceLast");
         document.Should().Contain("today");
         document.Should().Contain("\"ref\"");
+        document.Should().Contain("trackName");
+        document.Should().Contain("Omit it to include every log type the signed-in user owns.");
+
+        using JsonDocument parsed = JsonDocument.Parse(document);
+        JsonElement stats = parsed.RootElement.GetProperty("paths").GetProperty("/api/v1/stats").GetProperty("get");
+        JsonElement trackId = stats.GetProperty("parameters").EnumerateArray()
+            .Single(parameter => string.Equals(parameter.GetProperty("name").GetString(), "trackId", StringComparison.OrdinalIgnoreCase));
+        bool required = trackId.TryGetProperty("required", out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
+        required.Should().BeFalse();
+
+        JsonElement responseSchema = StatsResponseSchema(parsed.RootElement);
+        JsonElement responseTrackId = responseSchema.GetProperty("properties").GetProperty("trackId");
+        IsNullable(responseTrackId).Should().BeTrue();
+        responseSchema.GetProperty("properties").GetProperty("logTypes").ValueKind.Should().NotBe(JsonValueKind.Undefined);
+        JsonElement itemSchema = LogTypeItemSchema(parsed.RootElement);
+        itemSchema.GetProperty("properties").GetProperty("trackId").ValueKind.Should().NotBe(JsonValueKind.Undefined);
+        itemSchema.GetProperty("properties").GetProperty("trackName").ValueKind.Should().NotBe(JsonValueKind.Undefined);
+    }
+
+    private static JsonElement StatsResponseSchema(JsonElement document)
+    {
+        JsonElement schemas = document.GetProperty("components").GetProperty("schemas");
+        foreach (JsonProperty schema in schemas.EnumerateObject())
+        {
+            if (schema.Name.Contains("StatsResponse", StringComparison.Ordinal)
+                && schema.Value.TryGetProperty("properties", out JsonElement properties)
+                && properties.TryGetProperty("logTypes", out _))
+            {
+                return schema.Value;
+            }
+        }
+
+        throw new InvalidOperationException("Stats response schema was not found.");
+    }
+
+    private static JsonElement LogTypeItemSchema(JsonElement document)
+    {
+        JsonElement schemas = document.GetProperty("components").GetProperty("schemas");
+        foreach (JsonProperty schema in schemas.EnumerateObject())
+        {
+            if (schema.Value.TryGetProperty("properties", out JsonElement properties)
+                && properties.TryGetProperty("trackName", out _)
+                && properties.TryGetProperty("currentStreak", out _))
+            {
+                return schema.Value;
+            }
+        }
+
+        throw new InvalidOperationException("Stats log type schema was not found.");
+    }
+
+    private static bool IsNullable(JsonElement schema)
+    {
+        if (schema.TryGetProperty("nullable", out JsonElement nullable) && nullable.ValueKind == JsonValueKind.True)
+        {
+            return true;
+        }
+
+        if (schema.TryGetProperty("type", out JsonElement type) && type.ValueKind == JsonValueKind.Array)
+        {
+            return type.EnumerateArray().Any(item => item.GetString() == "null");
+        }
+
+        return schema.TryGetProperty("anyOf", out JsonElement anyOf)
+            && anyOf.EnumerateArray().Any(item =>
+                item.TryGetProperty("type", out JsonElement itemType) && itemType.GetString() == "null");
     }
 
     private static List<string?> Names(JsonElement stats)
@@ -246,6 +385,13 @@ public sealed class StatsEndpointTests
         string access = (await AuthTest.ReadAsync(response)).GetProperty("accessToken").GetString()!;
         AuthTest.UseBearer(api.Client, access);
         return access;
+    }
+
+    private static async Task<Guid> CreateTrackAsync(AuthTest api, string name)
+    {
+        using HttpResponseMessage response = await PostAsync(api, "/api/v1/tracks", new { name });
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        return (await AuthTest.ReadAsync(response)).GetProperty("id").GetGuid();
     }
 
     private static async Task<Guid> DefaultTrackIdAsync(AuthTest api)

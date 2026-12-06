@@ -11,13 +11,22 @@ public interface ILogTypeDateReader
         Guid userId,
         Guid trackId,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Entry dates for every track the user owns, grouped by log type and calendar date.
+    /// </summary>
+    Task<IReadOnlyList<LogTypeDateCount>> ListByUserAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public interface IStatsService
 {
+    /// <summary>
+    /// Per-log-type statistics. When <paramref name="trackId"/> is null, every log type the user owns is included.
+    /// There are no combined totals.
+    /// </summary>
     Task<Result<TrackStats>> GetAsync(
         Guid userId,
-        Guid trackId,
+        Guid? trackId,
         string? period,
         string? reference,
         string? today,

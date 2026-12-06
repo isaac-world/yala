@@ -106,7 +106,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 
 - Create, read, edit, and delete. Fields: log type, calendar date (`YYYY-MM-DD`), optional note.
 - An entry can move to another date, note, or log type. The new log type must be in the same track (422 otherwise).
-- List by track, optional log type, and an inclusive date range. Sorted by date, then by creation time.
+- List by an inclusive date range, an optional track, and an optional log type. Sorted by date, then by creation time. Omit `trackId` to list every track of that user. When `trackId` is sent, the list stays that track. The 366-day cap stays.
 
 ### 4.5 Main page and statistics
 
@@ -115,7 +115,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 - The main page is a month calendar of the default track. Weeks start on Monday. Switch track from the top bar. Previous month, next month, and a Today button.
 - Tap a day, pick a log type, add an optional note, save. Each day shows a colored marker (with icon) per logged type.
 - Stats are per log type: count for the month, the year, or all time; last date; days since; current streak; longest streak. Every log type is listed, including zeros. The client sends `today`. A log type with `trackStreaks` false still returns count, last date, and days since, and returns the two streak fields empty.
-- `GET /api/v1/stats` takes `trackId`, `period` (`month`, `year`, or `all`), `ref`, and a required `today`. `ref` defaults to `today` ([#48](https://github.com/isaac-world/yala/issues/48)).
+- `GET /api/v1/stats` takes an optional `trackId`, `period` (`month`, `year`, or `all`), `ref`, and a required `today`. `ref` defaults to `today` ([#48](https://github.com/isaac-world/yala/issues/48)). Omit `trackId` to list every log type the user owns: the top-level `trackId` is null, and each item includes `trackId` and `trackName`. There are no combined totals. When `trackId` is sent, the top-level `trackId` stays set and the list stays that track.
 
 ### 4.6 Export and import
 
@@ -250,6 +250,7 @@ Planned feature files:
 | `Features/Auth/PasswordReset.feature` | [#23](https://github.com/isaac-world/yala/issues/23) |
 | `Features/Tracks/TracksAndLogTypes.feature` | [#32](https://github.com/isaac-world/yala/issues/32) |
 | `Features/Entries/LoggingEntries.feature` | [#39](https://github.com/isaac-world/yala/issues/39) |
+| `Features/Entries/AllTracksView.feature` | [#145](https://github.com/isaac-world/yala/issues/145) |
 | `Features/Statistics/Statistics.feature` | [#46](https://github.com/isaac-world/yala/issues/46) |
 | `Features/Data/ExportImport.feature` | [#51](https://github.com/isaac-world/yala/issues/51) |
 

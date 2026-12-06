@@ -6,8 +6,6 @@ public sealed class GetStatsRequestValidator : AbstractValidator<GetStatsRequest
 {
     public GetStatsRequestValidator()
     {
-        RuleFor(request => request.TrackId)
-            .NotEmpty()
-            .WithMessage("A track is required.");
+        // trackId is optional. A missing today stays a 422 from the service, not a validation error.
     }
 }

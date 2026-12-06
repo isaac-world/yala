@@ -52,9 +52,6 @@ public sealed class ListEntriesRequestValidator : AbstractValidator<ListEntriesR
 {
     public ListEntriesRequestValidator()
     {
-        RuleFor(request => request.TrackId)
-            .NotEmpty()
-            .WithMessage("A track is required.");
         RuleFor(request => request.From)
             .NotNull()
             .WithMessage("A start date is required.");

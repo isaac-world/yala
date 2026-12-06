@@ -1,7 +1,7 @@
 namespace Yala.Application.Statistics;
 
 public sealed record TrackStats(
-    Guid TrackId,
+    Guid? TrackId,
     string Period,
     DateOnly? Start,
     DateOnly? End,
@@ -18,6 +18,8 @@ public sealed record StatsItem(
     DateOnly? LastDate,
     int? DaysSinceLast,
     int? CurrentStreak,
-    int? LongestStreak);
+    int? LongestStreak,
+    Guid TrackId,
+    string TrackName);
 
 public sealed record LogTypeDateCount(Guid LogTypeId, DateOnly Date, int Count);

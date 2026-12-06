@@ -17,10 +17,14 @@ public static class StatsEndpoints
         stats.MapGet("/", GetStats)
             .AddEndpointFilter<ValidationFilter<GetStatsRequest>>()
             .WithName("GetStats")
-            .WithSummary("Statistics for each log type on a track")
+            .WithSummary("Statistics for each log type")
             .WithDescription(
                 "today is the client's calendar date. The server does not apply a time zone. "
                 + "ref defaults to today and selects the month or year. period defaults to month. "
+                + "Omit trackId to include every log type the signed-in user owns. "
+                + "The top-level trackId is then null. When trackId is sent, it stays set and the list is only that track. "
+                + "Each log type includes trackId and trackName. Order is track position, then log type position. "
+                + "Types with zero entries are included. Tracks with no log types add no rows. There are no combined totals. "
                 + "For period all, start and end are null. "
                 + "A log type with trackStreaks false returns null currentStreak and longestStreak.")
             .Produces<StatsResponse>()
@@ -46,7 +50,7 @@ public static class StatsEndpoints
 
         Result<TrackStats> result = await stats.GetAsync(
             userId.Value,
-            request.TrackId!.Value,
+            request.TrackId,
             request.Period,
             request.Reference,
             request.Today,
@@ -77,7 +81,9 @@ public static class StatsEndpoints
                 item.LastDate,
                 item.DaysSinceLast,
                 item.CurrentStreak,
-                item.LongestStreak)).ToArray());
+                item.LongestStreak,
+                item.TrackId,
+                item.TrackName)).ToArray());
     }
 
     private static Guid? ReadUserId(ClaimsPrincipal principal)

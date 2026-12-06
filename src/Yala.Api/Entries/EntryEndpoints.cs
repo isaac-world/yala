@@ -17,6 +17,13 @@ public static class EntryEndpoints
         entries.MapGet("/", ListEntries)
             .AddEndpointFilter<ValidationFilter<ListEntriesRequest>>()
             .WithName("ListEntries")
+            .WithSummary("Entries in an inclusive date range")
+            .WithDescription(
+                "from and to are required. The range is at most 366 days. "
+                + "Omit trackId to list every track of the signed-in user. "
+                + "When trackId is sent, the list stays that track. "
+                + "logTypeId is an optional filter. "
+                + "Entries are sorted by date, then by creation time. Each entry includes its trackId.")
             .Produces<IReadOnlyList<EntryResponse>>()
             .Produces<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
@@ -70,7 +77,7 @@ public static class EntryEndpoints
 
         Result<IReadOnlyList<EntryDetails>> result = await entries.ListAsync(
             userId.Value,
-            request.TrackId!.Value,
+            request.TrackId,
             request.LogTypeId,
             request.From!.Value,
             request.To!.Value,
