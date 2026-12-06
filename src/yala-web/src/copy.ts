@@ -14,7 +14,6 @@ export const copy = {
     track: 'Track',
   },
   status: {
-    online: 'Online',
     offline: "Can't reach the server. Start the API, then refresh.",
   },
   calendar: {

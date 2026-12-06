@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 
 import { copy } from '../copy.ts'
 import { NavIcon } from '../components/NavIcon.tsx'
-import { Skeleton } from '../components/Skeleton.tsx'
 import { TopBar } from './TopBar.tsx'
 
 const links = [
@@ -21,27 +20,18 @@ async function readHealth(): Promise<{ status: string }> {
   return (await response.json()) as { status: string }
 }
 
-function Status() {
+function OfflineNotice({ className }: { className: string }) {
   const health = useQuery({
     queryKey: ['health'],
     queryFn: readHealth,
     retry: false,
   })
 
-  if (health.isPending) {
-    return <Skeleton className="h-4 w-14" />
+  if (health.isPending || (!health.isError && health.data?.status === 'ok')) {
+    return null
   }
 
-  if (health.isError || health.data.status !== 'ok') {
-    return <p className="max-w-full text-small text-danger">{copy.status.offline}</p>
-  }
-
-  return (
-    <p className="inline-flex min-h-touch items-center gap-2 text-small text-muted">
-      <span className="size-dot rounded-full bg-success" aria-hidden="true" />
-      {copy.status.online}
-    </p>
-  )
+  return <p className={className}>{copy.status.offline}</p>
 }
 
 function Navigation({ labelled }: { labelled: boolean }) {
@@ -68,18 +58,6 @@ function Navigation({ labelled }: { labelled: boolean }) {
   )
 }
 
-function PhoneOffline() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: readHealth,
-    retry: false,
-  })
-  if (health.isPending || health.data?.status === 'ok') {
-    return null
-  }
-  return <p className="ps-4 pe-4 py-2 text-small text-danger lg:hidden">{copy.status.offline}</p>
-}
-
 export function AppShell() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-ink lg:flex-row">
@@ -88,12 +66,12 @@ export function AppShell() {
           <Navigation labelled />
         </nav>
         <div className="mt-auto ps-2 pe-2">
-          <Status />
+          <OfflineNotice className="max-w-full text-small text-danger" />
         </div>
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar />
-        <PhoneOffline />
+        <OfflineNotice className="ps-4 pe-4 py-2 text-small text-danger lg:hidden" />
         <main className="min-h-0 flex-1 overflow-auto ps-4 pe-4 py-3 lg:ps-8 lg:pe-8 lg:py-8">
           <Outlet />
         </main>
