@@ -27,6 +27,14 @@ test('markersForDay keeps one marker per log type, in position order', () => {
   expect(markersForDay(['read'], types, 3).shown[0]?.icon).toBeNull()
 })
 
+test('markersForDay uses an emoji or a colored dot, never both', () => {
+  expect(markersForDay(['run'], types, 3).shown[0]).toMatchObject({ icon: '🏃', color: 'sage' })
+  expect(markersForDay(['meds'], types, 3).shown[0]).toMatchObject({ icon: null, color: 'amber' })
+  expect(markersForDay(['read'], types, 3).shown[0]).toMatchObject({ icon: null, color: 'lake' })
+  const blank = type({ id: 'blank', name: 'Blank', iconKind: 'emoji', iconValue: '  ', position: 9 })
+  expect(markersForDay(['blank'], [blank], 3).shown[0]?.icon).toBeNull()
+})
+
 test('markersForDay collapses extras into an overflow count', () => {
   const markers = markersForDay(['water', 'meds', 'run', 'read', 'sleep', 'missing'], types, 3)
   expect(markers.shown.map((marker) => marker.id)).toEqual(['run', 'sleep', 'meds'])
