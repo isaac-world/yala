@@ -73,7 +73,7 @@ npm run dev
 
 The dev server is `http://localhost:5173`. It proxies `/api` and `/health` to the API.
 
-Host setup and env vars: [Local development](docs/guides/local-development.md). The container: [Self-hosting](docs/guides/self-hosting.md). How tests are written: [Testing](docs/guides/testing.md). What CI runs: [CI](docs/guides/ci.md).
+Host setup and env vars, including the Dev Container in `.devcontainer`: [Local development](docs/guides/local-development.md). The published image: [Self-hosting](docs/guides/self-hosting.md). How tests are written: [Testing](docs/guides/testing.md). What CI runs: [CI](docs/guides/ci.md).
 
 ## Rules
 

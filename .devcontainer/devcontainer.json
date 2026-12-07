@@ -1,0 +1,51 @@
+{
+  "$schema": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.base.schema.json",
+  "name": "Yala",
+  // global.json pins the .NET SDK at 10.0.404 (rollForward latestFeature).
+  // The image supplies git, OpenSSL, and ICU. Its SDK can lag that pin, so the dotnet feature installs 10.0.404.
+  // Node.js 22 matches CI and src/yala-web (npm).
+  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": {
+      "version": "10.0.404"
+    },
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "22"
+    },
+    "ghcr.io/devcontainers/features/git:1": {
+      "version": "os-provided"
+    }
+  },
+  "containerEnv": {
+    "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "false"
+  },
+  "forwardPorts": [5173, 4173, 5080],
+  "portsAttributes": {
+    "5173": {
+      "label": "Vite",
+      "onAutoForward": "notify"
+    },
+    "4173": {
+      "label": "Vite preview",
+      "onAutoForward": "notify"
+    },
+    "5080": {
+      "label": "API",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "sh .devcontainer/post-create.sh",
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "ms-dotnettools.csharp",
+        "bradlc.vscode-tailwindcss"
+      ],
+      "settings": {
+        "dotnet.defaultSolution": "${containerWorkspaceFolder}/Yala.slnx"
+      }
+    }
+  }
+}

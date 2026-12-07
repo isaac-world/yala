@@ -1,11 +1,19 @@
 # Local development
 
-Run the API and the web app on the host. The container install is in [Self-hosting](self-hosting.md). The project instructions are in [AGENTS.md](../../AGENTS.md). How tests are written is in [Testing](testing.md). What CI runs is in [CI](ci.md).
+Run the API and the web app on the host, or in the Dev Container below. The published image is in [Self-hosting](self-hosting.md). The project instructions are in [AGENTS.md](../../AGENTS.md). How tests are written is in [Testing](testing.md). What CI runs is in [CI](ci.md).
 
 ## Requirements
 
 - .NET SDK 10. The version is pinned in `global.json`. A newer 10.0 SDK is accepted.
 - Node.js 22.
+
+## Dev Container
+
+`.devcontainer` installs the .NET SDK pinned in `global.json` (10.0.404) and Node.js 22. The web install uses npm. Open the repository in that container. The create step is safe to run again.
+
+When `.env` is missing, that step copies `.env.example` to `.env`. It fills empty local-development values and leaves any value that is already set. An empty `YALA_PUBLIC_URL` becomes `http://localhost:5080`. An empty `YALA_ALLOW_REGISTRATION` becomes `true`. An empty `YALA_JWT_SIGNING_KEY` is generated (32 bytes). It then restores `Yala.slnx`, restores local .NET tools when `.config/dotnet-tools.json` is present, and runs `npm ci` in `src/yala-web`.
+
+Ports 5173 (Vite), 4173 (Vite preview), and 5080 (the API) are forwarded. Use the commands in the sections below. The API applies SQLite migrations when it starts. It reads the process environment, not `.env`, so the container exports `YALA_DB_PATH`, `YALA_PUBLIC_URL`, `YALA_ALLOW_REGISTRATION`, and `YALA_JWT_SIGNING_KEY` into the shell.
 
 ## API
 
