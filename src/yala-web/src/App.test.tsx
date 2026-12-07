@@ -64,33 +64,46 @@ function stubSignedInApi(health: () => Response | Promise<Response>) {
   )
 }
 
-test('renders the calendar shell without an online label', async () => {
+function expectStatus(label: string, detail: string) {
+  expect(screen.getAllByText(label)).toHaveLength(2)
+  const statuses = screen.getAllByLabelText(detail)
+  expect(statuses).toHaveLength(2)
+  for (const status of statuses) {
+    expect(status).toHaveAttribute('title', detail)
+    expect(status).toHaveAttribute('tabindex', '0')
+    expect(status).toHaveTextContent(label)
+  }
+}
+
+test('shows a server online label with an explanation', async () => {
   stubSignedInApi(() => json({ status: 'ok' }))
 
   render(<App />)
 
   expect((await screen.findAllByText('YALA')).length).toBeGreaterThan(0)
   expect(await screen.findByRole('button', { name: 'Log today' })).toBeInTheDocument()
-  expect(screen.queryByText('Online')).not.toBeInTheDocument()
+  await screen.findAllByLabelText(copy.status.onlineDetail)
+  expectStatus(copy.status.online, copy.status.onlineDetail)
   expect(screen.queryByText(copy.status.offline)).not.toBeInTheDocument()
 })
 
-test('warns when the server cannot be reached', async () => {
+test('shows a server offline label when the server cannot be reached', async () => {
   stubSignedInApi(() => {
     throw new TypeError('offline')
   })
 
   render(<App />)
 
-  expect(await screen.findAllByText(copy.status.offline)).toHaveLength(2)
-  expect(screen.queryByText('Online')).not.toBeInTheDocument()
+  await screen.findAllByLabelText(copy.status.offlineDetail)
+  expectStatus(copy.status.offline, copy.status.offlineDetail)
+  expect(screen.queryByText(copy.status.online)).not.toBeInTheDocument()
 })
 
-test('warns when the health check is not ok', async () => {
+test('shows a server offline label when the health check is not ok', async () => {
   stubSignedInApi(() => json({ status: 'down' }))
 
   render(<App />)
 
-  expect(await screen.findAllByText(copy.status.offline)).toHaveLength(2)
-  expect(screen.queryByText('Online')).not.toBeInTheDocument()
+  await screen.findAllByLabelText(copy.status.offlineDetail)
+  expectStatus(copy.status.offline, copy.status.offlineDetail)
 })
