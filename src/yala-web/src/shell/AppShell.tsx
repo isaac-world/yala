@@ -35,7 +35,7 @@ function ServerStatus() {
   })
 
   if (health.isPending) {
-    return <Skeleton className="h-4 w-28" />
+    return <Skeleton className="h-4 w-14" />
   }
 
   const online = !health.isError && health.data?.status === 'ok'

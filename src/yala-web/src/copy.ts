@@ -14,8 +14,8 @@ export const copy = {
     track: 'Track',
   },
   status: {
-    online: 'Server online',
-    offline: 'Server offline',
+    online: 'Online',
+    offline: 'Offline',
     onlineDetail: 'Connected to your Yala server. Your entries are saved.',
     offlineDetail: "Can't reach your Yala server. New entries won't be saved until it's back.",
   },
