@@ -23,7 +23,7 @@ import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useEntries } from '../entries/hooks.ts'
 import { useLogTypes, useLogTypesForTracks, useTracks } from '../tracks/hooks.ts'
-import { allTracksChoice, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
+import { allTracksChoice, resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
 import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
 import { DaySheet } from './DaySheet.tsx'
 
@@ -66,43 +66,52 @@ export function CalendarPage() {
   const tracks = tracksQuery.data ?? []
   const choice = useTrackSelection((state) => state.choice)
   const view = resolveTrackSelection(tracks, choice)
-  const isAll = view.mode === 'all'
-  const selected = view.mode === 'track' ? view.track : null
+  const grouped = view.mode === 'all' || view.mode === 'tracks'
   const [visible, setVisible] = useState({ year: today.year, month: today.month })
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
-  const selectionKey = isAll ? allTracksChoice : (selected?.id ?? '')
-  const [trackedId, setTrackedId] = useState(selectionKey)
-  if (selectionKey !== trackedId) {
-    setTrackedId(selectionKey)
+  const scope = selectionScope(view)
+  const [trackedId, setTrackedId] = useState(scope)
+  if (scope !== trackedId) {
+    setTrackedId(scope)
     setSelectedDate(null)
   }
-  const selectedId = selected?.id ?? ''
   const range = monthRange(visible.year, visible.month)
-  const logTypesQuery = useLogTypes(isAll ? '' : selectedId)
+  const logTypesQuery = useLogTypes(view.mode === 'track' ? view.track.id : '')
   const trackData = tracksQuery.data
-  const allTrackIds = useMemo(
-    () => (isAll && trackData ? trackData.map((track) => track.id) : noTrackIds),
-    [isAll, trackData],
-  )
-  const allTypeQueries = useLogTypesForTracks(allTrackIds)
-  const entriesQuery = useEntries(selectionKey, range.from, range.to)
-  const logTypes = isAll
-    ? tracks.flatMap((track, index) =>
-        (allTypeQueries[index]?.data ?? emptyLogTypes).map((logType) => ({
+  const multiKey = grouped ? scope : ''
+  const multiIds = useMemo(() => {
+    if (!trackData || multiKey.length === 0) {
+      return noTrackIds
+    }
+    if (multiKey === allTracksChoice) {
+      return trackData.map((track) => track.id)
+    }
+    const wanted = new Set(multiKey.split(','))
+    return trackData.filter((track) => wanted.has(track.id)).map((track) => track.id)
+  }, [multiKey, trackData])
+  const groupedTypeQueries = useLogTypesForTracks(multiIds)
+  const entriesQuery = useEntries(scope, range.from, range.to)
+  const logTypes = grouped
+    ? multiIds.flatMap((id, index) => {
+        const track = tracks.find((item) => item.id === id)
+        return (groupedTypeQueries[index]?.data ?? emptyLogTypes).map((logType) => ({
           ...logType,
-          trackPosition: track.position,
-        })),
-      )
-    : (logTypesQuery.data ?? emptyLogTypes).map((logType) => ({ ...logType, trackPosition: selected?.position ?? 0 }))
+          trackPosition: track?.position ?? 0,
+        }))
+      })
+    : (logTypesQuery.data ?? emptyLogTypes).map((logType) => ({
+        ...logType,
+        trackPosition: view.mode === 'track' ? view.track.position : 0,
+      }))
   const entries = entriesQuery.data ?? emptyEntries
   const byDate = useMemo(() => groupByDate(entries), [entries])
-  const typesLoading = isAll ? allTypeQueries.some((query) => query.isLoading) : logTypesQuery.isLoading
-  const typesError = isAll ? (allTypeQueries.find((query) => query.error)?.error ?? null) : logTypesQuery.error
-  const typesReady = isAll
-    ? tracks.length > 0 && allTypeQueries.length === tracks.length && allTypeQueries.every((query) => query.isSuccess)
+  const typesLoading = grouped ? groupedTypeQueries.some((query) => query.isLoading) : logTypesQuery.isLoading
+  const typesError = grouped ? (groupedTypeQueries.find((query) => query.error)?.error ?? null) : logTypesQuery.error
+  const typesReady = grouped
+    ? multiIds.length > 0 && groupedTypeQueries.length === multiIds.length && groupedTypeQueries.every((query) => query.isSuccess)
     : logTypesQuery.isSuccess
   const loading = tracksQuery.isLoading || typesLoading || entriesQuery.isLoading
-  const loadError = tracksQuery.error ?? (selectionKey.length > 0 ? (typesError ?? entriesQuery.error) : null)
+  const loadError = tracksQuery.error ?? (scope.length > 0 ? (typesError ?? entriesQuery.error) : null)
   const hasTypes = typesReady && logTypes.length > 0
   const showGrid = hasTypes && entriesQuery.data !== undefined && !loading
   const monthLabel = formatMonthLabel(visible.year, visible.month)
@@ -111,8 +120,8 @@ export function CalendarPage() {
 
   function retry() {
     void tracksQuery.refetch()
-    if (isAll) {
-      for (const query of allTypeQueries) {
+    if (grouped) {
+      for (const query of groupedTypeQueries) {
         void query.refetch()
       }
     } else {
@@ -159,7 +168,7 @@ export function CalendarPage() {
   }
 
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
-  const noTypes = !loading && !loadError && selectionKey.length > 0 && typesReady && logTypes.length === 0
+  const noTypes = !loading && !loadError && scope.length > 0 && typesReady && logTypes.length === 0
 
   return (
     <section className={sectionClass} aria-busy={loading}>
@@ -204,7 +213,7 @@ export function CalendarPage() {
           title={copy.calendar.noTypesTitle}
           body={copy.calendar.noTypesBody}
           action={
-            <ButtonLink to={isAll ? '/types' : `/types/${selectedId}`} variant="primary" size="comfort">
+            <ButtonLink to={view.mode === 'track' ? `/types/${view.track.id}` : '/types'} variant="primary" size="comfort">
               {copy.calendar.openTypes}
             </ButtonLink>
           }
@@ -256,8 +265,8 @@ export function CalendarPage() {
           date={selectedDate}
           entries={byDate.get(selectedDate) ?? emptyEntries}
           logTypes={logTypes}
-          tracks={tracks}
-          grouped={isAll}
+          tracks={view.mode === 'tracks' ? view.tracks : tracks}
+          grouped={grouped}
           onClose={() => setSelectedDate(null)}
         />
       ) : null}

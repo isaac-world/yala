@@ -115,8 +115,37 @@ function boot(world: World) {
           return json({ message: 'Stats are unavailable.' }, 500)
         }
         const period = url.searchParams.get('period') ?? 'month'
-        const trackId = url.searchParams.get('trackId')
+        const trackIds = url.searchParams.getAll('trackId')
         const body = statsBody(period)
+        if (trackIds.length > 1) {
+          return json({
+            ...body,
+            trackId: null,
+            logTypes: [
+              ...(trackIds.includes(mine) ? [body.logTypes[0]] : []),
+              ...(trackIds.includes(healthId)
+                ? [
+                    {
+                      id: '99999999-9999-7999-8999-999999999999',
+                      name: 'Walk',
+                      color: 'olive',
+                      iconKind: 'none' as const,
+                      iconValue: null,
+                      trackStreaks: true,
+                      count: 3,
+                      lastDate: '2026-11-20',
+                      daysSinceLast: 4,
+                      currentStreak: 1,
+                      longestStreak: 2,
+                      trackId: healthId,
+                      trackName: 'Health',
+                    },
+                  ]
+                : []),
+            ],
+          })
+        }
+        const trackId = trackIds[0]
         if (!trackId) {
           return json({
             ...body,
@@ -231,7 +260,8 @@ test('shows counts, days since, and hides streaks when the log type turns them o
   })
 
   fireEvent.click(screen.getByRole('button', { name: 'Track, My Track' }))
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Health' }))
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Health' }))
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'My Track' }))
   expect(await screen.findByRole('heading', { name: 'No log types yet' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Log types' })).toHaveAttribute('href', `/types/${healthId}`)
   expect(screen.queryByRole('listitem', { name: 'Run' })).not.toBeInTheDocument()
@@ -264,6 +294,26 @@ test('groups every track under All and keeps the period controls', async () => {
   fireEvent.click(screen.getByRole('radio', { name: 'All time' }))
   expect(await screen.findByRole('heading', { name: 'All time' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
+})
+
+test('shows two checked tracks together and sends both ids', async () => {
+  localStorage.setItem(trackSelectionStorageKey, `${mine},${healthId}`)
+  resetTrackSelectionForTests()
+  const world = populatedWorld()
+  world.tracks[1] = track({ id: healthId, name: 'Health', position: 1, logTypeCount: 1, entryCount: 1 })
+  const calls = boot(world)
+  renderAt('/stats')
+
+  expect(await screen.findByRole('button', { name: 'Track, 2 tracks' })).toBeInTheDocument()
+  const mineGroup = await screen.findByRole('region', { name: 'My Track' })
+  const healthGroup = screen.getByRole('region', { name: 'Health' })
+  expect(within(mineGroup).getByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(within(healthGroup).getByRole('listitem', { name: 'Walk' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: /total/i })).not.toBeInTheDocument()
+  await waitFor(() => {
+    const statsCall = calls.find((call) => call.path === '/api/v1/stats')
+    expect(statsCall?.search.getAll('trackId')).toEqual([mine, healthId])
+  })
 })
 
 test('sends the local calendar day when UTC has already moved on', async () => {

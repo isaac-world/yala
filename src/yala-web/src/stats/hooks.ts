@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { getStats, statsKey, type StatsPeriod } from '../api/statsApi.ts'
-import { allTracksChoice } from '../tracks/selection.ts'
+import { trackIdsFromScope } from '../tracks/selection.ts'
 
-export function useStats(trackId: string, period: StatsPeriod, ref: string, today: string) {
+export function useStats(scope: string, period: StatsPeriod, ref: string, today: string) {
   return useQuery({
-    queryKey: statsKey(trackId, period, ref, today),
+    queryKey: statsKey(scope, period, ref, today),
     queryFn: () =>
       getStats({
-        trackId: trackId === allTracksChoice ? undefined : trackId,
+        trackIds: trackIdsFromScope(scope),
         period,
         ref,
         today,
       }),
-    enabled: trackId.length > 0 && ref.length > 0 && today.length > 0,
+    enabled: scope.length > 0 && ref.length > 0 && today.length > 0,
   })
 }

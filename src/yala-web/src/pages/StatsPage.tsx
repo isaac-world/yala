@@ -21,7 +21,7 @@ import {
 } from '../stats/format.ts'
 import { useStats } from '../stats/hooks.ts'
 import { useTracks } from '../tracks/hooks.ts'
-import { allTracksChoice, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
+import { resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
 import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
@@ -41,23 +41,22 @@ export function StatsPage() {
   const tracks = tracksQuery.data ?? []
   const choice = useTrackSelection((state) => state.choice)
   const view = resolveTrackSelection(tracks, choice)
-  const isAll = view.mode === 'all'
-  const selected = view.mode === 'track' ? view.track : null
+  const grouped = view.mode === 'all' || view.mode === 'tracks'
   const [period, setPeriod] = useState<StatsPeriod>('month')
   const [visible, setVisible] = useState(() => {
     const now = localToday()
     return { year: now.year, month: now.month }
   })
-  const selectedId = selected?.id ?? ''
-  const scope = isAll ? allTracksChoice : selectedId
-  const logTypeCount = isAll ? tracks.reduce((sum, track) => sum + track.logTypeCount, 0) : (selected?.logTypeCount ?? 0)
-  const entryCount = isAll ? tracks.reduce((sum, track) => sum + track.entryCount, 0) : (selected?.entryCount ?? 0)
-  const active = isAll || selected != null
+  const scope = selectionScope(view)
+  const counted = view.mode === 'all' ? tracks : view.mode === 'tracks' ? view.tracks : view.mode === 'track' ? [view.track] : []
+  const logTypeCount = counted.reduce((sum, track) => sum + track.logTypeCount, 0)
+  const entryCount = counted.reduce((sum, track) => sum + track.entryCount, 0)
+  const active = counted.length > 0
   const ref = periodRef(period, visible.year, visible.month)
   const wantsStats = active && logTypeCount > 0 && entryCount > 0
   const statsQuery = useStats(wantsStats ? scope : '', period, ref, todayIso)
   const cards = statsQuery.data?.logTypes ?? []
-  const groups = isAll ? groupByTrack(cards) : []
+  const groups = grouped ? groupByTrack(cards) : []
   const tracksLoading = tracksQuery.isLoading
   const statsLoading = wantsStats && statsQuery.isLoading
   const loading = tracksLoading || statsLoading
@@ -145,7 +144,7 @@ export function StatsPage() {
           title={copy.stats.noTypesTitle}
           body={copy.stats.noTypesBody}
           action={
-            <ButtonLink to={isAll ? '/types' : `/types/${selectedId}`} variant="primary" size="comfort">
+            <ButtonLink to={view.mode === 'track' ? `/types/${view.track.id}` : '/types'} variant="primary" size="comfort">
               {copy.stats.openTypes}
             </ButtonLink>
           }
@@ -162,7 +161,7 @@ export function StatsPage() {
           }
         />
       ) : null}
-      {showCards && isAll ? (
+      {showCards && grouped ? (
         <div className="flex flex-col gap-4">
           {groups.map((group) => (
             <section key={group.trackId} aria-labelledby={`track-${group.trackId}`} className="flex flex-col gap-3">
@@ -178,7 +177,7 @@ export function StatsPage() {
           ))}
         </div>
       ) : null}
-      {showCards && !isAll ? (
+      {showCards && !grouped ? (
         <ul aria-labelledby={headingId} className="flex flex-col gap-3">
           {cards.map((item) => (
             <StatCard key={item.id} item={item} period={period} heading="h2" />

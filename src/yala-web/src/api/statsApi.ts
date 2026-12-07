@@ -8,7 +8,7 @@ export const statsPeriods = ['month', 'year', 'all'] as const
 export type StatsPeriod = (typeof statsPeriods)[number]
 
 export type StatsQuery = {
-  trackId?: string
+  trackIds?: readonly string[]
   period: StatsPeriod
   ref: string
   today: string
@@ -39,10 +39,6 @@ export type TrackStats = {
 }
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/
-
-export function statsTrackKey(trackId: string) {
-  return ['stats', trackId] as const
-}
 
 export function statsKey(trackId: string, period: StatsPeriod, ref: string, today: string) {
   return ['stats', trackId, period, ref, today] as const
@@ -149,8 +145,8 @@ export function getStats(query: StatsQuery) {
     ref: query.ref,
     today: query.today,
   })
-  if (query.trackId) {
-    params.set('trackId', query.trackId)
+  for (const trackId of query.trackIds ?? []) {
+    params.append('trackId', trackId)
   }
   return authApi.request<unknown>(`/api/v1/stats?${params.toString()}`).then(readStats)
 }
