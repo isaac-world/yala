@@ -144,12 +144,13 @@ function boot(world: World) {
         if (world.failEntries) {
           return json({ message: 'Entries are unavailable.' }, 500)
         }
-        const trackId = url.searchParams.get('trackId')
+        const trackIds = url.searchParams.getAll('trackId')
         const from = url.searchParams.get('from') ?? ''
         const to = url.searchParams.get('to') ?? ''
         return json(
           world.entries.filter(
-            (item) => (trackId === null || item.trackId === trackId) && item.date >= from && item.date <= to,
+            (item) =>
+              (trackIds.length === 0 || trackIds.includes(item.trackId)) && item.date >= from && item.date <= to,
           ),
         )
       }
@@ -396,10 +397,10 @@ test('switches the calendar to another track from the top bar', async () => {
   const switcher = screen.getByRole('button', { name: 'Track, My Track' })
   fireEvent.click(switcher)
   const menu = screen.getByRole('menu', { name: 'Track' })
-  const options = within(menu).getAllByRole('menuitemradio')
+  const options = within(menu).getAllByRole('menuitemcheckbox')
   expect(options[0]).toHaveAccessibleName('All')
   expect(options[0]).toHaveAttribute('aria-checked', 'false')
-  expect(within(menu).getByRole('menuitemradio', { name: 'My Track' })).toHaveAttribute('aria-checked', 'true')
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'My Track' })).toHaveAttribute('aria-checked', 'true')
   fireEvent.keyDown(menu, { key: 'Escape' })
   expect(screen.queryByRole('menu', { name: 'Track' })).not.toBeInTheDocument()
   expect(switcher).toHaveFocus()
@@ -409,10 +410,16 @@ test('switches the calendar to another track from the top bar', async () => {
   expect(screen.queryByRole('menu', { name: 'Track' })).not.toBeInTheDocument()
 
   fireEvent.click(switcher)
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Health' }))
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Health' }))
+  expect(screen.getByRole('menu', { name: 'Track' })).toBeInTheDocument()
+  expect(screen.getByRole('menuitemcheckbox', { name: 'Health' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('menuitemcheckbox', { name: 'My Track' })).toHaveAttribute('aria-checked', 'true')
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'My Track' }))
+  expect(screen.getByRole('menuitemcheckbox', { name: 'My Track' })).toHaveAttribute('aria-checked', 'false')
   expect(await screen.findByRole('button', { name: 'Monday, November 2, 2026' })).toBeInTheDocument()
   await waitFor(() => expect(calls.some((call) => call.search.includes(`trackId=${healthId}`))).toBe(true))
   expect(screen.queryByRole('button', { name: /November 2, 2026, Run/ })).not.toBeInTheDocument()
+  fireEvent.keyDown(screen.getByRole('menu', { name: 'Track' }), { key: 'Escape' })
   expect(screen.getByRole('button', { name: 'Track, Health' })).toHaveFocus()
 
   fireEvent.click(screen.getAllByRole('link', { name: 'Stats' })[0]!)
@@ -444,7 +451,7 @@ test('shows every track from All, grouped on the day, and remembers the choice',
 
   expect(await screen.findByRole('button', { name: /November 2, 2026, Run, Meds$/ })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Track, My Track' }))
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'All' }))
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'All' }))
 
   const day = await screen.findByRole('button', { name: /November 2, 2026, Run, Meds, Walk/ })
   expect(day).toHaveTextContent('🏃')
@@ -516,7 +523,7 @@ test('shows All when the account has one track', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Track, My Track' }))
   const menu = screen.getByRole('menu', { name: 'Track' })
-  expect(within(menu).getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['All', 'My Track'])
+  expect(within(menu).getAllByRole('menuitemcheckbox').map((item) => item.textContent)).toEqual(['All', 'My Track'])
 })
 
 test('explains when the month cannot be loaded', async () => {
@@ -529,4 +536,90 @@ test('explains when the month cannot be loaded', async () => {
   world.failEntries = false
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('button', { name: 'Log today' })).toBeInTheDocument()
+})
+
+test('checks two of five tracks, remembers them, and falls back to All', async () => {
+  const ids = [
+    'a1111111-1111-7111-8111-111111111111',
+    'b2222222-2222-7222-8222-222222222222',
+    'c3333333-3333-7333-8333-333333333333',
+    'd4444444-4444-7444-8444-444444444444',
+    'e5555555-5555-7555-8555-555555555555',
+  ]
+  const names = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon']
+  const world = sampleWorld()
+  world.tracks = names.map((name, index) =>
+    track({
+      id: ids[index] ?? '',
+      name,
+      position: index,
+      isDefault: index === 0,
+      logTypeCount: 1,
+      entryCount: 1,
+    }),
+  )
+  world.logTypes = {}
+  world.entries = names.map((name, index) => {
+    const trackId = ids[index] ?? ''
+    const logTypeId = `f3333333-3333-7333-8333-${String(index + 1).padStart(12, '0')}`
+    world.logTypes[trackId] = [logType({ id: logTypeId, trackId, name, color: 'sage', position: 0, entryCount: 1 })]
+    return entry({
+      id: `f6666666-6666-7666-8666-${String(index + 1).padStart(12, '0')}`,
+      trackId,
+      logTypeId,
+      date: '2026-11-02',
+    })
+  })
+  const calls = boot(world)
+  renderAt()
+
+  expect(await screen.findByRole('button', { name: /November 2, 2026, Alpha$/ })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Track, Alpha' }))
+  const menu = screen.getByRole('menu', { name: 'Track' })
+  await waitFor(() => expect(within(menu).getByRole('menuitemcheckbox', { name: 'Alpha' })).toHaveFocus())
+  fireEvent.keyDown(menu, { key: 'ArrowDown' })
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'Beta' })).toHaveFocus()
+  fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'Beta' }))
+
+  expect(screen.getByRole('button', { name: 'Track, 2 tracks' })).toBeInTheDocument()
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'All' })).toHaveAttribute('aria-checked', 'false')
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'Alpha' })).toHaveAttribute('aria-checked', 'true')
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'Beta' })).toHaveAttribute('aria-checked', 'true')
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'Gamma' })).toHaveAttribute('aria-checked', 'false')
+  expect(await screen.findByRole('button', { name: /November 2, 2026, Alpha, Beta$/ })).toBeInTheDocument()
+  await waitFor(() =>
+    expect(
+      calls.some((call) => {
+        const params = new URLSearchParams(call.search)
+        return call.path === '/api/v1/entries' && params.getAll('trackId').join(',') === `${ids[0]},${ids[1]}`
+      }),
+    ).toBe(true),
+  )
+  expect(localStorage.getItem(trackSelectionStorageKey)).toBe(`${ids[0]},${ids[1]}`)
+
+  fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'Alpha' }))
+  expect(screen.getByRole('button', { name: 'Track, Beta' })).toBeInTheDocument()
+  fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'Beta' }))
+  expect(screen.getByRole('button', { name: 'Track, All' })).toBeInTheDocument()
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'All' })).toHaveAttribute('aria-checked', 'true')
+  expect(within(menu).getByRole('menuitemcheckbox', { name: 'Beta' })).toHaveAttribute('aria-checked', 'false')
+  expect(await screen.findByRole('button', { name: /November 2, 2026, Alpha, Beta, Gamma, Delta, Epsilon$/ })).toBeInTheDocument()
+  expect(localStorage.getItem(trackSelectionStorageKey)).toBe(allTracksChoice)
+})
+
+test('drops a deleted track from a remembered pair', async () => {
+  localStorage.setItem(trackSelectionStorageKey, `${mine},missing-track`)
+  resetTrackSelectionForTests()
+  const calls = boot(sampleWorld())
+  renderAt()
+
+  expect(await screen.findByRole('button', { name: 'Track, My Track' })).toBeInTheDocument()
+  await waitFor(() =>
+    expect(
+      calls.some(
+        (call) =>
+          call.path === '/api/v1/entries' && call.search.includes(`trackId=${mine}`) && !call.search.includes('missing-track'),
+      ),
+    ).toBe(true),
+  )
 })

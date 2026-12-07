@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest'
 
-import { allTracksChoice, resolveTrackSelection, resetTrackSelectionForTests, trackSelectionStorageKey, useTrackSelection } from './selection.ts'
+import {
+  allTracksChoice,
+  applyTrackToggle,
+  resolveTrackSelection,
+  resetTrackSelectionForTests,
+  scopeIncludesTrack,
+  selectionScope,
+  trackIdsFromScope,
+  trackSelectionStorageKey,
+  useTrackSelection,
+} from './selection.ts'
 
 const tracks = [
   { id: 'health', isDefault: false },
@@ -40,4 +50,75 @@ test('setAllTracks_PersistsTheChoice', () => {
   localStorage.setItem(trackSelectionStorageKey, 'health')
   resetTrackSelectionForTests()
   expect(useTrackSelection.getState().choice).toBe('health')
+})
+
+const many = [
+  { id: 'health', isDefault: false },
+  { id: 'mine', isDefault: true },
+  { id: 'work', isDefault: false },
+  { id: 'home', isDefault: false },
+  { id: 'food', isDefault: false },
+]
+
+test('resolveTrackSelection_TwoIds_UsesThoseTracksInPositionOrder', () => {
+  expect(resolveTrackSelection(many, 'food,health')).toEqual({
+    mode: 'tracks',
+    tracks: [many[0], many[4]],
+  })
+})
+
+test('resolveTrackSelection_DeletedIdInASet_DropsIt', () => {
+  expect(resolveTrackSelection(many, 'work,missing')).toEqual({ mode: 'track', track: many[2] })
+})
+
+test('resolveTrackSelection_EveryRememberedTrackDeleted_UsesDefault', () => {
+  expect(resolveTrackSelection(many, 'gone,missing')).toEqual({ mode: 'track', track: many[1] })
+})
+
+test('resolveTrackSelection_NoDefaultAndEveryIdDeleted_UsesFirst', () => {
+  const rows = [
+    { id: 'a', isDefault: false },
+    { id: 'b', isDefault: false },
+  ]
+  expect(resolveTrackSelection(rows, 'gone,missing')).toEqual({ mode: 'track', track: rows[0] })
+})
+
+test('applyTrackToggle_FromAll_ChecksThatTrack', () => {
+  expect(applyTrackToggle(many, allTracksChoice, 'work')).toBe('work')
+})
+
+test('applyTrackToggle_SecondTrack_ChecksBothInPositionOrder', () => {
+  expect(applyTrackToggle(many, 'food', 'health')).toBe('health,food')
+})
+
+test('applyTrackToggle_RemovesOneOfTwo', () => {
+  expect(applyTrackToggle(many, 'health,food', 'health')).toBe('food')
+})
+
+test('applyTrackToggle_LastTrack_FallsBackToAll', () => {
+  expect(applyTrackToggle(many, 'work', 'work')).toBe(allTracksChoice)
+})
+
+test('selectionScope_SeveralTracks_JoinsIdsAndOmitsAll', () => {
+  const selected = resolveTrackSelection(many, 'health,work')
+  expect(selectionScope(selected)).toBe('health,work')
+  expect(trackIdsFromScope('health,work')).toEqual(['health', 'work'])
+  expect(trackIdsFromScope(allTracksChoice)).toBeUndefined()
+  expect(trackIdsFromScope('')).toBeUndefined()
+  expect(trackIdsFromScope('health')).toEqual(['health'])
+  expect(scopeIncludesTrack(allTracksChoice, 'food')).toBe(true)
+  expect(scopeIncludesTrack('health,work', 'work')).toBe(true)
+  expect(scopeIncludesTrack('health,work', 'food')).toBe(false)
+})
+
+test('setChoice_SeveralTracks_PersistsTheChoice', () => {
+  useTrackSelection.getState().setChoice('health,work')
+  expect(useTrackSelection.getState().choice).toBe('health,work')
+  expect(localStorage.getItem(trackSelectionStorageKey)).toBe('health,work')
+  resetTrackSelectionForTests()
+  expect(useTrackSelection.getState().choice).toBe('health,work')
+  expect(resolveTrackSelection(many, useTrackSelection.getState().choice)).toEqual({
+    mode: 'tracks',
+    tracks: [many[0], many[2]],
+  })
 })

@@ -104,7 +104,7 @@ test('getStats sends the track, period, ref, and local today', async () => {
   )
 
   const stats = await getStats({
-    trackId,
+    trackIds: [trackId],
     period: 'year',
     ref: '2026-01-01',
     today: '2026-11-24',
@@ -124,4 +124,9 @@ test('getStats sends the track, period, ref, and local today', async () => {
   expect(allTracks.pathname).toBe('/api/v1/stats')
   expect(allTracks.searchParams.has('trackId')).toBe(false)
   expect(allTracks.searchParams.get('today')).toBe('2026-11-24')
+
+  const other = '22222222-2222-7222-8222-222222222222'
+  await getStats({ trackIds: [trackId, other], period: 'month', ref: '2026-11-01', today: '2026-11-24' })
+  const several = new URL(calls[2]?.path ?? '', 'http://localhost')
+  expect(several.searchParams.getAll('trackId')).toEqual([trackId, other])
 })

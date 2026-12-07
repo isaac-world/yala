@@ -13,9 +13,8 @@ import {
   type Entry,
   type EntryPatch,
 } from '../api/entriesApi.ts'
-import { statsTrackKey } from '../api/statsApi.ts'
 import { logTypesKey, tracksKey, type LogType, type Track } from '../api/tracksApi.ts'
-import { allTracksChoice } from '../tracks/selection.ts'
+import { scopeIncludesTrack, trackIdsFromScope } from '../tracks/selection.ts'
 
 type EntrySnapshot = Array<[QueryKey, Entry[] | undefined]>
 
@@ -48,11 +47,10 @@ export type DeleteEntryInput = {
 }
 
 function entryQueries(queryClient: QueryClient, trackId: string) {
-  const own = queryClient.getQueriesData<Entry[]>({ queryKey: ['entries', trackId] })
-  if (trackId === allTracksChoice) {
-    return own
-  }
-  return [...own, ...queryClient.getQueriesData<Entry[]>({ queryKey: ['entries', allTracksChoice] })]
+  return queryClient.getQueriesData<Entry[]>({ queryKey: ['entries'] }).filter(([key]) => {
+    const scope = key[1]
+    return typeof scope === 'string' && scopeIncludesTrack(scope, trackId)
+  })
 }
 
 function snapshots(queryClient: QueryClient, trackId: string): CacheSnapshot {
@@ -140,24 +138,27 @@ function bumpLogType(queryClient: QueryClient, trackId: string, logTypeId: strin
 }
 
 function refresh(queryClient: QueryClient, trackId: string, entryId?: string) {
-  void queryClient.invalidateQueries({ queryKey: ['entries', trackId] })
+  void queryClient.invalidateQueries({
+    predicate: (query) => {
+      const kind = query.queryKey[0]
+      const scope = query.queryKey[1]
+      return (kind === 'entries' || kind === 'stats') && typeof scope === 'string' && scopeIncludesTrack(scope, trackId)
+    },
+  })
   void queryClient.invalidateQueries({ queryKey: tracksKey })
   void queryClient.invalidateQueries({ queryKey: logTypesKey(trackId) })
-  void queryClient.invalidateQueries({ queryKey: statsTrackKey(trackId) })
-  if (trackId !== allTracksChoice) {
-    void queryClient.invalidateQueries({ queryKey: ['entries', allTracksChoice] })
-    void queryClient.invalidateQueries({ queryKey: statsTrackKey(allTracksChoice) })
-  }
   if (entryId) {
     void queryClient.invalidateQueries({ queryKey: entryKey(entryId) })
   }
 }
 
 async function pause(queryClient: QueryClient, trackId: string) {
-  await queryClient.cancelQueries({ queryKey: ['entries', trackId] })
-  if (trackId !== allTracksChoice) {
-    await queryClient.cancelQueries({ queryKey: ['entries', allTracksChoice] })
-  }
+  await queryClient.cancelQueries({
+    predicate: (query) => {
+      const scope = query.queryKey[1]
+      return query.queryKey[0] === 'entries' && typeof scope === 'string' && scopeIncludesTrack(scope, trackId)
+    },
+  })
   await queryClient.cancelQueries({ queryKey: tracksKey })
   await queryClient.cancelQueries({ queryKey: logTypesKey(trackId) })
 }
@@ -175,17 +176,17 @@ function optimisticEntry(input: CreateEntryInput, id: string): Entry {
   }
 }
 
-export function useEntries(trackId: string, from: string, to: string, logTypeId?: string) {
+export function useEntries(scope: string, from: string, to: string, logTypeId?: string) {
   return useQuery({
-    queryKey: entriesKey(trackId, from, to, logTypeId),
+    queryKey: entriesKey(scope, from, to, logTypeId),
     queryFn: () =>
       listEntries({
-        trackId: trackId === allTracksChoice ? undefined : trackId,
+        trackIds: trackIdsFromScope(scope),
         from,
         to,
         logTypeId,
       }),
-    enabled: trackId.length > 0 && from.length > 0 && to.length > 0,
+    enabled: scope.length > 0 && from.length > 0 && to.length > 0,
   })
 }
 

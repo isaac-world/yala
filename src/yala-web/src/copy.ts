@@ -13,6 +13,7 @@ export const copy = {
   shell: {
     track: 'Track',
     all: 'All',
+    tracks: (count: number) => countPhrase(count, 'track', 'tracks'),
   },
   status: {
     online: 'Online',

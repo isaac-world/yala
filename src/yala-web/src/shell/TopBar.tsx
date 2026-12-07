@@ -14,7 +14,9 @@ import { BrandMark, Wordmark } from '../components/BrandMark.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useTracks } from '../tracks/hooks.ts'
-import { resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
+import { applyTrackToggle, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
+
+const menuItemSelector = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]'
 
 const barButtonClass =
   'inline-flex min-h-touch min-w-0 max-w-full items-center gap-2 rounded-md bg-transparent ps-3 pe-3 text-body text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:text-tertiary'
@@ -107,7 +109,7 @@ function usePopup(
     document.addEventListener('pointerdown', onPointer)
     const menu = menuRef.current
     const current = menu?.querySelector<HTMLElement>('[aria-checked="true"]')
-    const first = menu?.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')
+    const first = menu?.querySelector<HTMLElement>(menuItemSelector)
     ;(current ?? first)?.focus()
 
     return () => {
@@ -138,7 +140,7 @@ function moveIndex(key: string, index: number, count: number) {
 }
 
 function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-  const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')]
+  const items = [...event.currentTarget.querySelectorAll<HTMLElement>(menuItemSelector)]
   const next = moveIndex(event.key, items.indexOf(document.activeElement as HTMLElement), items.length)
   if (next === null) {
     return
@@ -182,7 +184,7 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
   const choice = useTrackSelection((state) => state.choice)
-  const setTrack = useTrackSelection((state) => state.setTrack)
+  const setChoice = useTrackSelection((state) => state.setChoice)
   const setAllTracks = useTrackSelection((state) => state.setAllTracks)
   const view = resolveTrackSelection(tracks, choice)
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -197,14 +199,16 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
     return null
   }
 
-  const label = view.mode === 'all' ? copy.shell.all : view.track.name
+  const label =
+    view.mode === 'all'
+      ? copy.shell.all
+      : view.mode === 'track'
+        ? view.track.name
+        : copy.shell.tracks(view.tracks.length)
   const allChecked = view.mode === 'all'
-
-  function choose(apply: () => void) {
-    apply()
-    onOpenChange(false)
-    triggerRef.current?.focus()
-  }
+  const checked = new Set(
+    view.mode === 'track' ? [view.track.id] : view.mode === 'tracks' ? view.tracks.map((track) => track.id) : [],
+  )
 
   return (
     <div ref={wrapperRef} className="relative min-w-0">
@@ -225,28 +229,32 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         <MenuPanel id={menuId} label={copy.shell.track} menuRef={menuRef} align="start">
           <button
             type="button"
-            role="menuitemradio"
+            role="menuitemcheckbox"
             aria-checked={allChecked}
             tabIndex={-1}
-            onClick={() => choose(setAllTracks)}
+            onClick={() => {
+              if (!allChecked) {
+                setAllTracks()
+              }
+            }}
             className={`${menuItemClass} ${allChecked ? 'bg-surface-2 font-medium' : ''}`}
           >
             {allChecked ? <Check /> : <span className="size-4 shrink-0" aria-hidden="true" />}
             <span className="min-w-0 break-words">{copy.shell.all}</span>
           </button>
           {tracks.map((track) => {
-            const checked = view.mode === 'track' && track.id === view.track.id
+            const trackChecked = checked.has(track.id)
             return (
               <button
                 key={track.id}
                 type="button"
-                role="menuitemradio"
-                aria-checked={checked}
+                role="menuitemcheckbox"
+                aria-checked={trackChecked}
                 tabIndex={-1}
-                onClick={() => choose(() => setTrack(track.id))}
-                className={`${menuItemClass} ${checked ? 'bg-surface-2 font-medium' : ''}`}
+                onClick={() => setChoice(applyTrackToggle(tracks, choice, track.id))}
+                className={`${menuItemClass} ${trackChecked ? 'bg-surface-2 font-medium' : ''}`}
               >
-                {checked ? <Check /> : <span className="size-4 shrink-0" aria-hidden="true" />}
+                {trackChecked ? <Check /> : <span className="size-4 shrink-0" aria-hidden="true" />}
                 <span className="min-w-0 break-words">{track.name}</span>
               </button>
             )
