@@ -292,8 +292,10 @@ test('shows one marker per logged log type and a compact overflow', async () => 
   expect(day).toHaveTextContent('😴')
   expect(day).not.toHaveTextContent('Rx')
   expect(day.querySelector('[data-color="sage"]')).toBeNull()
+  expect(day.querySelector('[data-color="lilac"]')).toBeNull()
   expect(day.querySelector('[data-color="amber"]')).not.toBeNull()
   expect(day.querySelector('[data-color="lake"]')).toBeNull()
+  expect(day.querySelector('[data-color="amber"]')).toHaveTextContent('')
 })
 
 test('arrow keys move across the month grid', async () => {

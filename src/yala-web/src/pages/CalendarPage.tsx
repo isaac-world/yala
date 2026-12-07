@@ -337,9 +337,9 @@ function DayButton({
       {markers.shown.length > 0 || markers.overflow > 0 ? (
         <span className="flex w-full min-w-0 flex-wrap items-center justify-center gap-1" aria-hidden="true">
           {markers.shown.map((marker) =>
-            marker.emoji ? (
+            marker.icon ? (
               <span key={marker.id} title={marker.name} className="text-label leading-none text-ink">
-                {marker.emoji}
+                {marker.icon}
               </span>
             ) : (
               <span

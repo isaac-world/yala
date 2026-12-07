@@ -1,6 +1,6 @@
 # Local development
 
-Run the API and the web app on the host. The container install is in [Self-hosting](self-hosting.md).
+Run the API and the web app on the host. The container install is in [Self-hosting](self-hosting.md). The project instructions are in [AGENTS.md](../../AGENTS.md). How tests are written is in [Testing](testing.md). What CI runs is in [CI](ci.md).
 
 ## Requirements
 
@@ -37,7 +37,7 @@ npm run dev
 
 The dev server is `http://localhost:5173`. It proxies `/api` and `/health` to `http://localhost:5080`. `npm run lint` runs oxlint. `npm run build` checks that generated theme files are current, typechecks, and builds the production bundle. Those are the same commands CI runs.
 
-Sign in and the calendar opens on the remembered track for this month, or the default track when nothing is stored. Weeks start on Monday. The top bar switches track. All is the first option, then the tracks, including when there is only one. That choice is saved in this browser and is shared with Stats. A remembered track that was deleted opens the default track. The bar also shows the mark, the wordmark, and an account menu with the email, Settings, and Sign out. Previous, Next, and Today move the month. Log today opens the current day. Tap a day to add an entry (pick a log type and an optional note), edit one, or delete one. A day shows the emoji, or a colored dot when the log type has no emoji. In All, the day lists entries under each track name, and the log type picker does the same, so a new entry still belongs to the track of the type you pick. A date is a calendar day, `YYYY-MM-DD`. Today is the browser's local date, with no time zone shift.
+Sign in and the calendar opens on the remembered track for this month, or the default track when nothing is stored. Weeks start on Monday. The top bar switches track. All is the first option, then the tracks, including when there is only one. That choice is saved in this browser and is shared with Stats. A remembered track that was deleted opens the default track. The bar also shows the mark, the wordmark, and an account menu with the email, Settings, and Sign out. Previous, Next, and Today move the month. Log today opens the current day. Tap a day to add an entry (pick a log type and an optional note), edit one, or delete one. A day shows the emoji, or a colored dot when the icon is missing or letters. In All, the day lists entries under each track name, and the log type picker does the same, so a new entry still belongs to the track of the type you pick. A date is a calendar day, `YYYY-MM-DD`. Today is the browser's local date, with no time zone shift.
 
 The Types tab (`/types`) lists tracks and opens each track's log types. A new account already has one track, named My Track. A track with no log types points back to that tab from the calendar. Creating or editing a log type includes Show streaks, on by default. Turn it off when you only want days since, such as changing a filter.
 

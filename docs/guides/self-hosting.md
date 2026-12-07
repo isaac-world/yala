@@ -4,6 +4,20 @@ Yala runs as one container, one SQLite file, and one `.env`. The image is [`smrs
 
 Running without Docker is in [Local development](local-development.md). Account routes are in [Authentication flow](../architecture/auth-flow.md).
 
+## Cost
+
+Yala should be cheap to run. No paid hosted database and no extra containers.
+
+- One `docker-compose.yml`.
+- One app container. It serves `/api/v1` and the built web app.
+- One SQLite file. Compose stores it on the named volume `yala_data`, or in a host folder when `YALA_DATA_DIR` is set. The usual NAS layout is `./yala-data`.
+- One `.env`. Every setting uses the `YALA_` prefix: `YALA_DB_PATH`, `YALA_JWT_SIGNING_KEY`, `YALA_PUBLIC_URL`, `YALA_ALLOW_REGISTRATION`, `YALA_PORT`, `YALA_DATA_DIR`, `YALA_SMTP_HOST`, `YALA_SMTP_PORT`, `YALA_SMTP_USERNAME`, `YALA_SMTP_PASSWORD`, `YALA_SMTP_FROM`, `YALA_SMTP_SECURITY`. `PUID` and `PGID` are the user and group the app runs as.
+- The published image is `smrsgv/yala` on Docker Hub. `docker-compose.yml` pulls it. `docker-compose.build.yml` builds this checkout.
+- Idle memory target is about 150 MB. Prefer the smaller ASP.NET runtime image and turn server GC off ([#65](https://github.com/isaac-world/yala/issues/65)).
+- Any reverse proxy can provide HTTPS.
+
+The first-start steps, the proxy examples, and the backup steps are in `docs/guides/self-hosting.md`. They are [Install](#install), [HTTPS](#https), and [Backup and restore](#backup-and-restore). The image is `smrsgv/yala` on Docker Hub ([ADR 0005](../architecture/adr-0005-docker-hub-image.md)).
+
 ## Requirements
 
 - Docker with Compose v2.
@@ -149,6 +163,8 @@ docker compose pull && docker compose up -d
 The data folder stays in place. `GET /health` returns `{ "status": "ok" }` when the new container is ready.
 
 ## Backup and restore
+
+Back up by stopping the container and copying the `YALA_DATA_DIR` folder. The steps are below. The image is `smrsgv/yala` on Docker Hub ([ADR 0005](../architecture/adr-0005-docker-hub-image.md)).
 
 Use `YALA_DATA_DIR=./yala-data` so this app's database is one folder. That folder holds `yala.db`, `yala.db-wal`, and `yala.db-shm`. Keep those three files together.
 
