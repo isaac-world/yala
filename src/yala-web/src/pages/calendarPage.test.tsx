@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { App } from '../App.tsx'
+import { allTracksChoice, resetTrackSelectionForTests, trackSelectionStorageKey } from '../tracks/selection.ts'
 
 const mine = '11111111-1111-7111-8111-111111111111'
 const healthId = '22222222-2222-7222-8222-222222222222'
@@ -147,7 +148,9 @@ function boot(world: World) {
         const from = url.searchParams.get('from') ?? ''
         const to = url.searchParams.get('to') ?? ''
         return json(
-          world.entries.filter((item) => item.trackId === trackId && item.date >= from && item.date <= to),
+          world.entries.filter(
+            (item) => (trackId === null || item.trackId === trackId) && item.date >= from && item.date <= to,
+          ),
         )
       }
       if (url.pathname === '/api/v1/entries' && method === 'POST') {
@@ -285,10 +288,12 @@ test('shows one marker per logged log type and a compact overflow', async () => 
 
   const day = await screen.findByRole('button', { name: /November 2, 2026, Run, Sleep, Meds, Read, Water/ })
   expect(day).toHaveTextContent('+2')
-  expect(day.querySelector('[data-color="sage"]')).not.toBeNull()
-  expect(day.querySelector('[data-color="lake"]')).toBeNull()
   expect(day).toHaveTextContent('🏃')
-  expect(day).toHaveTextContent('Rx')
+  expect(day).toHaveTextContent('😴')
+  expect(day).not.toHaveTextContent('Rx')
+  expect(day.querySelector('[data-color="sage"]')).toBeNull()
+  expect(day.querySelector('[data-color="amber"]')).not.toBeNull()
+  expect(day.querySelector('[data-color="lake"]')).toBeNull()
 })
 
 test('arrow keys move across the month grid', async () => {
@@ -389,6 +394,9 @@ test('switches the calendar to another track from the top bar', async () => {
   const switcher = screen.getByRole('button', { name: 'Track, My Track' })
   fireEvent.click(switcher)
   const menu = screen.getByRole('menu', { name: 'Track' })
+  const options = within(menu).getAllByRole('menuitemradio')
+  expect(options[0]).toHaveAccessibleName('All')
+  expect(options[0]).toHaveAttribute('aria-checked', 'false')
   expect(within(menu).getByRole('menuitemradio', { name: 'My Track' })).toHaveAttribute('aria-checked', 'true')
   fireEvent.keyDown(menu, { key: 'Escape' })
   expect(screen.queryByRole('menu', { name: 'Track' })).not.toBeInTheDocument()
@@ -408,6 +416,105 @@ test('switches the calendar to another track from the top bar', async () => {
   fireEvent.click(screen.getAllByRole('link', { name: 'Stats' })[0]!)
   expect(await screen.findByRole('heading', { name: 'Nothing logged yet' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Track, Health' })).toBeInTheDocument()
+})
+
+test('shows every track from All, grouped on the day, and remembers the choice', async () => {
+  const walkId = '99999999-9999-7999-8999-999999999999'
+  const world = sampleWorld()
+  world.tracks = [
+    track({ id: mine, name: 'My Track', isDefault: true, position: 0, logTypeCount: 2, entryCount: 2 }),
+    track({ id: healthId, name: 'Health', position: 1, logTypeCount: 1, entryCount: 1 }),
+  ]
+  world.logTypes = {
+    [mine]: [
+      logType({ id: runId, name: 'Run', color: 'sage', iconKind: 'emoji', iconValue: '🏃', position: 0, entryCount: 1 }),
+      logType({ id: medsId, name: 'Meds', color: 'amber', iconKind: 'text', iconValue: 'Rx', position: 1, entryCount: 1 }),
+    ],
+    [healthId]: [logType({ id: walkId, trackId: healthId, name: 'Walk', color: 'olive', position: 0, entryCount: 1 })],
+  }
+  world.entries = [
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa1', logTypeId: runId, date: '2026-11-02' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa3', logTypeId: medsId, date: '2026-11-02' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa6', trackId: healthId, logTypeId: walkId, date: '2026-11-02' }),
+  ]
+  const calls = boot(world)
+  renderAt()
+
+  expect(await screen.findByRole('button', { name: /November 2, 2026, Run, Meds$/ })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Track, My Track' }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'All' }))
+
+  const day = await screen.findByRole('button', { name: /November 2, 2026, Run, Meds, Walk/ })
+  expect(day).toHaveTextContent('🏃')
+  expect(day).not.toHaveTextContent('Rx')
+  expect(day.querySelector('[data-color="amber"]')).not.toBeNull()
+  expect(day.querySelector('[data-color="olive"]')).not.toBeNull()
+  expect(day.querySelector('[data-color="sage"]')).toBeNull()
+  await waitFor(() =>
+    expect(
+      calls.some(
+        (call) =>
+          call.method === 'GET' &&
+          call.path === '/api/v1/entries' &&
+          call.search.includes('from=2026-11-01') &&
+          !call.search.includes('trackId='),
+      ),
+    ).toBe(true),
+  )
+  expect(localStorage.getItem(trackSelectionStorageKey)).toBe(allTracksChoice)
+
+  fireEvent.click(day)
+  const sheet = await screen.findByRole('dialog', { name: 'Monday, November 2, 2026' })
+  expect(within(sheet).getAllByRole('heading', { name: 'My Track' }).length).toBeGreaterThan(0)
+  expect(within(sheet).getAllByRole('heading', { name: 'Health' }).length).toBeGreaterThan(0)
+  const healthTypes = within(sheet).getByRole('group', { name: 'Health' })
+  expect(within(healthTypes).getByRole('button', { name: 'Walk' })).toBeInTheDocument()
+  expect(within(sheet).getByRole('group', { name: 'My Track' })).toBeInTheDocument()
+
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Edit Run' }))
+  expect(within(sheet).queryByRole('button', { name: 'Walk' })).not.toBeInTheDocument()
+  expect(within(sheet).getByRole('button', { name: 'Meds' })).toBeInTheDocument()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }))
+
+  fireEvent.click(within(within(sheet).getByRole('group', { name: 'Health' })).getByRole('button', { name: 'Walk' }))
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+  await waitFor(() =>
+    expect(calls.some((call) => call.method === 'POST' && (call.body as { logTypeId?: string }).logTypeId === walkId)).toBe(
+      true,
+    ),
+  )
+})
+
+test('opens All from this browser, and a deleted track falls back to the default', async () => {
+  localStorage.setItem(trackSelectionStorageKey, allTracksChoice)
+  resetTrackSelectionForTests()
+  const calls = boot(sampleWorld())
+  const view = renderAt()
+  expect(await screen.findByRole('button', { name: 'Track, All' })).toBeInTheDocument()
+  await waitFor(() =>
+    expect(
+      calls.some((call) => call.path === '/api/v1/entries' && call.search.includes('from=2026-11-01') && !call.search.includes('trackId=')),
+    ).toBe(true),
+  )
+  view.unmount()
+
+  localStorage.setItem(trackSelectionStorageKey, 'deleted-track')
+  resetTrackSelectionForTests()
+  const next = boot(sampleWorld())
+  renderAt()
+  expect(await screen.findByRole('button', { name: 'Track, My Track' })).toBeInTheDocument()
+  await waitFor(() => expect(next.some((call) => call.search.includes(`trackId=${mine}`))).toBe(true))
+})
+
+test('shows All when the account has one track', async () => {
+  const world = sampleWorld()
+  world.tracks = [track({ id: mine, name: 'My Track', isDefault: true, logTypeCount: 5, entryCount: 6 })]
+  boot(world)
+  renderAt()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Track, My Track' }))
+  const menu = screen.getByRole('menu', { name: 'Track' })
+  expect(within(menu).getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['All', 'My Track'])
 })
 
 test('explains when the month cannot be loaded', async () => {

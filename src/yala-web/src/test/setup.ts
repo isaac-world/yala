@@ -35,8 +35,8 @@ if (typeof window.matchMedia !== 'function') {
 afterEach(() => {
   cleanup()
   resetAuthForTests()
-  resetTrackSelectionForTests()
   localStorage.clear()
+  resetTrackSelectionForTests()
   vi.unstubAllGlobals()
   window.history.pushState({}, '', '/')
 })

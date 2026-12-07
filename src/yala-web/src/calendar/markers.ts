@@ -7,13 +7,22 @@ export type MarkerLogType = {
   iconKind: string
   iconValue: string | null
   position: number
+  trackPosition?: number
 }
 
 export type DayMarker = {
   id: string
   name: string
   color: string
-  icon: string | null
+  emoji: string | null
+}
+
+function compareMarkers(left: MarkerLogType, right: MarkerLogType) {
+  const trackDelta = (left.trackPosition ?? 0) - (right.trackPosition ?? 0)
+  if (trackDelta !== 0) {
+    return trackDelta
+  }
+  return left.position - right.position
 }
 
 export function markersForDay(
@@ -25,12 +34,12 @@ export function markersForDay(
   const markers = logTypes
     .filter((logType) => present.has(logType.id))
     .slice()
-    .sort((left, right) => left.position - right.position)
+    .sort(compareMarkers)
     .map((logType) => ({
       id: logType.id,
       name: logType.name,
       color: logType.color,
-      icon: logType.iconKind === 'none' ? null : logType.iconValue,
+      emoji: logType.iconKind === 'emoji' && logType.iconValue ? logType.iconValue : null,
     }))
   const limit = Math.max(0, maxVisible)
   return {

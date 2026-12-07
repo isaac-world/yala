@@ -1,28 +1,43 @@
 import { expect, test } from 'vitest'
 
-import { selectedTrack } from './selection.ts'
+import { allTracksChoice, resolveTrackSelection, resetTrackSelectionForTests, trackSelectionStorageKey, useTrackSelection } from './selection.ts'
 
 const tracks = [
   { id: 'health', isDefault: false },
   { id: 'mine', isDefault: true },
 ]
 
-test('selectedTrack_NoChoice_UsesDefault', () => {
-  expect(selectedTrack(tracks, null)?.id).toBe('mine')
+test('resolveTrackSelection_NoChoice_UsesDefault', () => {
+  expect(resolveTrackSelection(tracks, null)).toEqual({ mode: 'track', track: tracks[1] })
 })
 
-test('selectedTrack_UnknownId_UsesDefault', () => {
-  expect(selectedTrack(tracks, 'missing')?.id).toBe('mine')
+test('resolveTrackSelection_UnknownId_UsesDefault', () => {
+  expect(resolveTrackSelection(tracks, 'missing')).toEqual({ mode: 'track', track: tracks[1] })
 })
 
-test('selectedTrack_KnownId_UsesThatTrack', () => {
-  expect(selectedTrack(tracks, 'health')?.id).toBe('health')
+test('resolveTrackSelection_KnownId_UsesThatTrack', () => {
+  expect(resolveTrackSelection(tracks, 'health')).toEqual({ mode: 'track', track: tracks[0] })
 })
 
-test('selectedTrack_NoDefault_UsesFirst', () => {
-  expect(selectedTrack([{ id: 'only', isDefault: false }], null)?.id).toBe('only')
+test('resolveTrackSelection_All_UsesAll', () => {
+  expect(resolveTrackSelection(tracks, allTracksChoice)).toEqual({ mode: 'all' })
 })
 
-test('selectedTrack_NoTracks_ReturnsNull', () => {
-  expect(selectedTrack([], null)).toBeNull()
+test('resolveTrackSelection_NoDefault_UsesFirst', () => {
+  const only = { id: 'only', isDefault: false }
+  expect(resolveTrackSelection([only], null)).toEqual({ mode: 'track', track: only })
+})
+
+test('resolveTrackSelection_NoTracks_ReturnsEmpty', () => {
+  expect(resolveTrackSelection([], allTracksChoice)).toEqual({ mode: 'empty' })
+  expect(resolveTrackSelection([], null)).toEqual({ mode: 'empty' })
+})
+
+test('setAllTracks_PersistsTheChoice', () => {
+  useTrackSelection.getState().setAllTracks()
+  expect(useTrackSelection.getState().choice).toBe(allTracksChoice)
+  expect(localStorage.getItem(trackSelectionStorageKey)).toBe(allTracksChoice)
+  localStorage.setItem(trackSelectionStorageKey, 'health')
+  resetTrackSelectionForTests()
+  expect(useTrackSelection.getState().choice).toBe('health')
 })

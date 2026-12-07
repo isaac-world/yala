@@ -60,7 +60,7 @@ Business failures use `{ "error", "message" }`.
 
 ## Web
 
-The Stats tab (`/stats`) shows the current track. When the account has more than one track, the same track menu as the calendar sits at the top. Month, year, and all time change `period`. Previous and next move the month or the year. They are absent for all time. The page sends the browser's local calendar date as `today`, with no time zone shift.
+The Stats tab (`/stats`) follows the track chosen in the top bar. All is the first option, then each track, including when there is only one track. Calendar and Stats share that choice, and this browser remembers it. A first visit opens the default track. A remembered track that was deleted falls back to the default track. All omits `trackId` and groups each log type under its track name. There is no combined total. Month, year, and all time change `period`. Previous and next move the month or the year. They are absent for all time. The page sends the browser's local calendar date as `today`, with no time zone shift.
 
 Each log type is a row: swatch, icon, name, the count for that period, the last date, and days since. Days since reads "Today", "Yesterday", "N days ago", or "Not logged yet". Current streak and longest streak stay on the row when `trackStreaks` is true. When it is false, those lines are left out and days since is the large figure, for example "Filter changed" and "42 days ago".
 

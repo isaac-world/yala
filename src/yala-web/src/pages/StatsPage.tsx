@@ -21,7 +21,7 @@ import {
 } from '../stats/format.ts'
 import { useStats } from '../stats/hooks.ts'
 import { useTracks } from '../tracks/hooks.ts'
-import { selectedTrack, useTrackSelection } from '../tracks/selection.ts'
+import { allTracksChoice, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
 import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
@@ -39,28 +39,33 @@ export function StatsPage() {
   const headingId = useId()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
-  const trackId = useTrackSelection((state) => state.trackId)
-  const selected = selectedTrack(tracks, trackId)
+  const choice = useTrackSelection((state) => state.choice)
+  const view = resolveTrackSelection(tracks, choice)
+  const isAll = view.mode === 'all'
+  const selected = view.mode === 'track' ? view.track : null
   const [period, setPeriod] = useState<StatsPeriod>('month')
   const [visible, setVisible] = useState(() => {
     const now = localToday()
     return { year: now.year, month: now.month }
   })
   const selectedId = selected?.id ?? ''
+  const scope = isAll ? allTracksChoice : selectedId
+  const logTypeCount = isAll ? tracks.reduce((sum, track) => sum + track.logTypeCount, 0) : (selected?.logTypeCount ?? 0)
+  const entryCount = isAll ? tracks.reduce((sum, track) => sum + track.entryCount, 0) : (selected?.entryCount ?? 0)
+  const active = isAll || selected != null
   const ref = periodRef(period, visible.year, visible.month)
-  const wantsStats = Boolean(selected && selected.logTypeCount > 0 && selected.entryCount > 0)
-  const statsQuery = useStats(wantsStats ? selectedId : '', period, ref, todayIso)
+  const wantsStats = active && logTypeCount > 0 && entryCount > 0
+  const statsQuery = useStats(wantsStats ? scope : '', period, ref, todayIso)
   const cards = statsQuery.data?.logTypes ?? []
+  const groups = isAll ? groupByTrack(cards) : []
   const tracksLoading = tracksQuery.isLoading
   const statsLoading = wantsStats && statsQuery.isLoading
   const loading = tracksLoading || statsLoading
   const loadError = tracksQuery.error ?? (wantsStats ? statsQuery.error : null)
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
   const statsSaysNoTypes = wantsStats && statsQuery.isSuccess && cards.length === 0
-  const noTypes =
-    selected != null && !tracksLoading && !tracksQuery.isError && (selected.logTypeCount === 0 || statsSaysNoTypes)
-  const noEntries =
-    selected != null && !noTypes && !tracksLoading && !tracksQuery.isError && selected.entryCount === 0
+  const noTypes = active && !tracksLoading && !tracksQuery.isError && (logTypeCount === 0 || statsSaysNoTypes)
+  const noEntries = active && !noTypes && !tracksLoading && !tracksQuery.isError && entryCount === 0
   const showCards = !loading && !loadError && wantsStats && statsQuery.isSuccess && cards.length > 0
   const heading = periodHeading(period, visible.year, visible.month)
   const previousLabel = period === 'year' ? copy.stats.previousYear : copy.stats.previousMonth
@@ -140,7 +145,7 @@ export function StatsPage() {
           title={copy.stats.noTypesTitle}
           body={copy.stats.noTypesBody}
           action={
-            <ButtonLink to={`/types/${selectedId}`} variant="primary" size="comfort">
+            <ButtonLink to={isAll ? '/types' : `/types/${selectedId}`} variant="primary" size="comfort">
               {copy.stats.openTypes}
             </ButtonLink>
           }
@@ -157,10 +162,26 @@ export function StatsPage() {
           }
         />
       ) : null}
-      {showCards ? (
+      {showCards && isAll ? (
+        <div className="flex flex-col gap-4">
+          {groups.map((group) => (
+            <section key={group.trackId} aria-labelledby={`track-${group.trackId}`} className="flex flex-col gap-3">
+              <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-body font-medium text-ink">
+                {group.trackName}
+              </h2>
+              <ul aria-labelledby={headingId} className="flex flex-col gap-3">
+                {group.items.map((item) => (
+                  <StatCard key={item.id} item={item} period={period} heading="h3" />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : null}
+      {showCards && !isAll ? (
         <ul aria-labelledby={headingId} className="flex flex-col gap-3">
           {cards.map((item) => (
-            <StatCard key={item.id} item={item} period={period} />
+            <StatCard key={item.id} item={item} period={period} heading="h2" />
           ))}
         </ul>
       ) : null}
@@ -168,7 +189,30 @@ export function StatsPage() {
   )
 }
 
-function StatCard({ item, period }: { item: StatsLogType; period: StatsPeriod }) {
+function groupByTrack(items: readonly StatsLogType[]) {
+  const groups: { trackId: string; trackName: string; items: StatsLogType[] }[] = []
+  const index = new Map<string, number>()
+  for (const item of items) {
+    const existing = index.get(item.trackId)
+    if (existing === undefined) {
+      index.set(item.trackId, groups.length)
+      groups.push({ trackId: item.trackId, trackName: item.trackName, items: [item] })
+    } else {
+      groups[existing]?.items.push(item)
+    }
+  }
+  return groups
+}
+
+function StatCard({
+  item,
+  period,
+  heading: Heading,
+}: {
+  item: StatsLogType
+  period: StatsPeriod
+  heading: 'h2' | 'h3'
+}) {
   const headingId = `stat-${item.id}`
   const icon = item.iconKind === 'none' ? null : item.iconValue
   const last = formatLastDate(item.lastDate)
@@ -187,10 +231,10 @@ function StatCard({ item, period }: { item: StatsLogType; period: StatsPeriod })
           className="size-chip shrink-0 rounded-full"
           style={logTypeSwatch(item.color)}
         />
-        <h2 id={headingId} className="flex min-w-0 flex-wrap items-center gap-2 text-h3 text-h-3">
+        <Heading id={headingId} className="flex min-w-0 flex-wrap items-center gap-2 text-h3 text-h-3">
           {icon ? <span aria-hidden="true">{icon}</span> : null}
           <span className="min-w-0 break-words">{item.name}</span>
-        </h2>
+        </Heading>
       </div>
       {emphasiseSince ? <DaysSinceFigure days={item.daysSinceLast} /> : <CountFigure count={item.count} period={period} />}
       {item.daysSinceLast === null ? (
