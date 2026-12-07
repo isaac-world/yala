@@ -14,7 +14,7 @@ import { BrandMark, Wordmark } from '../components/BrandMark.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useTracks } from '../tracks/hooks.ts'
-import { selectedTrack, useTrackSelection } from '../tracks/selection.ts'
+import { resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
 
 const barButtonClass =
   'inline-flex min-h-touch min-w-0 max-w-full items-center gap-2 rounded-md bg-transparent ps-3 pe-3 text-body text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:text-tertiary'
@@ -181,22 +181,29 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const menuId = useId()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
-  const trackId = useTrackSelection((state) => state.trackId)
-  const setTrackId = useTrackSelection((state) => state.setTrackId)
-  const selected = selectedTrack(tracks, trackId)
+  const choice = useTrackSelection((state) => state.choice)
+  const setTrack = useTrackSelection((state) => state.setTrack)
+  const setAllTracks = useTrackSelection((state) => state.setAllTracks)
+  const view = resolveTrackSelection(tracks, choice)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  usePopup(open && tracks.length > 1, () => onOpenChange(false), wrapperRef, triggerRef, menuRef)
+  usePopup(open && tracks.length > 0, () => onOpenChange(false), wrapperRef, triggerRef, menuRef)
 
   if (tracksQuery.isLoading) {
     return <Skeleton className="h-4 w-24" />
   }
-  if (!selected) {
+  if (view.mode === 'empty') {
     return null
   }
-  if (tracks.length < 2) {
-    return <span className="min-w-0 truncate text-body text-ink">{selected.name}</span>
+
+  const label = view.mode === 'all' ? copy.shell.all : view.track.name
+  const allChecked = view.mode === 'all'
+
+  function choose(apply: () => void) {
+    apply()
+    onOpenChange(false)
+    triggerRef.current?.focus()
   }
 
   return (
@@ -207,17 +214,28 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={`${copy.shell.track}, ${selected.name}`}
+        aria-label={`${copy.shell.track}, ${label}`}
         onClick={() => onOpenChange(!open)}
         className={barButtonClass}
       >
-        <span className="truncate">{selected.name}</span>
+        <span className="truncate">{label}</span>
         <Chevron />
       </button>
       {open ? (
         <MenuPanel id={menuId} label={copy.shell.track} menuRef={menuRef} align="start">
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={allChecked}
+            tabIndex={-1}
+            onClick={() => choose(setAllTracks)}
+            className={`${menuItemClass} ${allChecked ? 'bg-surface-2 font-medium' : ''}`}
+          >
+            {allChecked ? <Check /> : <span className="size-4 shrink-0" aria-hidden="true" />}
+            <span className="min-w-0 break-words">{copy.shell.all}</span>
+          </button>
           {tracks.map((track) => {
-            const checked = track.id === selected.id
+            const checked = view.mode === 'track' && track.id === view.track.id
             return (
               <button
                 key={track.id}
@@ -225,11 +243,7 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
                 role="menuitemradio"
                 aria-checked={checked}
                 tabIndex={-1}
-                onClick={() => {
-                  setTrackId(track.id)
-                  onOpenChange(false)
-                  triggerRef.current?.focus()
-                }}
+                onClick={() => choose(() => setTrack(track.id))}
                 className={`${menuItemClass} ${checked ? 'bg-surface-2 font-medium' : ''}`}
               >
                 {checked ? <Check /> : <span className="size-4 shrink-0" aria-hidden="true" />}

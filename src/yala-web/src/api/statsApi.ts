@@ -8,7 +8,7 @@ export const statsPeriods = ['month', 'year', 'all'] as const
 export type StatsPeriod = (typeof statsPeriods)[number]
 
 export type StatsQuery = {
-  trackId: string
+  trackId?: string
   period: StatsPeriod
   ref: string
   today: string
@@ -26,10 +26,12 @@ export type StatsLogType = {
   daysSinceLast: number | null
   currentStreak: number | null
   longestStreak: number | null
+  trackId: string
+  trackName: string
 }
 
 export type TrackStats = {
-  trackId: string
+  trackId: string | null
   period: StatsPeriod
   start: string | null
   end: string | null
@@ -119,6 +121,8 @@ function readStatsLogType(body: unknown): StatsLogType {
     daysSinceLast: readNullableCount(body.daysSinceLast),
     currentStreak: readNullableCount(body.currentStreak),
     longestStreak: readNullableCount(body.longestStreak),
+    trackId: readString(body.trackId),
+    trackName: readString(body.trackName),
   }
 }
 
@@ -126,8 +130,12 @@ export function readStats(body: unknown): TrackStats {
   if (!isRecord(body) || typeof body.period !== 'string' || !isPeriod(body.period) || !Array.isArray(body.logTypes)) {
     invalidResponse()
   }
+  const trackId = body.trackId
+  if (trackId !== null && typeof trackId !== 'string') {
+    invalidResponse()
+  }
   return {
-    trackId: readString(body.trackId),
+    trackId: trackId === null ? null : readString(trackId),
     period: body.period,
     start: readIsoOrNull(body.start),
     end: readIsoOrNull(body.end),
@@ -137,10 +145,12 @@ export function readStats(body: unknown): TrackStats {
 
 export function getStats(query: StatsQuery) {
   const params = new URLSearchParams({
-    trackId: query.trackId,
     period: query.period,
     ref: query.ref,
     today: query.today,
   })
+  if (query.trackId) {
+    params.set('trackId', query.trackId)
+  }
   return authApi.request<unknown>(`/api/v1/stats?${params.toString()}`).then(readStats)
 }

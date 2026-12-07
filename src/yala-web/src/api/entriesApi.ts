@@ -25,7 +25,7 @@ export type EntryPatch = {
 }
 
 export type EntryQuery = {
-  trackId: string
+  trackId?: string
   from: string
   to: string
   logTypeId?: string
@@ -107,11 +107,12 @@ function entryPath(id: string) {
 }
 
 export function listEntries(query: EntryQuery) {
-  const params = new URLSearchParams({
-    trackId: query.trackId,
-    from: query.from,
-    to: query.to,
-  })
+  const params = new URLSearchParams()
+  if (query.trackId) {
+    params.set('trackId', query.trackId)
+  }
+  params.set('from', query.from)
+  params.set('to', query.to)
   if (query.logTypeId) {
     params.set('logTypeId', query.logTypeId)
   }

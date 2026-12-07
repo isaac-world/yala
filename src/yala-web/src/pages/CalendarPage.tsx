@@ -22,13 +22,14 @@ import { EmptyState } from '../components/EmptyState.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useEntries } from '../entries/hooks.ts'
-import { useLogTypes, useTracks } from '../tracks/hooks.ts'
-import { selectedTrack, useTrackSelection } from '../tracks/selection.ts'
+import { useLogTypes, useLogTypesForTracks, useTracks } from '../tracks/hooks.ts'
+import { allTracksChoice, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
 import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
 import { DaySheet } from './DaySheet.tsx'
 
 const emptyEntries: Entry[] = []
 const emptyLogTypes: LogType[] = []
+const noTrackIds: string[] = []
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
 
 function arrowStep(key: string): number | null {
@@ -63,25 +64,46 @@ export function CalendarPage() {
   const monthId = useId()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
-  const trackId = useTrackSelection((state) => state.trackId)
-  const selected = selectedTrack(tracks, trackId)
+  const choice = useTrackSelection((state) => state.choice)
+  const view = resolveTrackSelection(tracks, choice)
+  const isAll = view.mode === 'all'
+  const selected = view.mode === 'track' ? view.track : null
   const [visible, setVisible] = useState({ year: today.year, month: today.month })
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
-  const [trackedId, setTrackedId] = useState(selected?.id ?? '')
-  if ((selected?.id ?? '') !== trackedId) {
-    setTrackedId(selected?.id ?? '')
+  const selectionKey = isAll ? allTracksChoice : (selected?.id ?? '')
+  const [trackedId, setTrackedId] = useState(selectionKey)
+  if (selectionKey !== trackedId) {
+    setTrackedId(selectionKey)
     setSelectedDate(null)
   }
   const selectedId = selected?.id ?? ''
   const range = monthRange(visible.year, visible.month)
-  const logTypesQuery = useLogTypes(selectedId)
-  const entriesQuery = useEntries(selectedId, range.from, range.to)
-  const logTypes = logTypesQuery.data ?? emptyLogTypes
+  const logTypesQuery = useLogTypes(isAll ? '' : selectedId)
+  const trackData = tracksQuery.data
+  const allTrackIds = useMemo(
+    () => (isAll && trackData ? trackData.map((track) => track.id) : noTrackIds),
+    [isAll, trackData],
+  )
+  const allTypeQueries = useLogTypesForTracks(allTrackIds)
+  const entriesQuery = useEntries(selectionKey, range.from, range.to)
+  const logTypes = isAll
+    ? tracks.flatMap((track, index) =>
+        (allTypeQueries[index]?.data ?? emptyLogTypes).map((logType) => ({
+          ...logType,
+          trackPosition: track.position,
+        })),
+      )
+    : (logTypesQuery.data ?? emptyLogTypes).map((logType) => ({ ...logType, trackPosition: selected?.position ?? 0 }))
   const entries = entriesQuery.data ?? emptyEntries
   const byDate = useMemo(() => groupByDate(entries), [entries])
-  const loading = tracksQuery.isLoading || logTypesQuery.isLoading || entriesQuery.isLoading
-  const loadError = tracksQuery.error ?? (selectedId.length > 0 ? (logTypesQuery.error ?? entriesQuery.error) : null)
-  const hasTypes = logTypesQuery.isSuccess && logTypes.length > 0
+  const typesLoading = isAll ? allTypeQueries.some((query) => query.isLoading) : logTypesQuery.isLoading
+  const typesError = isAll ? (allTypeQueries.find((query) => query.error)?.error ?? null) : logTypesQuery.error
+  const typesReady = isAll
+    ? tracks.length > 0 && allTypeQueries.length === tracks.length && allTypeQueries.every((query) => query.isSuccess)
+    : logTypesQuery.isSuccess
+  const loading = tracksQuery.isLoading || typesLoading || entriesQuery.isLoading
+  const loadError = tracksQuery.error ?? (selectionKey.length > 0 ? (typesError ?? entriesQuery.error) : null)
+  const hasTypes = typesReady && logTypes.length > 0
   const showGrid = hasTypes && entriesQuery.data !== undefined && !loading
   const monthLabel = formatMonthLabel(visible.year, visible.month)
   const onThisMonth = visible.year === today.year && visible.month === today.month
@@ -89,7 +111,13 @@ export function CalendarPage() {
 
   function retry() {
     void tracksQuery.refetch()
-    void logTypesQuery.refetch()
+    if (isAll) {
+      for (const query of allTypeQueries) {
+        void query.refetch()
+      }
+    } else {
+      void logTypesQuery.refetch()
+    }
     void entriesQuery.refetch()
   }
 
@@ -131,7 +159,7 @@ export function CalendarPage() {
   }
 
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
-  const noTypes = !loading && !loadError && selectedId.length > 0 && logTypesQuery.isSuccess && logTypes.length === 0
+  const noTypes = !loading && !loadError && selectionKey.length > 0 && typesReady && logTypes.length === 0
 
   return (
     <section className={sectionClass} aria-busy={loading}>
@@ -176,7 +204,7 @@ export function CalendarPage() {
           title={copy.calendar.noTypesTitle}
           body={copy.calendar.noTypesBody}
           action={
-            <ButtonLink to={`/types/${selectedId}`} variant="primary" size="comfort">
+            <ButtonLink to={isAll ? '/types' : `/types/${selectedId}`} variant="primary" size="comfort">
               {copy.calendar.openTypes}
             </ButtonLink>
           }
@@ -226,9 +254,10 @@ export function CalendarPage() {
         <DaySheet
           key={selectedDate}
           date={selectedDate}
-          trackId={selectedId}
           entries={byDate.get(selectedDate) ?? emptyEntries}
           logTypes={logTypes}
+          tracks={tracks}
+          grouped={isAll}
           onClose={() => setSelectedDate(null)}
         />
       ) : null}
@@ -278,14 +307,18 @@ function DayButton({
   isToday: boolean
   open: boolean
   entries: Entry[]
-  logTypes: LogType[]
+  logTypes: Array<LogType & { trackPosition: number }>
   onOpen: (iso: string) => void
 }) {
   const present = new Set(entries.map((entry) => entry.logTypeId))
-  const names = logTypes.filter((logType) => present.has(logType.id)).map((logType) => logType.name)
+  const ordered = logTypes.slice().sort((left, right) => {
+    const trackDelta = left.trackPosition - right.trackPosition
+    return trackDelta !== 0 ? trackDelta : left.position - right.position
+  })
+  const names = ordered.filter((logType) => present.has(logType.id)).map((logType) => logType.name)
   const markers = markersForDay(
     entries.map((entry) => entry.logTypeId),
-    logTypes,
+    ordered,
   )
   return (
     <button

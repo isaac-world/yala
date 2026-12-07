@@ -36,6 +36,8 @@ function statsBody() {
         daysSinceLast: 0,
         currentStreak: 1,
         longestStreak: 1,
+        trackId,
+        trackName: 'My Track',
       },
     ],
   }

@@ -15,6 +15,7 @@ import {
 } from '../api/entriesApi.ts'
 import { statsTrackKey } from '../api/statsApi.ts'
 import { logTypesKey, tracksKey, type LogType, type Track } from '../api/tracksApi.ts'
+import { allTracksChoice } from '../tracks/selection.ts'
 
 type EntrySnapshot = Array<[QueryKey, Entry[] | undefined]>
 
@@ -46,9 +47,17 @@ export type DeleteEntryInput = {
   logTypeId: string
 }
 
+function entryQueries(queryClient: QueryClient, trackId: string) {
+  const own = queryClient.getQueriesData<Entry[]>({ queryKey: ['entries', trackId] })
+  if (trackId === allTracksChoice) {
+    return own
+  }
+  return [...own, ...queryClient.getQueriesData<Entry[]>({ queryKey: ['entries', allTracksChoice] })]
+}
+
 function snapshots(queryClient: QueryClient, trackId: string): CacheSnapshot {
   return {
-    entries: queryClient.getQueriesData<Entry[]>({ queryKey: ['entries', trackId] }),
+    entries: entryQueries(queryClient, trackId),
     counts: {
       tracks: queryClient.getQueryData<Track[]>(tracksKey),
       logTypes: queryClient.getQueryData<LogType[]>(logTypesKey(trackId)),
@@ -84,7 +93,7 @@ function includesDate(from: string, to: string, date: string) {
 }
 
 function placeEntry(queryClient: QueryClient, entry: Entry, replaceId?: string) {
-  const queries = queryClient.getQueriesData<Entry[]>({ queryKey: ['entries', entry.trackId] })
+  const queries = entryQueries(queryClient, entry.trackId)
   for (const [key, current] of queries) {
     const range = rangeOf(key)
     if (!range || current === undefined) {
@@ -102,7 +111,7 @@ function placeEntry(queryClient: QueryClient, entry: Entry, replaceId?: string) 
 }
 
 function removeEntry(queryClient: QueryClient, trackId: string, id: string) {
-  const queries = queryClient.getQueriesData<Entry[]>({ queryKey: ['entries', trackId] })
+  const queries = entryQueries(queryClient, trackId)
   for (const [key, current] of queries) {
     if (!current) {
       continue
@@ -135,6 +144,10 @@ function refresh(queryClient: QueryClient, trackId: string, entryId?: string) {
   void queryClient.invalidateQueries({ queryKey: tracksKey })
   void queryClient.invalidateQueries({ queryKey: logTypesKey(trackId) })
   void queryClient.invalidateQueries({ queryKey: statsTrackKey(trackId) })
+  if (trackId !== allTracksChoice) {
+    void queryClient.invalidateQueries({ queryKey: ['entries', allTracksChoice] })
+    void queryClient.invalidateQueries({ queryKey: statsTrackKey(allTracksChoice) })
+  }
   if (entryId) {
     void queryClient.invalidateQueries({ queryKey: entryKey(entryId) })
   }
@@ -142,6 +155,9 @@ function refresh(queryClient: QueryClient, trackId: string, entryId?: string) {
 
 async function pause(queryClient: QueryClient, trackId: string) {
   await queryClient.cancelQueries({ queryKey: ['entries', trackId] })
+  if (trackId !== allTracksChoice) {
+    await queryClient.cancelQueries({ queryKey: ['entries', allTracksChoice] })
+  }
   await queryClient.cancelQueries({ queryKey: tracksKey })
   await queryClient.cancelQueries({ queryKey: logTypesKey(trackId) })
 }
@@ -162,7 +178,13 @@ function optimisticEntry(input: CreateEntryInput, id: string): Entry {
 export function useEntries(trackId: string, from: string, to: string, logTypeId?: string) {
   return useQuery({
     queryKey: entriesKey(trackId, from, to, logTypeId),
-    queryFn: () => listEntries({ trackId, from, to, logTypeId }),
+    queryFn: () =>
+      listEntries({
+        trackId: trackId === allTracksChoice ? undefined : trackId,
+        from,
+        to,
+        logTypeId,
+      }),
     enabled: trackId.length > 0 && from.length > 0 && to.length > 0,
   })
 }

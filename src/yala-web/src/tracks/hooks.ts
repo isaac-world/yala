@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   createLogType,
@@ -77,6 +77,16 @@ export function useLogTypes(trackId: string) {
     queryKey: logTypesKey(trackId),
     queryFn: () => listLogTypes(trackId),
     enabled: trackId.length > 0,
+  })
+}
+
+export function useLogTypesForTracks(trackIds: readonly string[]) {
+  return useQueries({
+    queries: trackIds.map((trackId) => ({
+      queryKey: logTypesKey(trackId),
+      queryFn: () => listLogTypes(trackId),
+      enabled: trackId.length > 0,
+    })),
   })
 }
 

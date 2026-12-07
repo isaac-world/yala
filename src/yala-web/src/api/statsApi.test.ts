@@ -34,6 +34,8 @@ function statsBody() {
         daysSinceLast: 0,
         currentStreak: 5,
         longestStreak: 12,
+        trackId,
+        trackName: 'My Track',
       },
       {
         id: filterId,
@@ -47,6 +49,8 @@ function statsBody() {
         daysSinceLast: 42,
         currentStreak: null,
         longestStreak: null,
+        trackId,
+        trackName: 'My Track',
       },
     ],
   }
@@ -56,7 +60,15 @@ test('readStats keeps null streaks and rejects a bad payload', () => {
   const stats = readStats(statsBody())
   expect(stats.period).toBe('month')
   expect(stats.start).toBe('2026-11-01')
-  expect(stats.logTypes[0]).toMatchObject({ name: 'Run', currentStreak: 5, longestStreak: 12, daysSinceLast: 0 })
+  expect(stats.logTypes[0]).toMatchObject({
+    name: 'Run',
+    currentStreak: 5,
+    longestStreak: 12,
+    daysSinceLast: 0,
+    trackId,
+    trackName: 'My Track',
+  })
+  expect(readStats({ ...statsBody(), trackId: null }).trackId).toBeNull()
   expect(stats.logTypes[1]).toMatchObject({
     name: 'Filter changed',
     trackStreaks: false,
@@ -106,4 +118,10 @@ test('getStats sends the track, period, ref, and local today', async () => {
   expect(url.searchParams.get('ref')).toBe('2026-01-01')
   expect(url.searchParams.get('today')).toBe('2026-11-24')
   expect(calls[0]?.authorization).toBe('Bearer access-1')
+
+  await getStats({ period: 'month', ref: '2026-11-01', today: '2026-11-24' })
+  const allTracks = new URL(calls[1]?.path ?? '', 'http://localhost')
+  expect(allTracks.pathname).toBe('/api/v1/stats')
+  expect(allTracks.searchParams.has('trackId')).toBe(false)
+  expect(allTracks.searchParams.get('today')).toBe('2026-11-24')
 })

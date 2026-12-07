@@ -12,6 +12,7 @@ export const copy = {
   },
   shell: {
     track: 'Track',
+    all: 'All',
   },
   status: {
     online: 'Online',

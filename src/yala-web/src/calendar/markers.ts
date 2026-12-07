@@ -7,6 +7,7 @@ export type MarkerLogType = {
   iconKind: string
   iconValue: string | null
   position: number
+  trackPosition?: number
 }
 
 export type DayMarker = {
@@ -14,6 +15,14 @@ export type DayMarker = {
   name: string
   color: string
   icon: string | null
+}
+
+function compareMarkers(left: MarkerLogType, right: MarkerLogType) {
+  const trackDelta = (left.trackPosition ?? 0) - (right.trackPosition ?? 0)
+  if (trackDelta !== 0) {
+    return trackDelta
+  }
+  return left.position - right.position
 }
 
 // An emoji is the whole marker. No icon, or a letter icon, is a colored dot. Never both.
@@ -34,7 +43,7 @@ export function markersForDay(
   const markers = logTypes
     .filter((logType) => present.has(logType.id))
     .slice()
-    .sort((left, right) => left.position - right.position)
+    .sort(compareMarkers)
     .map((logType) => ({
       id: logType.id,
       name: logType.name,

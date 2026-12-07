@@ -16,11 +16,18 @@ import { logTypeSwatch } from '../tracks/palette.ts'
 
 const noteMax = 280
 
+type TrackHeading = {
+  id: string
+  name: string
+  position: number
+}
+
 type DaySheetProps = {
   date: string
-  trackId: string
   entries: Entry[]
   logTypes: LogType[]
+  tracks: readonly TrackHeading[]
+  grouped: boolean
   onClose: () => void
 }
 
@@ -44,19 +51,45 @@ function actionName(verb: string, name: string, note: string | null, index: numb
   return `${verb} ${name}`
 }
 
-export function DaySheet({ date, trackId, entries, logTypes, onClose }: DaySheetProps) {
+function trackOf(logTypes: readonly LogType[], logTypeId: string) {
+  return logTypes.find((logType) => logType.id === logTypeId)?.trackId ?? ''
+}
+
+function byPosition(tracks: readonly TrackHeading[]) {
+  return tracks.slice().sort((left, right) => left.position - right.position)
+}
+
+const groupHeadingClass = 'min-w-0 break-words text-body font-medium text-ink'
+
+function entryGroups(entries: readonly Entry[], tracks: readonly TrackHeading[], grouped: boolean) {
+  if (!grouped) {
+    return entries.length > 0 ? [{ id: 'entries', name: '', entries: [...entries] }] : []
+  }
+  const ordered = byPosition(tracks)
+  const groups = ordered
+    .map((track) => ({
+      id: track.id,
+      name: track.name,
+      entries: entries.filter((entry) => entry.trackId === track.id),
+    }))
+    .filter((group) => group.entries.length > 0)
+  const known = new Set(ordered.map((track) => track.id))
+  const rest = entries.filter((entry) => !known.has(entry.trackId))
+  if (rest.length > 0) {
+    groups.push({ id: 'rest', name: '', entries: rest })
+  }
+  return groups
+}
+
+export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: DaySheetProps) {
   const create = useCreateEntry()
   const update = useUpdateEntry()
   const remove = useDeleteEntry()
   const [editing, setEditing] = useState<Entry | null>(null)
   const [deleting, setDeleting] = useState<Entry | null>(null)
   const [draftKey, setDraftKey] = useState(0)
-  const counts = new Map<string, number>()
-  for (const entry of entries) {
-    const name = typeName(logTypes, entry.logTypeId)
-    counts.set(name, (counts.get(name) ?? 0) + 1)
-  }
-  const seen = new Map<string, number>()
+  const editingTypes = editing ? logTypes.filter((logType) => logType.trackId === editing.trackId) : logTypes
+  const groups = entryGroups(entries, tracks, grouped)
 
   return (
     <>
@@ -64,7 +97,8 @@ export function DaySheet({ date, trackId, entries, logTypes, onClose }: DaySheet
         {editing ? (
           <EntryForm
             key={editing.id}
-            logTypes={logTypes}
+            logTypes={editingTypes}
+            tracks={null}
             fixedDate={editing.date}
             initialLogTypeId={editing.logTypeId}
             initialNote={editing.note ?? ''}
@@ -79,7 +113,7 @@ export function DaySheet({ date, trackId, entries, logTypes, onClose }: DaySheet
               update.mutate(
                 {
                   id: editing.id,
-                  trackId,
+                  trackId: editing.trackId,
                   logTypeId: draft.logTypeId,
                   date: draft.date,
                   note: draft.note,
@@ -97,59 +131,24 @@ export function DaySheet({ date, trackId, entries, logTypes, onClose }: DaySheet
         ) : (
           <>
             {entries.length === 0 ? <p className="text-body text-muted">{copy.sheet.emptyDay}</p> : null}
-            {entries.length > 0 ? (
-              <ul className="flex flex-col gap-3">
-                {entries.map((entry) => {
-                  const logType = logTypes.find((item) => item.id === entry.logTypeId)
-                  const name = logType?.name ?? copy.sheet.unknownType
-                  const index = (seen.get(name) ?? 0) + 1
-                  seen.set(name, index)
-                  const duplicates = counts.get(name) ?? 1
-                  const icon = logType && logType.iconKind !== 'none' ? logType.iconValue : null
-                  const provisional = entry.id.startsWith('optimistic-')
-                  return (
-                    <li key={entry.id} className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          className="size-chip shrink-0 rounded-full"
-                          style={logTypeSwatch(logType?.color ?? '')}
-                        />
-                        {icon ? <span aria-hidden="true" className="text-body text-ink">{icon}</span> : null}
-                        <p className="min-w-0 break-words text-body text-ink">{name}</p>
-                      </div>
-                      {entry.note ? <p className="break-words text-body text-ink">{entry.note}</p> : null}
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          variant="quiet"
-                          size="comfort"
-                          aria-label={actionName(copy.sheet.edit, name, entry.note, index, duplicates)}
-                          disabled={provisional}
-                          onClick={() => {
-                            create.reset()
-                            setEditing(entry)
-                          }}
-                        >
-                          {copy.sheet.edit}
-                        </Button>
-                        <Button
-                          variant="quiet"
-                          size="comfort"
-                          aria-label={actionName(copy.sheet.delete, name, entry.note, index, duplicates)}
-                          disabled={provisional}
-                          onClick={() => setDeleting(entry)}
-                        >
-                          {copy.sheet.delete}
-                        </Button>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : null}
+            {groups.map((group) => (
+              <section key={group.id} className="flex flex-col gap-3">
+                {grouped && group.name ? <h3 className={groupHeadingClass}>{group.name}</h3> : null}
+                <EntryList
+                  entries={group.entries}
+                  logTypes={logTypes}
+                  onEdit={(entry) => {
+                    create.reset()
+                    setEditing(entry)
+                  }}
+                  onDelete={setDeleting}
+                />
+              </section>
+            ))}
             <EntryForm
               key={`${date}-${draftKey}`}
               logTypes={logTypes}
+              tracks={grouped ? tracks : null}
               fixedDate={date}
               initialLogTypeId=""
               initialNote=""
@@ -158,7 +157,7 @@ export function DaySheet({ date, trackId, entries, logTypes, onClose }: DaySheet
               error={create.error ? authErrorMessage(create.error) : null}
               onSubmit={(draft) => {
                 create.mutate(
-                  { trackId, logTypeId: draft.logTypeId, date: draft.date, note: draft.note },
+                  { trackId: trackOf(logTypes, draft.logTypeId), logTypeId: draft.logTypeId, date: draft.date, note: draft.note },
                   {
                     onSuccess: () => {
                       create.reset()
@@ -186,7 +185,7 @@ export function DaySheet({ date, trackId, entries, logTypes, onClose }: DaySheet
           }}
           onConfirm={() => {
             remove.mutate(
-              { id: deleting.id, trackId, logTypeId: deleting.logTypeId },
+              { id: deleting.id, trackId: deleting.trackId, logTypeId: deleting.logTypeId },
               { onSuccess: () => setDeleting(null) },
             )
           }}
@@ -196,8 +195,75 @@ export function DaySheet({ date, trackId, entries, logTypes, onClose }: DaySheet
   )
 }
 
+function EntryList({
+  entries,
+  logTypes,
+  onEdit,
+  onDelete,
+}: {
+  entries: readonly Entry[]
+  logTypes: readonly LogType[]
+  onEdit: (entry: Entry) => void
+  onDelete: (entry: Entry) => void
+}) {
+  const counts = new Map<string, number>()
+  for (const entry of entries) {
+    const name = typeName(logTypes, entry.logTypeId)
+    counts.set(name, (counts.get(name) ?? 0) + 1)
+  }
+  const seen = new Map<string, number>()
+  return (
+    <ul className="flex flex-col gap-3">
+      {entries.map((entry) => {
+        const logType = logTypes.find((item) => item.id === entry.logTypeId)
+        const name = logType?.name ?? copy.sheet.unknownType
+        const index = (seen.get(name) ?? 0) + 1
+        seen.set(name, index)
+        const duplicates = counts.get(name) ?? 1
+        const icon = logType && logType.iconKind !== 'none' ? logType.iconValue : null
+        const provisional = entry.id.startsWith('optimistic-')
+        return (
+          <li key={entry.id} className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="size-chip shrink-0 rounded-full"
+                style={logTypeSwatch(logType?.color ?? '')}
+              />
+              {icon ? <span aria-hidden="true" className="text-body text-ink">{icon}</span> : null}
+              <p className="min-w-0 break-words text-body text-ink">{name}</p>
+            </div>
+            {entry.note ? <p className="break-words text-body text-ink">{entry.note}</p> : null}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="quiet"
+                size="comfort"
+                aria-label={actionName(copy.sheet.edit, name, entry.note, index, duplicates)}
+                disabled={provisional}
+                onClick={() => onEdit(entry)}
+              >
+                {copy.sheet.edit}
+              </Button>
+              <Button
+                variant="quiet"
+                size="comfort"
+                aria-label={actionName(copy.sheet.delete, name, entry.note, index, duplicates)}
+                disabled={provisional}
+                onClick={() => onDelete(entry)}
+              >
+                {copy.sheet.delete}
+              </Button>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 type EntryFormProps = {
   logTypes: readonly LogType[]
+  tracks: readonly TrackHeading[] | null
   fixedDate: string
   initialLogTypeId: string
   initialNote: string
@@ -208,8 +274,22 @@ type EntryFormProps = {
   onSubmit: (draft: EntryDraft) => void
 }
 
+function typeGroups(logTypes: readonly LogType[], tracks: readonly TrackHeading[] | null) {
+  if (!tracks) {
+    return [{ id: 'types', name: '', logTypes: [...logTypes] }]
+  }
+  return byPosition(tracks)
+    .map((track) => ({
+      id: track.id,
+      name: track.name,
+      logTypes: logTypes.filter((logType) => logType.trackId === track.id),
+    }))
+    .filter((group) => group.logTypes.length > 0)
+}
+
 function EntryForm({
   logTypes,
+  tracks,
   fixedDate,
   initialLogTypeId,
   initialNote,
@@ -246,29 +326,44 @@ function EntryForm({
     onSubmit({ logTypeId, date: showDate ? date : fixedDate, note })
   }
 
+  const groups = typeGroups(logTypes, tracks)
+
+  function typeButton(logType: LogType) {
+    const icon = logType.iconKind === 'none' ? null : logType.iconValue
+    const selected = logTypeId === logType.id
+    return (
+      <button
+        key={logType.id}
+        type="button"
+        aria-pressed={selected}
+        onClick={() => chooseType(logType.id)}
+        className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 text-left text-body text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          selected ? 'border-accent bg-surface-2' : 'border-line bg-surface-1'
+        }`}
+      >
+        <span aria-hidden="true" className="size-chip shrink-0 rounded-full" style={logTypeSwatch(logType.color)} />
+        {icon ? <span aria-hidden="true">{icon}</span> : null}
+        <span className="min-w-0 break-words">{logType.name}</span>
+      </button>
+    )
+  }
+
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={onSubmitForm}>
-      <fieldset className="flex min-w-0 flex-col gap-2">
+      <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="text-body text-ink">{copy.sheet.logType}</legend>
-        {logTypes.map((logType) => {
-          const icon = logType.iconKind === 'none' ? null : logType.iconValue
-          const selected = logTypeId === logType.id
-          return (
-            <button
-              key={logType.id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => chooseType(logType.id)}
-              className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 text-left text-body text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                selected ? 'border-accent bg-surface-2' : 'border-line bg-surface-1'
-              }`}
-            >
-              <span aria-hidden="true" className="size-chip shrink-0 rounded-full" style={logTypeSwatch(logType.color)} />
-              {icon ? <span aria-hidden="true">{icon}</span> : null}
-              <span className="min-w-0 break-words">{logType.name}</span>
-            </button>
-          )
-        })}
+        {groups.map((group) =>
+          tracks ? (
+            <div key={group.id} role="group" aria-label={group.name} className="flex flex-col gap-2">
+              <h3 className={groupHeadingClass}>{group.name}</h3>
+              {group.logTypes.map(typeButton)}
+            </div>
+          ) : (
+            <div key={group.id} className="flex flex-col gap-2">
+              {group.logTypes.map(typeButton)}
+            </div>
+          ),
+        )}
         {typeError ? <p className="text-body text-danger">{typeError}</p> : null}
       </fieldset>
       {showDate ? (

@@ -27,6 +27,24 @@ test('markersForDay keeps one marker per log type, in position order', () => {
   expect(markersForDay(['read'], types, 3).shown[0]?.icon).toBeNull()
 })
 
+test('markersForDay shows an emoji or a colored dot, not both', () => {
+  const markers = markersForDay(['meds', 'run', 'read'], types, 3)
+  expect(markers.shown.map((marker) => marker.name)).toEqual(['Run', 'Meds', 'Read'])
+  expect(markers.shown[0]?.icon).toBe('🏃')
+  expect(markers.shown[1]).toMatchObject({ name: 'Meds', icon: null, color: 'amber' })
+  expect(markers.shown[2]).toMatchObject({ name: 'Read', icon: null, color: 'lake' })
+})
+
+test('markersForDay orders All by track position, then log type position', () => {
+  const across = [
+    type({ id: 'run', name: 'Run', position: 0, trackPosition: 1, iconKind: 'emoji', iconValue: '🏃' }),
+    type({ id: 'walk', name: 'Walk', position: 5, trackPosition: 0 }),
+    type({ id: 'meds', name: 'Meds', position: 1, trackPosition: 1, iconKind: 'text', iconValue: 'Rx' }),
+  ]
+  const markers = markersForDay(['run', 'meds', 'walk'], across, 3)
+  expect(markers.shown.map((marker) => marker.name)).toEqual(['Walk', 'Run', 'Meds'])
+})
+
 test('markersForDay uses an emoji or a colored dot, never both', () => {
   expect(markersForDay(['run'], types, 3).shown[0]).toMatchObject({ icon: '🏃', color: 'sage' })
   expect(markersForDay(['meds'], types, 3).shown[0]).toMatchObject({ icon: null, color: 'amber' })

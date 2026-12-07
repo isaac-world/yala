@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { App } from '../App.tsx'
 import { formatLastDate } from '../stats/format.ts'
+import { allTracksChoice, resetTrackSelectionForTests, trackSelectionStorageKey } from '../tracks/selection.ts'
 
 const mine = '11111111-1111-7111-8111-111111111111'
 const healthId = '22222222-2222-7222-8222-222222222222'
@@ -55,6 +56,8 @@ function statsBody(period: string) {
         daysSinceLast: 0,
         currentStreak: 5,
         longestStreak: 12,
+        trackId: mine,
+        trackName: 'My Track',
       },
       {
         id: filterId,
@@ -68,6 +71,8 @@ function statsBody(period: string) {
         daysSinceLast: 42,
         currentStreak: null,
         longestStreak: null,
+        trackId: mine,
+        trackName: 'My Track',
       },
       {
         id: medsId,
@@ -81,6 +86,8 @@ function statsBody(period: string) {
         daysSinceLast: null,
         currentStreak: 0,
         longestStreak: 0,
+        trackId: mine,
+        trackName: 'My Track',
       },
     ],
   }
@@ -108,7 +115,33 @@ function boot(world: World) {
           return json({ message: 'Stats are unavailable.' }, 500)
         }
         const period = url.searchParams.get('period') ?? 'month'
-        return json({ ...statsBody(period), trackId: url.searchParams.get('trackId') ?? mine })
+        const trackId = url.searchParams.get('trackId')
+        const body = statsBody(period)
+        if (!trackId) {
+          return json({
+            ...body,
+            trackId: null,
+            logTypes: [
+              body.logTypes[0],
+              {
+                id: '99999999-9999-7999-8999-999999999999',
+                name: 'Walk',
+                color: 'olive',
+                iconKind: 'none',
+                iconValue: null,
+                trackStreaks: true,
+                count: 3,
+                lastDate: '2026-11-20',
+                daysSinceLast: 4,
+                currentStreak: 1,
+                longestStreak: 2,
+                trackId: healthId,
+                trackName: 'Health',
+              },
+            ],
+          })
+        }
+        return json({ ...body, trackId })
       }
       throw new Error(`Unhandled ${method} ${url.pathname}`)
     }),
@@ -202,6 +235,35 @@ test('shows counts, days since, and hides streaks when the log type turns them o
   expect(await screen.findByRole('heading', { name: 'No log types yet' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Log types' })).toHaveAttribute('href', `/types/${healthId}`)
   expect(screen.queryByRole('listitem', { name: 'Run' })).not.toBeInTheDocument()
+})
+
+test('groups every track under All and keeps the period controls', async () => {
+  localStorage.setItem(trackSelectionStorageKey, allTracksChoice)
+  resetTrackSelectionForTests()
+  const calls = boot(populatedWorld())
+  renderAt('/stats')
+
+  const mineGroup = await screen.findByRole('region', { name: 'My Track' })
+  const healthGroup = screen.getByRole('region', { name: 'Health' })
+  expect(within(mineGroup).getByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(within(healthGroup).getByRole('listitem', { name: 'Walk' })).toBeInTheDocument()
+  expect(within(mineGroup).getAllByRole('listitem')).toHaveLength(1)
+  expect(within(healthGroup).getAllByRole('listitem')).toHaveLength(1)
+  expect(screen.queryByRole('region', { name: /total/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Track, All' })).toBeInTheDocument()
+  const statsCall = calls.find((call) => call.path === '/api/v1/stats')
+  expect(statsCall?.search.has('trackId')).toBe(false)
+  expect(statsCall?.search.get('period')).toBe('month')
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Year' }))
+  expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
+  await waitFor(() => {
+    const year = calls.filter((call) => call.path === '/api/v1/stats' && call.search.get('period') === 'year')
+    expect(year.some((call) => !call.search.has('trackId'))).toBe(true)
+  })
+  fireEvent.click(screen.getByRole('radio', { name: 'All time' }))
+  expect(await screen.findByRole('heading', { name: 'All time' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
 })
 
 test('sends the local calendar day when UTC has already moved on', async () => {
