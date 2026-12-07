@@ -16,6 +16,15 @@ export type DayMarker = {
   icon: string | null
 }
 
+// An emoji is the whole marker. No icon, or a letter icon, is a colored dot. Never both.
+function markerIcon(logType: MarkerLogType): string | null {
+  if (logType.iconKind !== 'emoji' || logType.iconValue === null) {
+    return null
+  }
+  const value = logType.iconValue.trim()
+  return value.length > 0 ? value : null
+}
+
 export function markersForDay(
   logTypeIds: readonly string[],
   logTypes: readonly MarkerLogType[],
@@ -30,7 +39,7 @@ export function markersForDay(
       id: logType.id,
       name: logType.name,
       color: logType.color,
-      icon: logType.iconKind === 'none' ? null : logType.iconValue,
+      icon: markerIcon(logType),
     }))
   const limit = Math.max(0, maxVisible)
   return {

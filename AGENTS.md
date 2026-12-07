@@ -113,7 +113,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 [#54](https://github.com/isaac-world/yala/issues/54), [#43](https://github.com/isaac-world/yala/issues/43), [#44](https://github.com/isaac-world/yala/issues/44), [#45](https://github.com/isaac-world/yala/issues/45)
 
 - The main page is a month calendar of the default track. Weeks start on Monday. Switch track from the top bar. Previous month, next month, and a Today button.
-- Tap a day, pick a log type, add an optional note, save. Each day shows a colored marker (with icon) per logged type.
+- Tap a day, pick a log type, add an optional note, save. Each day shows one marker per logged type, up to three, then +N. An emoji is the marker. A log type with no icon, or with a letter icon, is a colored dot. The day never shows both.
 - Stats are per log type: count for the month, the year, or all time; last date; days since; current streak; longest streak. Every log type is listed, including zeros. The client sends `today`. A log type with `trackStreaks` false still returns count, last date, and days since, and returns the two streak fields empty.
 - `GET /api/v1/stats` takes optional repeated `trackId` values, `period` (`month`, `year`, or `all`), `ref`, and a required `today`. `ref` defaults to `today` ([#48](https://github.com/isaac-world/yala/issues/48)). Omit `trackId` to list every log type the user owns. Repeat `trackId` to combine those checked tracks. The top-level `trackId` is null unless exactly one `trackId` was sent, and each item includes `trackId` and `trackName`. There are no combined totals.
 

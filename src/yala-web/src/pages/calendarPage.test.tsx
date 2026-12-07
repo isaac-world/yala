@@ -285,10 +285,14 @@ test('shows one marker per logged log type and a compact overflow', async () => 
 
   const day = await screen.findByRole('button', { name: /November 2, 2026, Run, Sleep, Meds, Read, Water/ })
   expect(day).toHaveTextContent('+2')
-  expect(day.querySelector('[data-color="sage"]')).not.toBeNull()
-  expect(day.querySelector('[data-color="lake"]')).toBeNull()
   expect(day).toHaveTextContent('🏃')
-  expect(day).toHaveTextContent('Rx')
+  expect(day).toHaveTextContent('😴')
+  expect(day).not.toHaveTextContent('Rx')
+  expect(day.querySelector('[data-color="sage"]')).toBeNull()
+  expect(day.querySelector('[data-color="lilac"]')).toBeNull()
+  expect(day.querySelector('[data-color="amber"]')).not.toBeNull()
+  expect(day.querySelector('[data-color="lake"]')).toBeNull()
+  expect(day.querySelector('[data-color="amber"]')).toHaveTextContent('')
 })
 
 test('arrow keys move across the month grid', async () => {
