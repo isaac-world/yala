@@ -20,11 +20,13 @@ The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be c
 
 ## The calendar
 
-The day is the hero. Tap a date and a sheet opens. Pick a log type, add an optional note, and save. Each day shows a colored marker (with icon) per logged type. Delete asks for confirmation. Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse.
+The day is the hero. Tap a date and a sheet opens. Pick a log type, add an optional note, and save. Delete asks for confirmation. Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse.
 
 Today is an accent ring. The filled button on the calendar is "Log today". Save is the filled button on the day sheet.
 
 A log type stores a color key, not a hex: sage, lilac, amber, slate, lake, clay, rose, olive, in that order. Each theme and mode maps the key to a color. The API stores that key. See [ADR 0004](../architecture/adr-0004-log-type-color-keys.md).
+
+On a calendar day, a log type with an emoji is that emoji alone. A log type with no icon, or with letters, is a colored dot alone. The day never shows both. At most three markers, then +N. The color still names the type in stats and in the picker.
 
 A stat tile is a big number in the display face, with tabular figures, and a smaller lighter unit beside it.
 

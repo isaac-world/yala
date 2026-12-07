@@ -187,16 +187,16 @@ namespace Yala.Application.Tests.Features.Statistics
 #line 14
     await testRunner.ThenAsync("the statistics period is \"month\" from \"2026-11-01\" to \"2026-11-30\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-                global::Reqnroll.Table table2 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table18 = new global::Reqnroll.Table(new string[] {
                             "name"});
-                table2.AddRow(new string[] {
+                table18.AddRow(new string[] {
                             "Run"});
-                table2.AddRow(new string[] {
+                table18.AddRow(new string[] {
                             "Rest"});
-                table2.AddRow(new string[] {
+                table18.AddRow(new string[] {
                             "Walk"});
 #line 15
-    await testRunner.AndAsync("the statistics log types are:", ((string)(null)), table2, "And ");
+    await testRunner.AndAsync("the statistics log types are:", ((string)(null)), table18, "And ");
 #line hidden
 #line 20
     await testRunner.AndAsync("\"Run\" has a count of 2", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");

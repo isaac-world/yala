@@ -76,6 +76,16 @@ public sealed class LogTypeRepository : ILogTypeRepository
             select logType).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<LogType>> ListByUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return await (
+            from logType in _database.LogTypes
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId
+            orderby track.Position, track.Id, logType.Position, logType.Id
+            select logType).ToListAsync(cancellationToken);
+    }
+
     public Task<LogType?> FindByIdAsync(Guid userId, Guid logTypeId, CancellationToken cancellationToken)
     {
         return (

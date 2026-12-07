@@ -303,17 +303,21 @@ function DayButton({
       <span className={isToday ? 'underline' : undefined}>{day}</span>
       {markers.shown.length > 0 || markers.overflow > 0 ? (
         <span className="flex w-full min-w-0 flex-wrap items-center justify-center gap-1" aria-hidden="true">
-          {markers.shown.map((marker) => (
-            <span
-              key={marker.id}
-              title={marker.name}
-              data-color={paletteKey(marker.color) ?? marker.color}
-              className="inline-flex max-w-full flex-wrap items-center justify-center gap-1"
-            >
-              <span className="size-dot shrink-0 rounded-full" style={logTypeSwatch(marker.color)} />
-              {marker.icon ? <span className="text-label leading-none text-ink">{marker.icon}</span> : null}
-            </span>
-          ))}
+          {markers.shown.map((marker) =>
+            marker.icon ? (
+              <span key={marker.id} title={marker.name} className="text-label leading-none text-ink">
+                {marker.icon}
+              </span>
+            ) : (
+              <span
+                key={marker.id}
+                title={marker.name}
+                data-color={paletteKey(marker.color) ?? marker.color}
+                className="size-dot shrink-0 rounded-full"
+                style={logTypeSwatch(marker.color)}
+              />
+            ),
+          )}
           {markers.overflow > 0 ? (
             <span className="text-label text-muted">{copy.calendar.overflow(markers.overflow)}</span>
           ) : null}

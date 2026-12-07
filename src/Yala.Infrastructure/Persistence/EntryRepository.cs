@@ -30,9 +30,9 @@ public sealed class EntryRepository : IEntryRepository
             select entry).FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Entry>> ListAsync(
+    public async Task<IReadOnlyList<TrackedEntry>> ListAsync(
         Guid userId,
-        Guid trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,
@@ -40,23 +40,32 @@ public sealed class EntryRepository : IEntryRepository
     {
         DateOnly start = from;
         DateOnly end = to;
-        IQueryable<Entry> query =
+        Guid[]? trackFilter = trackIds is { Count: > 0 } ? trackIds.Distinct().ToArray() : null;
+        Guid? typeFilter = logTypeId;
+        var query =
             from entry in _database.Entries
             join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
             join track in _database.Tracks on logType.TrackId equals track.Id
-            where track.UserId == userId && track.Id == trackId && entry.Date >= start && entry.Date <= end
-            select entry;
-        if (logTypeId is Guid filter)
+            where track.UserId == userId
+                && (typeFilter == null || entry.LogTypeId == typeFilter)
+                && entry.Date >= start
+                && entry.Date <= end
+            select new { entry, TrackId = track.Id };
+        if (trackFilter is not null)
         {
-            query = query.Where(entry => entry.LogTypeId == filter);
+            query = query.Where(row => trackFilter.Contains(row.TrackId));
         }
 
+        List<EntryListRow> rows = await query
+            .Select(row => new EntryListRow { Entry = row.entry, TrackId = row.TrackId })
+            .ToListAsync(cancellationToken);
+
         // SQLite cannot ORDER BY a DateTimeOffset. The range is at most 366 days, so creation order is applied here.
-        List<Entry> entries = await query.ToListAsync(cancellationToken);
-        return entries
-            .OrderBy(entry => entry.Date)
-            .ThenBy(entry => entry.CreatedAt)
-            .ThenBy(entry => entry.Id)
+        return rows
+            .OrderBy(row => row.Entry.Date)
+            .ThenBy(row => row.Entry.CreatedAt)
+            .ThenBy(row => row.Entry.Id)
+            .Select(row => new TrackedEntry(row.Entry, row.TrackId))
             .ToList();
     }
 
@@ -74,6 +83,13 @@ public sealed class EntryRepository : IEntryRepository
     {
         _database.Entries.Remove(entry);
         return Task.CompletedTask;
+    }
+
+    private sealed class EntryListRow
+    {
+        public Entry Entry { get; set; } = null!;
+
+        public Guid TrackId { get; set; }
     }
 }
 

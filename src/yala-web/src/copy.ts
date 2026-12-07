@@ -15,7 +15,9 @@ export const copy = {
   },
   status: {
     online: 'Online',
-    offline: "Can't reach the server. Start the API, then refresh.",
+    offline: 'Offline',
+    onlineDetail: 'Connected to your Yala server. Your entries are saved.',
+    offlineDetail: "Can't reach your Yala server. New entries won't be saved until it's back.",
   },
   calendar: {
     empty: 'Nothing logged this month.',

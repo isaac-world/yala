@@ -3,15 +3,24 @@ using Yala.Domain.Entries;
 
 namespace Yala.Application.Entries;
 
+/// <summary>
+/// An entry plus the track that owns its log type. The track id is not stored on the entry.
+/// </summary>
+public sealed record TrackedEntry(Entry Entry, Guid TrackId);
+
 public interface IEntryRepository
 {
     Task AddAsync(Entry entry, CancellationToken cancellationToken);
 
     Task<Entry?> FindByIdAsync(Guid userId, Guid entryId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Entry>> ListAsync(
+    /// <summary>
+    /// Entries in the inclusive range, ordered by date, then creation time.
+    /// When <paramref name="trackIds"/> is null, every track of the user is included.
+    /// </summary>
+    Task<IReadOnlyList<TrackedEntry>> ListAsync(
         Guid userId,
-        Guid trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,
@@ -27,9 +36,13 @@ public interface IEntryRepository
 
 public interface IEntryService
 {
+    /// <summary>
+    /// When <paramref name="trackIds"/> is null or empty, every track is included.
+    /// One id stays that track. Several ids are only those tracks.
+    /// </summary>
     Task<Result<IReadOnlyList<EntryDetails>>> ListAsync(
         Guid userId,
-        Guid trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,

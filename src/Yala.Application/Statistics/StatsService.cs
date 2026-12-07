@@ -20,7 +20,7 @@ public sealed class StatsService : IStatsService
 
     public async Task<Result<TrackStats>> GetAsync(
         Guid userId,
-        Guid trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         string? period,
         string? reference,
         string? today,
@@ -42,23 +42,59 @@ public sealed class StatsService : IStatsService
             return Result<TrackStats>.Failure(StatisticsErrors.InvalidPeriod);
         }
 
-        if (await _tracks.FindByIdAsync(userId, trackId, cancellationToken) is null)
+        StatsWindow window = StatsWindow.For(parsed, referenceDate);
+        Result<Selection> selection = await TrackSelection.ResolveAsync(_tracks, userId, trackIds, cancellationToken);
+        if (selection.IsFailure)
         {
-            return Result<TrackStats>.Failure(TrackErrors.NotFound);
+            return Result<TrackStats>.Failure(selection.Error);
         }
 
-        StatsWindow window = StatsWindow.For(parsed, referenceDate);
-        IReadOnlyList<LogType> logTypes = await _logTypes.ListByTrackAsync(userId, trackId, cancellationToken);
-        IReadOnlyList<LogTypeDateCount> rows = await _dates.ListByTrackAsync(userId, trackId, cancellationToken);
-        Dictionary<Guid, List<EntryDateCount>> byLogType = Group(rows);
+        Selection chosen = selection.GetValueOrThrow();
+        if (chosen.RestrictsTracks && chosen.Tracks.Count == 1)
+        {
+            Track track = chosen.Tracks[0];
+            IReadOnlyList<LogType> logTypes = await _logTypes.ListByTrackAsync(userId, track.Id, cancellationToken);
+            IReadOnlyList<LogTypeDateCount> rows = await _dates.ListByTrackAsync(userId, track.Id, cancellationToken);
+            return Result<TrackStats>.Success(Build(
+                track.Id,
+                parsed,
+                window,
+                todayDate,
+                logTypes,
+                rows,
+                new Dictionary<Guid, Track> { [track.Id] = track }));
+        }
 
+        IReadOnlyList<LogType> owned = await _logTypes.ListByUserAsync(userId, cancellationToken);
+        if (chosen.RestrictsTracks)
+        {
+            HashSet<Guid> ids = chosen.Tracks.Select(track => track.Id).ToHashSet();
+            owned = owned.Where(logType => ids.Contains(logType.TrackId)).ToList();
+        }
+
+        IReadOnlyList<LogTypeDateCount> rowsForUser = await _dates.ListByUserAsync(userId, cancellationToken);
+        Dictionary<Guid, Track> byId = chosen.Tracks.ToDictionary(track => track.Id);
+        return Result<TrackStats>.Success(Build(chosen.RequestedTrackId, parsed, window, todayDate, owned, rowsForUser, byId));
+    }
+
+    private static TrackStats Build(
+        Guid? trackId,
+        StatsPeriod period,
+        StatsWindow window,
+        DateOnly today,
+        IReadOnlyList<LogType> logTypes,
+        IReadOnlyList<LogTypeDateCount> rows,
+        IReadOnlyDictionary<Guid, Track> tracks)
+    {
+        Dictionary<Guid, List<EntryDateCount>> byLogType = Group(rows);
         List<StatsItem> items = [];
         foreach (LogType logType in logTypes)
         {
+            Track track = tracks[logType.TrackId];
             IReadOnlyList<EntryDateCount> dates = byLogType.TryGetValue(logType.Id, out List<EntryDateCount>? found)
                 ? found
                 : [];
-            LogTypeSummary summary = LogTypeStatistics.Calculate(dates, window, todayDate, logType.TrackStreaks);
+            LogTypeSummary summary = LogTypeStatistics.Calculate(dates, window, today, logType.TrackStreaks);
             items.Add(new StatsItem(
                 logType.Id,
                 logType.Name,
@@ -70,15 +106,17 @@ public sealed class StatsService : IStatsService
                 summary.LastDate,
                 summary.DaysSinceLast,
                 summary.CurrentStreak,
-                summary.LongestStreak));
+                summary.LongestStreak,
+                track.Id,
+                track.Name));
         }
 
-        return Result<TrackStats>.Success(new TrackStats(
+        return new TrackStats(
             trackId,
-            StatsPeriodNames.ToWire(parsed),
+            StatsPeriodNames.ToWire(period),
             window.Start,
             window.End,
-            items));
+            items);
     }
 
     private static Dictionary<Guid, List<EntryDateCount>> Group(IReadOnlyList<LogTypeDateCount> rows)
