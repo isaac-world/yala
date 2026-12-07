@@ -24,7 +24,7 @@ On PATCH, a field that is left out stays as it is. `note` set to null or blank c
 
 `from` and `to` are inclusive. `from` after `to` is rejected. A range longer than 366 days is rejected, so a month or a leap year fits and an open-ended history does not. The cap is the same when `trackId` is omitted.
 
-`trackId` selects tracks. Omit it to list every track of the signed-in user. Send one `trackId` to keep that track. Repeat `trackId` to combine those checked tracks and leave the others out. The order is still date, then creation time. Create, update, and delete are unchanged: a new entry still sends `logTypeId`. `logTypeId` on the list is optional. When any `trackId` is set, that log type must belong to one of those tracks. When `trackId` is omitted, the log type only has to belong to the signed-in user. A `trackId` that is not the signed-in user's rejects the whole list.
+`trackId` selects tracks. Omit it to list every track of the signed-in user. Send one `trackId` to keep that track. Repeat `trackId` to combine those checked tracks and leave the others out. Repeating the same id still means that one track. The order is still date, then creation time. Create, update, and delete are unchanged: a new entry still sends `logTypeId`. `logTypeId` on the list is optional. When any `trackId` is set, that log type must belong to one of those tracks. When `trackId` is omitted, the log type only has to belong to the signed-in user. A `trackId` that is not the signed-in user's rejects the whole list with 404 `track_not_found`.
 
 Business failures use `{ "error", "message" }`.
 
