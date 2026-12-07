@@ -11,7 +11,7 @@ public sealed record CreateEntryRequest(Guid? LogTypeId, DateOnly? Date, string?
 
 public sealed record ListEntriesRequest(
     [property: FromQuery(Name = "trackId")]
-    [property: Description("Track to list. Omit it to list every track of the signed-in user.")] Guid? TrackId,
+    [property: Description("Tracks to list. Repeat it to combine those tracks. Omit it to list every track of the signed-in user. One value keeps that track.")] Guid[]? TrackIds,
     [property: FromQuery(Name = "logTypeId")]
     [property: Description("Optional log type. It must belong to the signed-in user, and to trackId when that is set.")] Guid? LogTypeId,
     [property: FromQuery(Name = "from")]

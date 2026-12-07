@@ -12,7 +12,7 @@ All of these require a bearer access token.
 
 | Method and path | Body or query | Success |
 | --- | --- | --- |
-| `GET /api/v1/entries?trackId=&logTypeId=&from=&to=` | `from` and `to` are required. `trackId` and `logTypeId` are optional | The entries in that inclusive range, by date, then by creation |
+| `GET /api/v1/entries?trackId=&logTypeId=&from=&to=` | `from` and `to` are required. `trackId` may be repeated. `logTypeId` is optional | The entries in that inclusive range, by date, then by creation |
 | `POST /api/v1/entries` | `{ "logTypeId", "date", "note"? }` | `201` and the new entry |
 | `GET /api/v1/entries/{id}` | | One entry |
 | `PATCH /api/v1/entries/{id}` | `{ "date"?, "note"?, "logTypeId"? }` | The updated entry |
@@ -24,7 +24,7 @@ On PATCH, a field that is left out stays as it is. `note` set to null or blank c
 
 `from` and `to` are inclusive. `from` after `to` is rejected. A range longer than 366 days is rejected, so a month or a leap year fits and an open-ended history does not. The cap is the same when `trackId` is omitted.
 
-`trackId` selects one track. Omit it to list every track of the signed-in user. Create, update, and delete are unchanged: a new entry still sends `logTypeId`. `logTypeId` on the list is optional. When `trackId` is also set, that log type must belong to the track. When `trackId` is omitted, the log type only has to belong to the signed-in user.
+`trackId` selects tracks. Omit it to list every track of the signed-in user. Send one `trackId` to keep that track. Repeat `trackId` to combine those checked tracks and leave the others out. The order is still date, then creation time. Create, update, and delete are unchanged: a new entry still sends `logTypeId`. `logTypeId` on the list is optional. When any `trackId` is set, that log type must belong to one of those tracks. When `trackId` is omitted, the log type only has to belong to the signed-in user. A `trackId` that is not the signed-in user's rejects the whole list.
 
 Business failures use `{ "error", "message" }`.
 
@@ -33,7 +33,7 @@ Business failures use `{ "error", "message" }`.
 | 404 | The track, log type, or entry is not the signed-in user's |
 | 422 `invalid_date_range` | `from` is after `to` |
 | 422 `date_range_too_long` | The inclusive range is longer than 366 days |
-| 422 `different_track` | The log type is not on this track |
+| 422 `different_track` | The log type is not on a selected track |
 | 400 | The body or the required query fields fail FluentValidation (for example a missing `from` or `to`, or a note longer than 280 characters) |
 
 ## curl
@@ -45,6 +45,9 @@ curl -s "http://localhost:5080/api/v1/entries?trackId=$TRACK_ID&from=2026-11-01&
   -H "Authorization: Bearer $ACCESS_TOKEN"
 
 curl -s "http://localhost:5080/api/v1/entries?from=2026-11-01&to=2026-11-30" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+
+curl -s "http://localhost:5080/api/v1/entries?trackId=$TRACK_ID&trackId=$OTHER_TRACK_ID&from=2026-11-01&to=2026-11-30" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 
 curl -s -X POST http://localhost:5080/api/v1/entries \

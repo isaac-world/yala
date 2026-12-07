@@ -21,12 +21,12 @@ public interface ILogTypeDateReader
 public interface IStatsService
 {
     /// <summary>
-    /// Per-log-type statistics. When <paramref name="trackId"/> is null, every log type the user owns is included.
-    /// There are no combined totals.
+    /// Per-log-type statistics. When <paramref name="trackIds"/> is null or empty, every log type the user owns is included.
+    /// Several ids include only those tracks. There are no combined totals.
     /// </summary>
     Task<Result<TrackStats>> GetAsync(
         Guid userId,
-        Guid? trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         string? period,
         string? reference,
         string? today,

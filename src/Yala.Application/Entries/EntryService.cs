@@ -30,7 +30,7 @@ public sealed class EntryService : IEntryService
 
     public async Task<Result<IReadOnlyList<EntryDetails>>> ListAsync(
         Guid userId,
-        Guid? trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,
@@ -42,12 +42,13 @@ public sealed class EntryService : IEntryService
             return Result<IReadOnlyList<EntryDetails>>.Failure(range.Error);
         }
 
-        if (trackId is Guid requestedTrack
-            && await _tracks.FindByIdAsync(userId, requestedTrack, cancellationToken) is null)
+        Result<Selection> selection = await TrackSelection.ResolveAsync(_tracks, userId, trackIds, cancellationToken);
+        if (selection.IsFailure)
         {
-            return Result<IReadOnlyList<EntryDetails>>.Failure(TrackErrors.NotFound);
+            return Result<IReadOnlyList<EntryDetails>>.Failure(selection.Error);
         }
 
+        Selection chosen = selection.GetValueOrThrow();
         if (logTypeId is Guid filter)
         {
             LogType? logType = await _logTypes.FindByIdAsync(userId, filter, cancellationToken);
@@ -56,7 +57,7 @@ public sealed class EntryService : IEntryService
                 return Result<IReadOnlyList<EntryDetails>>.Failure(LogTypeErrors.NotFound);
             }
 
-            if (trackId is not null && logType.TrackId != trackId.Value)
+            if (chosen.RestrictsTracks && chosen.Tracks.All(track => track.Id != logType.TrackId))
             {
                 return Result<IReadOnlyList<EntryDetails>>.Failure(EntryErrors.DifferentTrack);
             }
@@ -64,7 +65,7 @@ public sealed class EntryService : IEntryService
 
         IReadOnlyList<TrackedEntry> entries = await _entries.ListAsync(
             userId,
-            trackId,
+            chosen.FilterIds,
             logTypeId,
             from,
             to,

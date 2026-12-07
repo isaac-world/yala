@@ -94,6 +94,83 @@ Feature: All tracks view
     And "Swim" belongs to track "Health"
     And "Swim" has a count of 1
 
+  Scenario: Checked tracks combine and an unchecked track is left out
+    Given a user "ada@example.com" with password "correct-horse"
+    When I add a log type named "Run" with color "sage" and no icon
+    And I create a track named "Health"
+    And I add a log type named "Swim" on track "Health"
+    And I create a track named "Home"
+    And I add a log type named "Cook" on track "Home"
+    And I log "Cook" on "2026-11-02" with note "soup"
+    And I log "Swim" on "2026-11-02" with note "laps"
+    And I log "Run" on "2026-11-03" with note "later"
+    And I list entries from "2026-11-01" to "2026-11-30" on tracks:
+      | name     |
+      | Health   |
+      | My Track |
+    Then the listed entries are:
+      | date       | logType | note  | track    |
+      | 2026-11-02 | Swim    | laps  | Health   |
+      | 2026-11-03 | Run     | later | My Track |
+
+  Scenario: A log type filter stays inside the checked tracks
+    Given a user "ada@example.com" with password "correct-horse"
+    When I add a log type named "Run" with color "sage" and no icon
+    And I create a track named "Health"
+    And I add a log type named "Swim" on track "Health"
+    And I create a track named "Home"
+    And I add a log type named "Cook" on track "Home"
+    And I log "Run" on "2026-11-02" with note "easy"
+    And I log "Swim" on "2026-11-03" with note "laps"
+    And I log "Cook" on "2026-11-04" with note "soup"
+    And I list entries of "Swim" from "2026-11-01" to "2026-11-30" on tracks:
+      | name     |
+      | My Track |
+      | Health   |
+    Then the listed entries are:
+      | date       | logType | note | track  |
+      | 2026-11-03 | Swim    | laps | Health |
+    When I try to list entries of "Cook" from "2026-11-01" to "2026-11-30" on tracks:
+      | name     |
+      | My Track |
+      | Health   |
+    Then the list is rejected because the log type is on another track
+
+  Scenario: Statistics for checked tracks leave the others out
+    Given a user "ada@example.com" with password "correct-horse"
+    When I create a track named "Health"
+    And I create a track named "Home"
+    And I create a track named "Empty"
+    And I reorder the tracks to:
+      | name     |
+      | Home     |
+      | Health   |
+      | My Track |
+      | Empty    |
+    And I add a log type named "Cook" on track "Home"
+    And I add a log type named "Walk" on track "Health"
+    And I add a log type named "Swim" on track "Health"
+    And I add a log type named "Rest" with no icon
+    And I add a log type named "Run" with color "sage" and no icon
+    And I log "Cook" on "2026-11-02" with no note
+    And I log "Swim" on "2026-11-02" with no note
+    And I log "Run" on "2026-11-03" with no note
+    And I ask for statistics on "2026-11-24" for tracks:
+      | name     |
+      | My Track |
+      | Health   |
+    Then the statistics have no track
+    And the statistics log types across tracks are:
+      | name | track    |
+      | Walk | Health   |
+      | Swim | Health   |
+      | Rest | My Track |
+      | Run  | My Track |
+    And "Walk" has a count of 0
+    And "Swim" has a count of 1
+    And "Rest" has a count of 0
+    And "Run" has a count of 1
+
   Scenario: One user does not see another user's entries or statistics
     Given a user "ada@example.com" with password "correct-horse"
     When I add a log type named "Run" with color "sage" and no icon

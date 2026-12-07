@@ -32,7 +32,29 @@ public sealed class AllTracksSteps
     {
         User user = CurrentUser();
         Track track = TrackNamed(user.Id, trackName);
-        return List(user, track.Id, null, from, to, expectSuccess: true);
+        return List(user, [track.Id], null, from, to, expectSuccess: true);
+    }
+
+    [When("I list entries from {string} to {string} on tracks:")]
+    public Task ListOnTracks(string from, string to, Table table)
+    {
+        return List(CurrentUser(), TrackIds(CurrentUser(), table), null, from, to, expectSuccess: true);
+    }
+
+    [When("I list entries of {string} from {string} to {string} on tracks:")]
+    public Task ListLogTypeOnTracks(string logTypeName, string from, string to, Table table)
+    {
+        User user = CurrentUser();
+        LogType logType = LogTypeNamed(user.Id, logTypeName);
+        return List(user, TrackIds(user, table), logType.Id, from, to, expectSuccess: true);
+    }
+
+    [When("I try to list entries of {string} from {string} to {string} on tracks:")]
+    public Task TryListLogTypeOnTracks(string logTypeName, string from, string to, Table table)
+    {
+        User user = CurrentUser();
+        LogType logType = LogTypeNamed(user.Id, logTypeName);
+        return List(user, TrackIds(user, table), logType.Id, from, to, expectSuccess: false);
     }
 
     [When("I list entries of {string} from {string} to {string} across every track")]
@@ -66,7 +88,14 @@ public sealed class AllTracksSteps
     {
         User user = CurrentUser();
         Track track = TrackNamed(user.Id, trackName);
-        return Ask(user, track.Id, today, expectSuccess: true);
+        return Ask(user, [track.Id], today, expectSuccess: true);
+    }
+
+    [When("I ask for statistics on {string} for tracks:")]
+    public Task AskForTracks(string today, Table table)
+    {
+        User user = CurrentUser();
+        return Ask(user, TrackIds(user, table), today, expectSuccess: true);
     }
 
     [When("I ask for statistics on {string} across every track for {string}")]
@@ -108,6 +137,12 @@ public sealed class AllTracksSteps
     public void DateRangeTooLong()
     {
         _world.LastEntryList!.Error.Should().Be(EntryErrors.DateRangeTooLong);
+    }
+
+    [Then("the list is rejected because the log type is on another track")]
+    public void LogTypeOnAnotherTrack()
+    {
+        _world.LastEntryList!.Error.Should().Be(EntryErrors.DifferentTrack);
     }
 
     [Then("the statistics have no track")]
@@ -158,11 +193,11 @@ public sealed class AllTracksSteps
         item.TrackName.Should().Be(track.Name);
     }
 
-    private async Task List(User user, Guid? trackId, Guid? logTypeId, string from, string to, bool expectSuccess)
+    private async Task List(User user, IReadOnlyCollection<Guid>? trackIds, Guid? logTypeId, string from, string to, bool expectSuccess)
     {
         _world.LastEntryList = await _world.Entries.ListAsync(
             user.Id,
-            trackId,
+            trackIds,
             logTypeId,
             ParseDate(from),
             ParseDate(to),
@@ -173,11 +208,11 @@ public sealed class AllTracksSteps
         }
     }
 
-    private async Task Ask(User user, Guid? trackId, string today, bool expectSuccess)
+    private async Task Ask(User user, IReadOnlyCollection<Guid>? trackIds, string today, bool expectSuccess)
     {
         _world.LastStats = await _world.Stats.GetAsync(
             user.Id,
-            trackId,
+            trackIds,
             null,
             null,
             today,
@@ -202,6 +237,11 @@ public sealed class AllTracksSteps
     {
         string normalized = email.Trim().ToLowerInvariant();
         return _world.Store.Users.Single(user => user.Email.Value == normalized);
+    }
+
+    private Guid[] TrackIds(User user, Table table)
+    {
+        return table.Rows.Select(row => TrackNamed(user.Id, row["name"]).Id).ToArray();
     }
 
     private Track TrackNamed(Guid userId, string name)

@@ -194,16 +194,16 @@ namespace Yala.Application.Tests.Features.Tracks
 #line 10
     await testRunner.AndAsync("I create a track named \"Workout\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table11 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table19 = new global::Reqnroll.Table(new string[] {
                             "name"});
-                table11.AddRow(new string[] {
+                table19.AddRow(new string[] {
                             "Workout"});
-                table11.AddRow(new string[] {
+                table19.AddRow(new string[] {
                             "Health"});
-                table11.AddRow(new string[] {
+                table19.AddRow(new string[] {
                             "My Track"});
 #line 11
-    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table11, "And ");
+    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table19, "And ");
 #line hidden
 #line 16
     await testRunner.ThenAsync("the tracks in order are \"Workout\", \"Health\", \"My Track\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");

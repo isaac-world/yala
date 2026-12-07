@@ -106,7 +106,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 
 - Create, read, edit, and delete. Fields: log type, calendar date (`YYYY-MM-DD`), optional note.
 - An entry can move to another date, note, or log type. The new log type must be in the same track (422 otherwise).
-- List by an inclusive date range, an optional track, and an optional log type. Sorted by date, then by creation time. Omit `trackId` to list every track of that user. When `trackId` is sent, the list stays that track. The 366-day cap stays.
+- List by an inclusive date range, optional tracks, and an optional log type. Sorted by date, then by creation time. Omit `trackId` to list every track of that user. One `trackId` stays that track. Repeat `trackId` to combine those checked tracks. The 366-day cap stays.
 
 ### 4.5 Main page and statistics
 
@@ -115,7 +115,7 @@ Auth routes ([#27](https://github.com/isaac-world/yala/issues/27)): `GET /api/v1
 - The main page is a month calendar of the default track. Weeks start on Monday. Switch track from the top bar. Previous month, next month, and a Today button.
 - Tap a day, pick a log type, add an optional note, save. Each day shows a colored marker (with icon) per logged type.
 - Stats are per log type: count for the month, the year, or all time; last date; days since; current streak; longest streak. Every log type is listed, including zeros. The client sends `today`. A log type with `trackStreaks` false still returns count, last date, and days since, and returns the two streak fields empty.
-- `GET /api/v1/stats` takes an optional `trackId`, `period` (`month`, `year`, or `all`), `ref`, and a required `today`. `ref` defaults to `today` ([#48](https://github.com/isaac-world/yala/issues/48)). Omit `trackId` to list every log type the user owns: the top-level `trackId` is null, and each item includes `trackId` and `trackName`. There are no combined totals. When `trackId` is sent, the top-level `trackId` stays set and the list stays that track.
+- `GET /api/v1/stats` takes optional repeated `trackId` values, `period` (`month`, `year`, or `all`), `ref`, and a required `today`. `ref` defaults to `today` ([#48](https://github.com/isaac-world/yala/issues/48)). Omit `trackId` to list every log type the user owns. Repeat `trackId` to combine those checked tracks. The top-level `trackId` is null unless exactly one `trackId` was sent, and each item includes `trackId` and `trackName`. There are no combined totals.
 
 ### 4.6 Export and import
 

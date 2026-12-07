@@ -20,7 +20,7 @@ public sealed class StatsService : IStatsService
 
     public async Task<Result<TrackStats>> GetAsync(
         Guid userId,
-        Guid? trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         string? period,
         string? reference,
         string? today,
@@ -43,16 +43,18 @@ public sealed class StatsService : IStatsService
         }
 
         StatsWindow window = StatsWindow.For(parsed, referenceDate);
-        if (trackId is Guid requestedTrackId)
+        Result<Selection> selection = await TrackSelection.ResolveAsync(_tracks, userId, trackIds, cancellationToken);
+        if (selection.IsFailure)
         {
-            Track? track = await _tracks.FindByIdAsync(userId, requestedTrackId, cancellationToken);
-            if (track is null)
-            {
-                return Result<TrackStats>.Failure(TrackErrors.NotFound);
-            }
+            return Result<TrackStats>.Failure(selection.Error);
+        }
 
-            IReadOnlyList<LogType> logTypes = await _logTypes.ListByTrackAsync(userId, requestedTrackId, cancellationToken);
-            IReadOnlyList<LogTypeDateCount> rows = await _dates.ListByTrackAsync(userId, requestedTrackId, cancellationToken);
+        Selection chosen = selection.GetValueOrThrow();
+        if (chosen.RestrictsTracks && chosen.Tracks.Count == 1)
+        {
+            Track track = chosen.Tracks[0];
+            IReadOnlyList<LogType> logTypes = await _logTypes.ListByTrackAsync(userId, track.Id, cancellationToken);
+            IReadOnlyList<LogTypeDateCount> rows = await _dates.ListByTrackAsync(userId, track.Id, cancellationToken);
             return Result<TrackStats>.Success(Build(
                 track.Id,
                 parsed,
@@ -63,11 +65,16 @@ public sealed class StatsService : IStatsService
                 new Dictionary<Guid, Track> { [track.Id] = track }));
         }
 
-        IReadOnlyList<Track> tracks = await _tracks.ListByUserAsync(userId, cancellationToken);
         IReadOnlyList<LogType> owned = await _logTypes.ListByUserAsync(userId, cancellationToken);
+        if (chosen.RestrictsTracks)
+        {
+            HashSet<Guid> ids = chosen.Tracks.Select(track => track.Id).ToHashSet();
+            owned = owned.Where(logType => ids.Contains(logType.TrackId)).ToList();
+        }
+
         IReadOnlyList<LogTypeDateCount> rowsForUser = await _dates.ListByUserAsync(userId, cancellationToken);
-        Dictionary<Guid, Track> byId = tracks.ToDictionary(track => track.Id);
-        return Result<TrackStats>.Success(Build(null, parsed, window, todayDate, owned, rowsForUser, byId));
+        Dictionary<Guid, Track> byId = chosen.Tracks.ToDictionary(track => track.Id);
+        return Result<TrackStats>.Success(Build(chosen.RequestedTrackId, parsed, window, todayDate, owned, rowsForUser, byId));
     }
 
     private static TrackStats Build(

@@ -38,22 +38,22 @@ For `all`, the count is every entry of that log type, including future dates. `s
 
 | Query | Required | Meaning |
 | --- | --- | --- |
-| `trackId` | No | The track to summarize. Omit it to include every log type the signed-in user owns |
+| `trackId` | No | Repeat it to combine those tracks. Omit it to include every log type the signed-in user owns. One value keeps that track |
 | `today` | Yes | The client's calendar date, `YYYY-MM-DD` |
 | `period` | No | `month`, `year`, or `all`. Defaults to `month` |
 | `ref` | No | `YYYY-MM-DD`. Defaults to `today` |
 
-The response is `{ trackId, period, start, end, logTypes }`. `trackId` is the requested track, or null when the query covers every track. `logTypes` includes types with no entries. A track with no log types adds no rows. When `trackId` is set, the list is that track's log types, in position order. When it is omitted, the list is every log type the user owns, ordered by track position, then log type position. Each item is `{ id, name, color, iconKind, iconValue, trackStreaks, count, lastDate, daysSinceLast, currentStreak, longestStreak, trackId, trackName }`. `trackId` and `trackName` are on the item in both cases. There is no combined total.
+The response is `{ trackId, period, start, end, logTypes }`. The top-level `trackId` is set when exactly one `trackId` was sent, and null when the query covers every track or a checked subset. `logTypes` includes types with no entries. A track with no log types adds no rows. One `trackId` lists that track's log types, in position order. Several `trackId` values list only those tracks, and omitting it lists every log type the user owns. Order is track position, then log type position. Each item is `{ id, name, color, iconKind, iconValue, trackStreaks, count, lastDate, daysSinceLast, currentStreak, longestStreak, trackId, trackName }`. `trackId` and `trackName` are on the item in every case. There is no combined total.
 
 `color` is a palette key. `iconKind` is `none`, `emoji`, or `text`. `iconValue` is the icon, or null when there is none. `lastDate` and `daysSinceLast` are null when there is no entry on or before `today`. `daysSinceLast` is 0 when the last entry is `today`.
 
-The dates are loaded in one grouped query (log type, date, and how many entries fall on that date), not one query per log type. A single track uses that track. Every track uses the same grouping for the signed-in user.
+The dates are loaded in one grouped query (log type, date, and how many entries fall on that date), not one query per log type. A single track uses that track. Every track, or a checked subset, uses the same grouping for the signed-in user and then keeps the selected tracks.
 
 Business failures use `{ "error", "message" }`.
 
 | Status | When |
 | --- | --- |
-| 404 `track_not_found` | `trackId` was sent and is not the signed-in user's |
+| 404 `track_not_found` | A `trackId` was sent and is not the signed-in user's. The whole response is rejected |
 | 422 `invalid_period` | `period` is not `month`, `year`, or `all` |
 | 422 `invalid_date` | `today` is missing, or `today` or `ref` is not `YYYY-MM-DD` |
 | 401 | No signed-in user |
@@ -83,5 +83,8 @@ curl -s "http://localhost:5080/api/v1/stats?trackId=$TRACK_ID&period=all&today=2
   -H "Authorization: Bearer $ACCESS_TOKEN"
 
 curl -s "http://localhost:5080/api/v1/stats?today=2026-11-24" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+
+curl -s "http://localhost:5080/api/v1/stats?trackId=$TRACK_ID&trackId=$OTHER_TRACK_ID&today=2026-11-24" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```

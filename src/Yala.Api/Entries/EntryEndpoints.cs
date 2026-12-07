@@ -21,7 +21,7 @@ public static class EntryEndpoints
             .WithDescription(
                 "from and to are required. The range is at most 366 days. "
                 + "Omit trackId to list every track of the signed-in user. "
-                + "When trackId is sent, the list stays that track. "
+                + "Repeat trackId to combine those checked tracks. One trackId keeps that track. "
                 + "logTypeId is an optional filter. "
                 + "Entries are sorted by date, then by creation time. Each entry includes its trackId.")
             .Produces<IReadOnlyList<EntryResponse>>()
@@ -77,7 +77,7 @@ public static class EntryEndpoints
 
         Result<IReadOnlyList<EntryDetails>> result = await entries.ListAsync(
             userId.Value,
-            request.TrackId,
+            request.TrackIds,
             request.LogTypeId,
             request.From!.Value,
             request.To!.Value,

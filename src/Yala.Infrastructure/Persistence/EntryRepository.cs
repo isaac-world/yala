@@ -32,7 +32,7 @@ public sealed class EntryRepository : IEntryRepository
 
     public async Task<IReadOnlyList<TrackedEntry>> ListAsync(
         Guid userId,
-        Guid? trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,
@@ -40,18 +40,25 @@ public sealed class EntryRepository : IEntryRepository
     {
         DateOnly start = from;
         DateOnly end = to;
-        Guid? trackFilter = trackId;
+        Guid[]? trackFilter = trackIds is { Count: > 0 } ? trackIds.Distinct().ToArray() : null;
         Guid? typeFilter = logTypeId;
-        List<EntryListRow> rows = await (
+        var query =
             from entry in _database.Entries
             join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
             join track in _database.Tracks on logType.TrackId equals track.Id
             where track.UserId == userId
-                && (trackFilter == null || track.Id == trackFilter)
                 && (typeFilter == null || entry.LogTypeId == typeFilter)
                 && entry.Date >= start
                 && entry.Date <= end
-            select new EntryListRow { Entry = entry, TrackId = track.Id }).ToListAsync(cancellationToken);
+            select new { entry, TrackId = track.Id };
+        if (trackFilter is not null)
+        {
+            query = query.Where(row => trackFilter.Contains(row.TrackId));
+        }
+
+        List<EntryListRow> rows = await query
+            .Select(row => new EntryListRow { Entry = row.entry, TrackId = row.TrackId })
+            .ToListAsync(cancellationToken);
 
         // SQLite cannot ORDER BY a DateTimeOffset. The range is at most 366 days, so creation order is applied here.
         return rows

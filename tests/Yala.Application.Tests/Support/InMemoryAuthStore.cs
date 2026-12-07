@@ -206,17 +206,18 @@ public sealed class InMemoryAuthStore :
 
     public Task<IReadOnlyList<TrackedEntry>> ListAsync(
         Guid userId,
-        Guid? trackId,
+        IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
         DateOnly from,
         DateOnly to,
         CancellationToken cancellationToken)
     {
+        HashSet<Guid>? selected = trackIds is { Count: > 0 } ? trackIds.ToHashSet() : null;
         Dictionary<Guid, Guid> logTypeTracks = _logTypes
             .Where(logType => _tracks.Any(track =>
                 track.Id == logType.TrackId
                 && track.UserId == userId
-                && (trackId is null || track.Id == trackId)))
+                && (selected is null || selected.Contains(track.Id))))
             .ToDictionary(logType => logType.Id, logType => logType.TrackId);
         if (logTypeId is Guid filter && !logTypeTracks.ContainsKey(filter))
         {

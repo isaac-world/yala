@@ -221,6 +221,43 @@ public sealed class StatsEndpointTests
         Names(one).Should().Equal("Swim", "Walk");
         Item(one, "Swim").GetProperty("trackName").GetString().Should().Be("Health");
         Item(one, "Walk").GetProperty("count").GetInt32().Should().Be(0);
+
+        JsonElement repeated = await ReadStatsAsync(api, $"/api/v1/stats?trackId={health}&trackId={health}&today=2026-11-24");
+        repeated.GetProperty("trackId").GetGuid().Should().Be(health);
+        Names(repeated).Should().Equal("Swim", "Walk");
+    }
+
+    [Fact]
+    public async Task GetStats_CheckedTracks_ReturnsOnlyThoseLogTypes()
+    {
+        await using AuthTest api = new();
+        await SignInAsync(api, "ada@example.com");
+        Guid mine = await DefaultTrackIdAsync(api);
+        Guid health = await CreateTrackAsync(api, "Health");
+        Guid home = await CreateTrackAsync(api, "Home");
+        Guid empty = await CreateTrackAsync(api, "Empty");
+        using HttpResponseMessage order = await api.Client.PutAsJsonAsync(
+            "/api/v1/tracks/order",
+            new { trackIds = new[] { home, health, mine, empty } },
+            Json);
+        order.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await CreateLogTypeAsync(api, home, "Cook", "clay", "none", null, null);
+        Guid walk = await CreateLogTypeAsync(api, health, "Walk", "amber", "none", null, null);
+        Guid swim = await CreateLogTypeAsync(api, health, "Swim", "lake", "none", null, null);
+        Guid rest = await CreateLogTypeAsync(api, mine, "Rest", "lilac", "none", null, null);
+        await CreateEntryAsync(api, swim, "2026-11-02");
+
+        JsonElement body = await ReadStatsAsync(api, $"/api/v1/stats?trackId={mine}&trackId={health}&today=2026-11-24");
+
+        body.GetProperty("trackId").ValueKind.Should().Be(JsonValueKind.Null);
+        Names(body).Should().Equal("Walk", "Swim", "Rest");
+        Item(body, "Walk").GetProperty("id").GetGuid().Should().Be(walk);
+        Item(body, "Walk").GetProperty("trackId").GetGuid().Should().Be(health);
+        Item(body, "Walk").GetProperty("count").GetInt32().Should().Be(0);
+        Item(body, "Swim").GetProperty("count").GetInt32().Should().Be(1);
+        Item(body, "Rest").GetProperty("id").GetGuid().Should().Be(rest);
+        Item(body, "Rest").GetProperty("trackName").GetString().Should().Be("My Track");
     }
 
     [Fact]
@@ -254,6 +291,11 @@ public sealed class StatsEndpointTests
             $"/api/v1/stats?trackId={adaTrack}&today=2026-11-24");
         hidden.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await AuthTest.ReadAsync(hidden)).GetProperty("error").GetString().Should().Be("track_not_found");
+
+        using HttpResponseMessage mixed = await api.Client.GetAsync(
+            $"/api/v1/stats?trackId={beaTrack}&trackId={adaTrack}&today=2026-11-24");
+        mixed.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AuthTest.ReadAsync(mixed)).GetProperty("error").GetString().Should().Be("track_not_found");
 
         JsonElement own = await ReadStatsAsync(api, $"/api/v1/stats?trackId={beaTrack}&today=2026-11-24");
         own.GetProperty("trackId").GetGuid().Should().Be(beaTrack);
@@ -299,6 +341,7 @@ public sealed class StatsEndpointTests
         document.Should().Contain("\"ref\"");
         document.Should().Contain("trackName");
         document.Should().Contain("Omit it to include every log type the signed-in user owns.");
+        document.Should().Contain("Repeat it to combine those tracks.");
 
         using JsonDocument parsed = JsonDocument.Parse(document);
         JsonElement stats = parsed.RootElement.GetProperty("paths").GetProperty("/api/v1/stats").GetProperty("get");
@@ -306,6 +349,7 @@ public sealed class StatsEndpointTests
             .Single(parameter => string.Equals(parameter.GetProperty("name").GetString(), "trackId", StringComparison.OrdinalIgnoreCase));
         bool required = trackId.TryGetProperty("required", out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
         required.Should().BeFalse();
+        trackId.GetProperty("schema").GetProperty("type").GetString().Should().Be("array");
 
         JsonElement responseSchema = StatsResponseSchema(parsed.RootElement);
         JsonElement responseTrackId = responseSchema.GetProperty("properties").GetProperty("trackId");

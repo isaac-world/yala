@@ -141,7 +141,7 @@ public sealed class StatisticsSteps
         Track track = _world.Store.Tracks.Single(item => item.UserId == user.Id && item.IsDefault);
         _world.LastStats = await _world.Stats.GetAsync(
             user.Id,
-            track.Id,
+            [track.Id],
             period,
             reference,
             today,

@@ -133,6 +133,76 @@ public sealed class EntryEndpointTests
     }
 
     [Fact]
+    public async Task ListEntries_CheckedTracks_CombinesThoseTracksAndLeavesTheOthersOut()
+    {
+        await using AuthTest api = new();
+        await SignInAsync(api, "ada@example.com");
+        Guid mine = await DefaultTrackIdAsync(api);
+        Guid health = await CreateTrackAsync(api, "Health");
+        Guid home = await CreateTrackAsync(api, "Home");
+        Guid run = await CreateLogTypeAsync(api, mine, "Run");
+        Guid swim = await CreateLogTypeAsync(api, health, "Swim");
+        Guid cook = await CreateLogTypeAsync(api, home, "Cook");
+        await CreateEntryAsync(api, cook, "2026-11-02", "soup");
+        await CreateEntryAsync(api, swim, "2026-11-02", "laps");
+        await Task.Delay(30);
+        await CreateEntryAsync(api, run, "2026-11-03", "later");
+
+        using HttpResponseMessage response = await api.Client.GetAsync(
+            $"/api/v1/entries?trackId={health}&trackId={mine}&from=2026-11-01&to=2026-11-30");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        JsonElement body = await AuthTest.ReadAsync(response);
+        Notes(body).Should().Equal("laps", "later");
+        body[0].GetProperty("trackId").GetGuid().Should().Be(health);
+        body[1].GetProperty("trackId").GetGuid().Should().Be(mine);
+
+        using HttpResponseMessage swimOnly = await api.Client.GetAsync(
+            $"/api/v1/entries?trackId={mine}&trackId={health}&logTypeId={swim}&from=2026-11-01&to=2026-11-30");
+        swimOnly.StatusCode.Should().Be(HttpStatusCode.OK);
+        Notes(await AuthTest.ReadAsync(swimOnly)).Should().Equal("laps");
+
+        using HttpResponseMessage cookOnUnchecked = await api.Client.GetAsync(
+            $"/api/v1/entries?trackId={mine}&trackId={health}&logTypeId={cook}&from=2026-11-01&to=2026-11-30");
+        cookOnUnchecked.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await AuthTest.ReadAsync(cookOnUnchecked)).GetProperty("error").GetString().Should().Be("different_track");
+    }
+
+    [Fact]
+    public async Task ListEntries_CheckedTracks_AnotherUsersId_Returns404()
+    {
+        await using AuthTest api = new();
+        string ada = await SignInAsync(api, "ada@example.com");
+        Guid adaTrack = await DefaultTrackIdAsync(api);
+        Guid adaRun = await CreateLogTypeAsync(api, adaTrack, "Run");
+        await CreateEntryAsync(api, adaRun, "2026-11-02", "easy");
+
+        string bea = await SignInAsync(api, "bea@example.com");
+        AuthTest.UseBearer(api.Client, bea);
+        Guid beaTrack = await DefaultTrackIdAsync(api);
+
+        using HttpResponseMessage mixed = await api.Client.GetAsync(
+            $"/api/v1/entries?trackId={beaTrack}&trackId={adaTrack}&from=2026-11-01&to=2026-11-30");
+        mixed.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AuthTest.ReadAsync(mixed)).GetProperty("error").GetString().Should().Be("track_not_found");
+
+        AuthTest.UseBearer(api.Client, ada);
+        Notes(await ReadAsync(api, "/api/v1/entries?from=2026-11-01&to=2026-11-30")).Should().Equal("easy");
+    }
+
+    [Fact]
+    public async Task ListEntries_EmptyTrackId_Returns400()
+    {
+        await using AuthTest api = new();
+        await SignInAsync(api, "ada@example.com");
+
+        using HttpResponseMessage response = await api.Client.GetAsync(
+            "/api/v1/entries?trackId=00000000-0000-0000-0000-000000000000&from=2026-11-01&to=2026-11-30");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task ListEntries_WithoutTrack_FromAfterTo_Returns422()
     {
         await using AuthTest api = new();
@@ -497,6 +567,8 @@ public sealed class EntryEndpointTests
 
         (await api.Client.GetAsync($"/api/v1/entries?trackId={adaTrack}&from=2026-11-01&to=2026-11-30")).StatusCode
             .Should().Be(HttpStatusCode.NotFound);
+        (await api.Client.GetAsync($"/api/v1/entries?trackId={beaTrack}&trackId={adaTrack}&from=2026-11-01&to=2026-11-30")).StatusCode
+            .Should().Be(HttpStatusCode.NotFound);
         (await api.Client.GetAsync($"/api/v1/entries/{adaEntry}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await PatchAsync(api, $"/api/v1/entries/{adaEntry}", new { note = "stolen" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await api.Client.DeleteAsync($"/api/v1/entries/{adaEntry}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -532,11 +604,13 @@ public sealed class EntryEndpointTests
         document.Should().Contain("\"date\"");
         document.Should().Contain("\"note\"");
         document.Should().Contain("Omit it to list every track of the signed-in user.");
+        document.Should().Contain("Repeat it to combine those tracks.");
 
         using JsonDocument parsed = JsonDocument.Parse(document);
         JsonElement list = parsed.RootElement.GetProperty("paths").GetProperty("/api/v1/entries").GetProperty("get");
         JsonElement trackId = QueryParameter(list, "trackId");
         IsRequired(trackId).Should().BeFalse();
+        trackId.GetProperty("schema").GetProperty("type").GetString().Should().Be("array");
         IsRequired(QueryParameter(list, "from")).Should().BeTrue();
         IsRequired(QueryParameter(list, "to")).Should().BeTrue();
         IsRequired(QueryParameter(list, "logTypeId")).Should().BeFalse();

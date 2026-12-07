@@ -52,6 +52,9 @@ public sealed class ListEntriesRequestValidator : AbstractValidator<ListEntriesR
 {
     public ListEntriesRequestValidator()
     {
+        RuleForEach(request => request.TrackIds)
+            .NotEmpty()
+            .WithMessage("A track id must be a UUID.");
         RuleFor(request => request.From)
             .NotNull()
             .WithMessage("A start date is required.");

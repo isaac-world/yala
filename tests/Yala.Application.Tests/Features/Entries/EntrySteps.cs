@@ -83,7 +83,7 @@ public sealed class EntrySteps
         Track track = DefaultTrack(user.Id);
         _world.LastEntryList = await _world.Entries.ListAsync(
             user.Id,
-            track.Id,
+            [track.Id],
             null,
             ParseDate(from),
             ParseDate(to),
