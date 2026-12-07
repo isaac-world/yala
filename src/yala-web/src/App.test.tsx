@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 
 import { refreshTokenStorageKey } from './api/storage.ts'
 import { App } from './App.tsx'
+import { copy } from './copy.ts'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -11,7 +12,7 @@ function json(body: unknown, status = 200) {
   })
 }
 
-test('renders the calendar shell and the server status', async () => {
+function stubSignedInApi(health: () => Response | Promise<Response>) {
   const payload = btoa(JSON.stringify({ email: 'ada@example.com' })).replaceAll('=', '')
   localStorage.setItem(refreshTokenStorageKey, 'stored-refresh')
   vi.stubGlobal(
@@ -26,7 +27,7 @@ test('renders the calendar shell and the server status', async () => {
         return json({ authenticated: true, email: 'ada@example.com', registrationOpen: true })
       }
       if (path === '/health') {
-        return json({ status: 'ok' })
+        return health()
       }
       if (path === '/api/v1/tracks') {
         return json([
@@ -61,10 +62,48 @@ test('renders the calendar shell and the server status', async () => {
       throw new Error(`Unhandled ${method} ${path}`)
     }),
   )
+}
+
+function expectStatus(label: string, detail: string) {
+  expect(screen.getAllByText(label)).toHaveLength(2)
+  const statuses = screen.getAllByLabelText(detail)
+  expect(statuses).toHaveLength(2)
+  for (const status of statuses) {
+    expect(status).toHaveAttribute('title', detail)
+    expect(status).toHaveAttribute('tabindex', '0')
+    expect(status).toHaveTextContent(label)
+  }
+}
+
+test('shows a server online label with an explanation', async () => {
+  stubSignedInApi(() => json({ status: 'ok' }))
 
   render(<App />)
 
   expect((await screen.findAllByText('YALA')).length).toBeGreaterThan(0)
   expect(await screen.findByRole('button', { name: 'Log today' })).toBeInTheDocument()
-  expect((await screen.findAllByText('Online')).length).toBeGreaterThan(0)
+  await screen.findAllByLabelText(copy.status.onlineDetail)
+  expectStatus(copy.status.online, copy.status.onlineDetail)
+  expect(screen.queryByText(copy.status.offline)).not.toBeInTheDocument()
+})
+
+test('shows a server offline label when the server cannot be reached', async () => {
+  stubSignedInApi(() => {
+    throw new TypeError('offline')
+  })
+
+  render(<App />)
+
+  await screen.findAllByLabelText(copy.status.offlineDetail)
+  expectStatus(copy.status.offline, copy.status.offlineDetail)
+  expect(screen.queryByText(copy.status.online)).not.toBeInTheDocument()
+})
+
+test('shows a server offline label when the health check is not ok', async () => {
+  stubSignedInApi(() => json({ status: 'down' }))
+
+  render(<App />)
+
+  await screen.findAllByLabelText(copy.status.offlineDetail)
+  expectStatus(copy.status.offline, copy.status.offlineDetail)
 })

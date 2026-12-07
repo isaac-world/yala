@@ -21,7 +21,13 @@ async function readHealth(): Promise<{ status: string }> {
   return (await response.json()) as { status: string }
 }
 
-function Status() {
+const tooltipClass = [
+  'pointer-events-none absolute start-0 z-10 hidden max-w-[calc(100vw-var(--spacing-8))] rounded-md border border-line bg-surface-1 p-3 text-start text-small text-ink',
+  'top-full mt-2 w-[calc(var(--spacing-14)*5)] group-hover:block group-focus:block group-focus-visible:block',
+  'lg:bottom-full lg:top-auto lg:mt-0 lg:mb-2 lg:w-[calc(var(--spacing-14)*3)]',
+].join(' ')
+
+function ServerStatus() {
   const health = useQuery({
     queryKey: ['health'],
     queryFn: readHealth,
@@ -32,15 +38,23 @@ function Status() {
     return <Skeleton className="h-4 w-14" />
   }
 
-  if (health.isError || health.data.status !== 'ok') {
-    return <p className="max-w-full text-small text-danger">{copy.status.offline}</p>
-  }
+  const online = !health.isError && health.data?.status === 'ok'
+  const label = online ? copy.status.online : copy.status.offline
+  const detail = online ? copy.status.onlineDetail : copy.status.offlineDetail
 
   return (
-    <p className="inline-flex min-h-touch items-center gap-2 text-small text-muted">
-      <span className="size-dot rounded-full bg-success" aria-hidden="true" />
-      {copy.status.online}
-    </p>
+    <span
+      tabIndex={0}
+      title={detail}
+      aria-label={detail}
+      className="group relative inline-flex min-h-touch max-w-full items-center gap-2 rounded-md text-small text-muted outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span className={`size-dot shrink-0 rounded-full ${online ? 'bg-success' : 'bg-danger'}`} aria-hidden="true" />
+      <span>{label}</span>
+      <span aria-hidden="true" className={tooltipClass}>
+        {detail}
+      </span>
+    </span>
   )
 }
 
@@ -68,18 +82,6 @@ function Navigation({ labelled }: { labelled: boolean }) {
   )
 }
 
-function PhoneOffline() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: readHealth,
-    retry: false,
-  })
-  if (health.isPending || health.data?.status === 'ok') {
-    return null
-  }
-  return <p className="ps-4 pe-4 py-2 text-small text-danger lg:hidden">{copy.status.offline}</p>
-}
-
 export function AppShell() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-ink lg:flex-row">
@@ -88,12 +90,14 @@ export function AppShell() {
           <Navigation labelled />
         </nav>
         <div className="mt-auto ps-2 pe-2">
-          <Status />
+          <ServerStatus />
         </div>
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar />
-        <PhoneOffline />
+        <div className="relative z-10 ps-4 pe-4 lg:hidden">
+          <ServerStatus />
+        </div>
         <main className="min-h-0 flex-1 overflow-auto ps-4 pe-4 py-3 lg:ps-8 lg:pe-8 lg:py-8">
           <Outlet />
         </main>
