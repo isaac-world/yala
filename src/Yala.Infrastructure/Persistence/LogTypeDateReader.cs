@@ -30,4 +30,20 @@ public sealed class LogTypeDateReader : ILogTypeDateReader
 
         return rows;
     }
+
+    public async Task<IReadOnlyList<LogTypeDateCount>> ListByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        List<LogTypeDateCount> rows = await (
+            from entry in _database.Entries
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId
+            group entry by new { entry.LogTypeId, entry.Date } into days
+            select new LogTypeDateCount(days.Key.LogTypeId, days.Key.Date, days.Count()))
+            .ToListAsync(cancellationToken);
+
+        return rows;
+    }
 }

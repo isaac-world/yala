@@ -83,7 +83,7 @@ public sealed class EntrySteps
         Track track = DefaultTrack(user.Id);
         _world.LastEntryList = await _world.Entries.ListAsync(
             user.Id,
-            track.Id,
+            [track.Id],
             null,
             ParseDate(from),
             ParseDate(to),
@@ -167,15 +167,21 @@ public sealed class EntrySteps
     [Then("the listed entries are:")]
     public void ListedEntriesAre(Table table)
     {
+        User user = CurrentUser();
         IReadOnlyList<EntryDetails> listed = _world.LastEntryList!.GetValueOrThrow();
         listed.Should().HaveCount(table.RowCount);
+        bool hasTrack = table.ContainsColumn("track");
         for (int index = 0; index < table.RowCount; index++)
         {
             DataTableRow row = table.Rows[index];
             EntryDetails entry = listed[index];
             entry.Date.Should().Be(ParseDate(row["date"]));
-            LogTypeNamed(CurrentUser().Id, row["logType"]).Id.Should().Be(entry.LogTypeId);
+            LogTypeNamed(user.Id, row["logType"]).Id.Should().Be(entry.LogTypeId);
             entry.Note.Should().Be(row["note"]);
+            if (hasTrack)
+            {
+                TrackNamed(user.Id, row["track"]).Id.Should().Be(entry.TrackId);
+            }
         }
     }
 
@@ -218,6 +224,11 @@ public sealed class EntrySteps
     private Track DefaultTrack(Guid userId)
     {
         return _world.Store.Tracks.Single(track => track.UserId == userId && track.IsDefault);
+    }
+
+    private Track TrackNamed(Guid userId, string name)
+    {
+        return _world.Store.Tracks.Single(track => track.UserId == userId && track.Name == name);
     }
 
     private LogType LogTypeNamed(Guid userId, string name)

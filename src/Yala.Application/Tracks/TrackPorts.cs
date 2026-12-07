@@ -22,6 +22,12 @@ public interface ILogTypeRepository
 
     Task<IReadOnlyList<LogType>> ListByTrackAsync(Guid userId, Guid trackId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Every log type the user owns, ordered by track position, then log type position.
+    /// A track with no log types adds no rows.
+    /// </summary>
+    Task<IReadOnlyList<LogType>> ListByUserAsync(Guid userId, CancellationToken cancellationToken);
+
     Task<LogType?> FindByIdAsync(Guid userId, Guid logTypeId, CancellationToken cancellationToken);
 
     Task<IReadOnlyDictionary<Guid, int>> CountByTracksAsync(
