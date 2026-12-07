@@ -2,7 +2,7 @@
 
 This is the visual language for the web app. The token values live in [`design/tokens.json`](../../design/tokens.json). How those values are shaped is in [tokens.md](tokens.md). The decision is [ADR 0003](../architecture/adr-0003-design-tokens-and-themes.md).
 
-The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be checked. Ideas here are our own. Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source.
+The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be checked. Ideas here are our own. Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source. Ideas from those apps are fine. The implementation is ours.
 
 ## Principles
 
@@ -79,6 +79,28 @@ Quiet Iris light info `#3878AA` on canvas is 4.38:1 and on white is 4.73:1. Dusk
 Muted text is about 6:1 on canvas. Ink is about 16:1. Accent on `onAccent` is 6.62:1 in Quiet Iris light, 7.83:1 in Quiet Iris dark, 7.15:1 in Dusk Plum light, and 8.46:1 in Dusk Plum dark. Dark tertiary clears 4.5:1 (5.40:1 Quiet Iris, 5.55:1 Dusk Plum).
 
 Log-type colors sit close to each other. The closest Quiet Iris light pair, amber and rose, is about 1:1. A swatch without the name is not enough for someone who cannot separate those hues. Light log colors also fail as small text: sage on white is 4.36:1. Draw them as swatches and set the name in ink. Dark log colors on the dark canvas are all above 7:1.
+
+## Web app behaviour
+
+[#7](https://github.com/isaac-world/yala/issues/7), [#53](https://github.com/isaac-world/yala/issues/53), [#61](https://github.com/isaac-world/yala/issues/61)
+
+- Every screen works at about 390px and 1280px wide. Touch targets are at least 44px on the web, and at least 48dp on Android later. An icon button has a visible label.
+- English only. Light and dark appearance, switched at runtime. See [UI and UX](#ui-and-ux).
+- Destructive actions (delete entry, log type, track, and import) go through one confirm dialog that states the counts. Cancel is the default focus.
+- Every list has loading, empty, and error states.
+
+The v1 checklist that includes these rules is in [Requirements](../requirements.md#web-app-behaviour).
+
+## UI and UX
+
+The visual rules live here. Token roles and the generator live in [tokens.md](tokens.md). The decision is [ADR 0003](../architecture/adr-0003-design-tokens-and-themes.md).
+
+- `design/tokens.json` is the source of truth. Components use the generated semantic tokens. Do not put raw hex, raw px, or raw durations in a component.
+- A theme is data. Add it to the token file and regenerate. Do not branch components on a theme id.
+- Quiet Iris is the default. Dark values are their own colors, not an inversion of light.
+- The calendar day is the hero. Tap a day, pick a log type, add an optional note, and save. Today is an accent ring, so the filled button on the calendar is "Log today".
+- A pull request that changes the web UI fills in the checklist in [`.github/pull_request_template.md`](../../.github/pull_request_template.md). That includes light and dark, phone and desktop, 200% text, and screenshots.
+- Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source. Ideas from those apps are fine. The implementation is ours.
 
 ## Brand
 
