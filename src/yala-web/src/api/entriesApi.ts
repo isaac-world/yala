@@ -1,6 +1,7 @@
+import { spanSearchWindows } from '../calendar/dates.ts'
+import { copy } from '../copy.ts'
 import { authApi } from './authApi.ts'
 import { ApiError } from './errors.ts'
-import { copy } from '../copy.ts'
 
 export type Entry = {
   id: string
@@ -10,12 +11,24 @@ export type Entry = {
   note: string | null
   createdAt: string
   updatedAt: string
+  rangeId: string | null
+}
+
+export type EntryRangeResult = {
+  rangeId: string | null
+  created: Entry[]
+  createdCount: number
+  skippedCount: number
 }
 
 export type EntryWrite = {
   logTypeId: string
   date: string
   note: string | null
+}
+
+export type EntryRangeWrite = EntryWrite & {
+  endDate: string
 }
 
 export type EntryPatch = {
@@ -57,6 +70,20 @@ function readString(value: unknown): string {
   return value
 }
 
+function readRangeId(body: Record<string, unknown>): string | null {
+  if (!Object.hasOwn(body, 'rangeId') || body.rangeId === null) {
+    return null
+  }
+  return readString(body.rangeId)
+}
+
+function readCount(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    invalidResponse()
+  }
+  return value
+}
+
 export function noteOrNull(value: string | null | undefined): string | null {
   if (value == null) {
     return null
@@ -92,6 +119,19 @@ export function readEntry(body: unknown): Entry {
     note,
     createdAt: readString(body.createdAt),
     updatedAt: readString(body.updatedAt),
+    rangeId: readRangeId(body),
+  }
+}
+
+export function readEntryRange(body: unknown): EntryRangeResult {
+  if (!isRecord(body) || !Array.isArray(body.created)) {
+    invalidResponse()
+  }
+  return {
+    rangeId: readRangeId(body),
+    created: body.created.map(readEntry),
+    createdCount: readCount(body.createdCount),
+    skippedCount: readCount(body.skippedCount),
   }
 }
 
@@ -132,6 +172,39 @@ export function createEntry(input: EntryWrite) {
     .then(readEntry)
 }
 
+export function createEntryRange(input: EntryRangeWrite) {
+  return authApi
+    .request<unknown>('/api/v1/entries/range', {
+      method: 'POST',
+      body: {
+        logTypeId: input.logTypeId,
+        date: input.date,
+        endDate: input.endDate,
+        note: noteOrNull(input.note),
+      },
+    })
+    .then(readEntryRange)
+}
+
+export async function countRangeMembers(trackId: string, date: string, rangeId: string) {
+  const windows = spanSearchWindows(date)
+  if (!windows) {
+    return 0
+  }
+  const lists = await Promise.all(
+    windows.map((window) => listEntries({ trackIds: [trackId], from: window.from, to: window.to })),
+  )
+  const ids = new Set<string>()
+  for (const list of lists) {
+    for (const entry of list) {
+      if (entry.rangeId === rangeId) {
+        ids.add(entry.id)
+      }
+    }
+  }
+  return ids.size
+}
+
 export function getEntry(id: string) {
   return authApi.request<unknown>(entryPath(id)).then(readEntry)
 }
@@ -152,4 +225,8 @@ export function updateEntry(id: string, patch: EntryPatch) {
 
 export function deleteEntry(id: string) {
   return authApi.request<void>(entryPath(id), { method: 'DELETE' })
+}
+
+export function deleteEntryRange(id: string) {
+  return authApi.request<void>(`${entryPath(id)}/range`, { method: 'DELETE' })
 }

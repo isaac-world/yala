@@ -4,7 +4,15 @@ import type { ReactNode } from 'react'
 import { expect, test, vi } from 'vitest'
 
 import { useLogTypes, useTracks } from '../tracks/hooks.ts'
-import { useCreateEntry, useDeleteEntry, useEntries, useEntry, useUpdateEntry } from './hooks.ts'
+import {
+  useCreateEntry,
+  useCreateEntryRange,
+  useDeleteEntry,
+  useDeleteEntryRange,
+  useEntries,
+  useEntry,
+  useUpdateEntry,
+} from './hooks.ts'
 
 const trackId = '11111111-1111-7111-8111-111111111111'
 const runId = '33333333-3333-7333-8333-333333333333'
@@ -40,6 +48,7 @@ type EntryRow = {
   note: string | null
   createdAt: string
   updatedAt: string
+  rangeId?: string | null
 }
 
 type World = {
@@ -328,6 +337,8 @@ test('useUpdateEntry moves a cached entry and useDeleteEntry drops it', async ()
     trackId,
     logTypeId: sleepId,
     previousLogTypeId: runId,
+    previousDate: '2026-11-02',
+    previousNote: 'easy',
     date: '2026-11-20',
     note: '  longer  ',
   })
@@ -347,4 +358,118 @@ test('useUpdateEntry moves a cached entry and useDeleteEntry drops it', async ()
   await waitFor(() => expect(result.current.entries.data).toEqual([]))
   expect(result.current.tracks.data?.[0]?.entryCount).toBe(0)
   expect(result.current.logTypes.data?.every((item) => item.entryCount === 0)).toBe(true)
+})
+
+test('useUpdateEntry sends only the note and keeps rangeId', async () => {
+  const state = world()
+  const rangeId = 'cccccccc-cccc-7ccc-8ccc-cccccccccccc'
+  state.entries[0]!.rangeId = rangeId
+  let patch: Record<string, unknown> | null = null
+  install(state, (method, path, body) => {
+    if (method === 'PATCH' && path === `/api/v1/entries/${entryId}`) {
+      patch = body
+      const current = state.entries[0]
+      if (!current) {
+        return json({ message: 'Entry not found.' }, 404)
+      }
+      current.note = typeof body?.note === 'string' ? body.note : current.note
+      current.updatedAt = '2026-11-03T00:00:00Z'
+      return json(current)
+    }
+    return undefined
+  })
+  const { result } = renderHook(
+    () => ({
+      entries: useEntries(trackId, '2026-11-01', '2026-11-30'),
+      update: useUpdateEntry(),
+    }),
+    { wrapper: wrapper() },
+  )
+
+  await waitFor(() => expect(result.current.entries.data?.[0]?.rangeId).toBe(rangeId))
+  result.current.update.mutate({
+    id: entryId,
+    trackId,
+    logTypeId: runId,
+    previousLogTypeId: runId,
+    previousDate: '2026-11-02',
+    previousNote: 'easy',
+    date: '2026-11-02',
+    note: 'longer',
+  })
+  await waitFor(() => expect(patch).toEqual({ note: 'longer' }))
+  expect(result.current.entries.data?.[0]).toMatchObject({ note: 'longer', rangeId })
+})
+
+test('useCreateEntryRange skips a cached day and useDeleteEntryRange drops the group', async () => {
+  const state = world()
+  const rangeId = 'cccccccc-cccc-7ccc-8ccc-cccccccccccc'
+  state.entries[0]!.rangeId = rangeId
+  state.entries.push({
+    id: '66666666-6666-7666-8666-666666666666',
+    trackId,
+    logTypeId: runId,
+    date: '2026-11-03',
+    note: 'vacation',
+    createdAt: '2026-11-03T08:00:00Z',
+    updatedAt: '2026-11-03T08:00:00Z',
+    rangeId,
+  })
+  state.track.entryCount = 2
+  state.logTypes[0]!.entryCount = 2
+  let rangeBody: Record<string, unknown> | null = null
+  install(state, (method, path, body) => {
+    if (method === 'POST' && path === '/api/v1/entries/range') {
+      rangeBody = body
+      const created: EntryRow = {
+        id: '77777777-7777-7777-8777-777777777777',
+        trackId,
+        logTypeId: runId,
+        date: '2026-11-04',
+        note: 'vacation',
+        createdAt: '2026-11-04T08:00:00Z',
+        updatedAt: '2026-11-04T08:00:00Z',
+        rangeId,
+      }
+      state.entries.push(created)
+      state.track.entryCount += 1
+      state.logTypes[0]!.entryCount += 1
+      return json({ rangeId, created: [created], createdCount: 1, skippedCount: 2 }, 201)
+    }
+    if (method === 'DELETE' && path === `/api/v1/entries/${entryId}/range`) {
+      state.entries = state.entries.filter((entry) => entry.rangeId !== rangeId)
+      state.track.entryCount = 0
+      state.logTypes[0]!.entryCount = 0
+      return new Response(null, { status: 204 })
+    }
+    return undefined
+  })
+  const { result } = renderHook(
+    () => ({
+      tracks: useTracks(),
+      logTypes: useLogTypes(trackId),
+      entries: useEntries(trackId, '2026-11-01', '2026-11-30'),
+      createRange: useCreateEntryRange(),
+      removeRange: useDeleteEntryRange(),
+    }),
+    { wrapper: wrapper() },
+  )
+
+  await waitFor(() => expect(result.current.entries.data).toHaveLength(2))
+  result.current.createRange.mutate({
+    trackId,
+    logTypeId: runId,
+    date: '2026-11-02',
+    endDate: '2026-11-04',
+    note: 'vacation',
+  })
+  await waitFor(() => expect(result.current.entries.data?.some((entry) => entry.date === '2026-11-04')).toBe(true))
+  expect(rangeBody).toEqual({ logTypeId: runId, date: '2026-11-02', endDate: '2026-11-04', note: 'vacation' })
+  expect(result.current.entries.data?.filter((entry) => entry.date === '2026-11-02')).toHaveLength(1)
+  expect(result.current.tracks.data?.[0]?.entryCount).toBe(3)
+
+  result.current.removeRange.mutate({ id: entryId, trackId, logTypeId: runId, rangeId, count: 3 })
+  await waitFor(() => expect(result.current.entries.data).toEqual([]))
+  expect(result.current.tracks.data?.[0]?.entryCount).toBe(0)
+  expect(result.current.logTypes.data?.[0]?.entryCount).toBe(0)
 })

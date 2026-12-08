@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey 
 
 import {
   compareEntries,
+  countRangeMembers,
   createEntry,
+  createEntryRange,
   deleteEntry,
+  deleteEntryRange,
   entriesKey,
   entryKey,
   getEntry,
@@ -14,6 +17,7 @@ import {
   type EntryPatch,
 } from '../api/entriesApi.ts'
 import { logTypesKey, tracksKey, type LogType, type Track } from '../api/tracksApi.ts'
+import { inclusiveDays } from '../calendar/dates.ts'
 import { scopeIncludesTrack, trackIdsFromScope } from '../tracks/selection.ts'
 
 type EntrySnapshot = Array<[QueryKey, Entry[] | undefined]>
@@ -38,6 +42,17 @@ export type CreateEntryInput = {
 export type UpdateEntryInput = CreateEntryInput & {
   id: string
   previousLogTypeId: string
+  previousDate: string
+  previousNote: string | null
+}
+
+export type CreateEntryRangeInput = CreateEntryInput & {
+  endDate: string
+}
+
+export type DeleteEntryRangeInput = DeleteEntryInput & {
+  rangeId: string
+  count: number
 }
 
 export type DeleteEntryInput = {
@@ -121,6 +136,31 @@ function removeEntry(queryClient: QueryClient, trackId: string, id: string) {
   }
 }
 
+function removeRange(queryClient: QueryClient, trackId: string, rangeId: string) {
+  const queries = entryQueries(queryClient, trackId)
+  for (const [key, current] of queries) {
+    if (!current) {
+      continue
+    }
+    queryClient.setQueryData(
+      key,
+      current.filter((item) => item.rangeId !== rangeId),
+    )
+  }
+}
+
+function loggedDates(queryClient: QueryClient, trackId: string, logTypeId: string) {
+  const dates = new Set<string>()
+  for (const [, list] of entryQueries(queryClient, trackId)) {
+    for (const entry of list ?? []) {
+      if (entry.logTypeId === logTypeId) {
+        dates.add(entry.date)
+      }
+    }
+  }
+  return dates
+}
+
 function bumpTrack(queryClient: QueryClient, trackId: string, delta: number) {
   queryClient.setQueryData<Track[]>(tracksKey, (tracks) =>
     tracks?.map((track) =>
@@ -163,7 +203,7 @@ async function pause(queryClient: QueryClient, trackId: string) {
   await queryClient.cancelQueries({ queryKey: logTypesKey(trackId) })
 }
 
-function optimisticEntry(input: CreateEntryInput, id: string): Entry {
+function optimisticEntry(input: CreateEntryInput, id: string, rangeId: string | null = null): Entry {
   const now = new Date().toISOString()
   return {
     id,
@@ -173,6 +213,7 @@ function optimisticEntry(input: CreateEntryInput, id: string): Entry {
     note: noteOrNull(input.note),
     createdAt: now,
     updatedAt: now,
+    rangeId,
   }
 }
 
@@ -234,10 +275,15 @@ export function useUpdateEntry() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: UpdateEntryInput) => {
-      const patch: EntryPatch = {
-        date: input.date,
-        note: input.note,
-        logTypeId: input.logTypeId,
+      const patch: EntryPatch = {}
+      if (input.date !== input.previousDate) {
+        patch.date = input.date
+      }
+      if (noteOrNull(input.note) !== noteOrNull(input.previousNote)) {
+        patch.note = input.note
+      }
+      if (input.logTypeId !== input.previousLogTypeId) {
+        patch.logTypeId = input.logTypeId
       }
       return updateEntry(input.id, patch)
     },
@@ -246,6 +292,7 @@ export function useUpdateEntry() {
       const snap = snapshots(queryClient, input.trackId)
       const existing = snap.entries.flatMap(([, list]) => list ?? []).find((item) => item.id === input.id)
       const now = new Date().toISOString()
+      const leavesRange = input.date !== input.previousDate || input.logTypeId !== input.previousLogTypeId
       placeEntry(queryClient, {
         id: input.id,
         trackId: input.trackId,
@@ -254,6 +301,7 @@ export function useUpdateEntry() {
         note: noteOrNull(input.note),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
+        rangeId: leavesRange ? null : (existing?.rangeId ?? null),
       })
       if (input.previousLogTypeId !== input.logTypeId) {
         bumpLogType(queryClient, input.trackId, input.previousLogTypeId, -1)
@@ -275,6 +323,66 @@ export function useUpdateEntry() {
   })
 }
 
+export function useCreateEntryRange() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateEntryRangeInput) =>
+      createEntryRange({
+        logTypeId: input.logTypeId,
+        date: input.date,
+        endDate: input.endDate,
+        note: input.note,
+      }),
+    onMutate: async (input) => {
+      await pause(queryClient, input.trackId)
+      const snap = snapshots(queryClient, input.trackId)
+      const taken = loggedDates(queryClient, input.trackId, input.logTypeId)
+      const open = (inclusiveDays(input.date, input.endDate) ?? []).filter((day) => !taken.has(day))
+      const optimisticIds = open.map(() => `optimistic-${crypto.randomUUID()}`)
+      const rangeId = open.length >= 2 ? crypto.randomUUID() : null
+      open.forEach((day, index) => {
+        const id = optimisticIds[index]
+        if (!id) {
+          return
+        }
+        placeEntry(queryClient, optimisticEntry({ ...input, date: day }, id, rangeId))
+      })
+      bumpTrack(queryClient, input.trackId, open.length)
+      bumpLogType(queryClient, input.trackId, input.logTypeId, open.length)
+      return { snap, optimisticIds }
+    },
+    onError: (_error, input, context) => {
+      if (context) {
+        restore(queryClient, input.trackId, context.snap)
+      }
+    },
+    onSuccess: (result, input, context) => {
+      for (const id of context?.optimisticIds ?? []) {
+        removeEntry(queryClient, input.trackId, id)
+      }
+      for (const entry of result.created) {
+        placeEntry(queryClient, entry)
+      }
+      const delta = result.createdCount - (context?.optimisticIds.length ?? 0)
+      if (delta !== 0) {
+        bumpTrack(queryClient, input.trackId, delta)
+        bumpLogType(queryClient, input.trackId, input.logTypeId, delta)
+      }
+    },
+    onSettled: (_result, _error, input) => {
+      refresh(queryClient, input.trackId)
+    },
+  })
+}
+
+export function useRangeMemberCount(trackId: string, date: string, rangeId: string | null) {
+  return useQuery({
+    queryKey: ['entry-range-count', trackId, rangeId, date] as const,
+    queryFn: () => countRangeMembers(trackId, date, rangeId ?? ''),
+    enabled: rangeId !== null && trackId.length > 0 && date.length > 0,
+  })
+}
+
 export function useDeleteEntry() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -285,6 +393,29 @@ export function useDeleteEntry() {
       removeEntry(queryClient, input.trackId, input.id)
       bumpTrack(queryClient, input.trackId, -1)
       bumpLogType(queryClient, input.trackId, input.logTypeId, -1)
+      return { snap }
+    },
+    onError: (_error, input, context) => {
+      if (context) {
+        restore(queryClient, input.trackId, context.snap)
+      }
+    },
+    onSettled: (_entry, _error, input) => {
+      refresh(queryClient, input.trackId, input.id)
+    },
+  })
+}
+
+export function useDeleteEntryRange() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: DeleteEntryRangeInput) => deleteEntryRange(input.id),
+    onMutate: async (input) => {
+      await pause(queryClient, input.trackId)
+      const snap = snapshots(queryClient, input.trackId)
+      removeRange(queryClient, input.trackId, input.rangeId)
+      bumpTrack(queryClient, input.trackId, -input.count)
+      bumpLogType(queryClient, input.trackId, input.logTypeId, -input.count)
       return { snap }
     },
     onError: (_error, input, context) => {

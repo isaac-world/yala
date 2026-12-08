@@ -1,3 +1,5 @@
+import { maxInclusiveDays } from './calendar/dates.ts'
+
 function countPhrase(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`
 }
@@ -59,12 +61,25 @@ export const copy = {
     delete: 'Delete',
     date: 'Date',
     dateRequired: 'A date is required.',
+    until: 'Until',
+    untilHint: 'Optional. Empty logs this day only.',
+    dayCount: (count: number) => countPhrase(count, 'day', 'days'),
+    untilBeforeStart: 'Until has to be this day or later.',
+    untilTooLong: `A range can be at most ${maxInclusiveDays} days.`,
+    rangeSaved: (created: number, skipped: number) =>
+      `Saved ${countPhrase(created, 'day', 'days')}. Skipped ${countPhrase(skipped, 'day', 'days')} that already had this log type.`,
+    countingRange: 'Counting the days in this range.',
+    deleteRangeFailed: 'Could not count the days. Delete this day, or close and try again.',
+    deleteThisDay: 'This day only',
+    deleteRangeDays: (count: number) => `All ${countPhrase(count, 'day', 'days')}`,
     typeRequired: 'Pick a log type.',
     emptyDay: 'Nothing logged this day.',
     unknownType: 'Log type',
     deleteTitle: 'Delete this entry?',
     deleteBody: (name: string, day: string) =>
       `This deletes the ${name} entry on ${day}. This cannot be undone.`,
+    deleteRangeBody: (name: string, day: string, count: number) =>
+      `This deletes the ${name} entry on ${day}, or all ${countPhrase(count, 'day', 'days')} logged with it. This cannot be undone.`,
   },
   stats: {
     title: 'Stats',

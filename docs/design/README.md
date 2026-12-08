@@ -20,7 +20,7 @@ The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be c
 
 ## The calendar
 
-The day is the hero. Tap a date and a sheet opens. Pick a log type, add an optional note, and save. Delete asks for confirmation. Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse.
+The day is the hero. Tap a date and a sheet opens. Pick a log type, add an optional note, and an optional Until date, then save. An empty Until logs that day. A filled Until logs each day through that date and shows how many days. Delete asks for confirmation. An entry in a range can delete that day or every day in the range. Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse.
 
 Today is an accent ring. The filled button on the calendar is "Log today". Save is the filled button on the day sheet.
 
@@ -86,7 +86,7 @@ Log-type colors sit close to each other. The closest Quiet Iris light pair, ambe
 
 - Every screen works at about 390px and 1280px wide. Touch targets are at least 44px on the web, and at least 48dp on Android later. An icon button has a visible label.
 - English only. Light and dark appearance, switched at runtime. See [UI and UX](#ui-and-ux).
-- Destructive actions (delete entry, log type, track, and import) go through one confirm dialog that states the counts. Cancel is the default focus.
+- Destructive actions (delete entry, log type, track, and import) go through one confirm dialog that states the counts. A ranged entry offers this day or the whole range. Cancel is the default focus.
 - Every list has loading, empty, and error states.
 
 The v1 checklist that includes these rules is in [Requirements](../requirements.md#web-app-behaviour).
@@ -98,7 +98,7 @@ The visual rules live here. Token roles and the generator live in [tokens.md](to
 - `design/tokens.json` is the source of truth. Components use the generated semantic tokens. Do not put raw hex, raw px, or raw durations in a component.
 - A theme is data. Add it to the token file and regenerate. Do not branch components on a theme id.
 - Quiet Iris is the default. Dark values are their own colors, not an inversion of light.
-- The calendar day is the hero. Tap a day, pick a log type, add an optional note, and save. Today is an accent ring, so the filled button on the calendar is "Log today".
+- The calendar day is the hero. Tap a day, pick a log type, add an optional note, and an optional Until date, then save. Today is an accent ring, so the filled button on the calendar is "Log today".
 - A pull request that changes the web UI fills in the checklist in [`.github/pull_request_template.md`](../../.github/pull_request_template.md). That includes light and dark, phone and desktop, 200% text, and screenshots.
 - Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source. Ideas from those apps are fine. The implementation is ours.
 
