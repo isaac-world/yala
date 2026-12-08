@@ -19,6 +19,7 @@ Planned feature files:
 | `Features/Auth/PasswordReset.feature` | [#23](https://github.com/isaac-world/yala/issues/23) |
 | `Features/Tracks/TracksAndLogTypes.feature` | [#32](https://github.com/isaac-world/yala/issues/32) |
 | `Features/Entries/LoggingEntries.feature` | [#39](https://github.com/isaac-world/yala/issues/39) |
+| `Features/Entries/LoggingDateRange.feature` | [#139](https://github.com/isaac-world/yala/issues/139) |
 | `Features/Entries/AllTracksView.feature` | [#145](https://github.com/isaac-world/yala/issues/145) |
 | `Features/Statistics/Statistics.feature` | [#46](https://github.com/isaac-world/yala/issues/46) |
 | `Features/Data/ExportImport.feature` | [#51](https://github.com/isaac-world/yala/issues/51) |

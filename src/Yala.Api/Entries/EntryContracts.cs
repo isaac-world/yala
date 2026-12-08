@@ -9,6 +9,24 @@ namespace Yala.Api.Entries;
 
 public sealed record CreateEntryRequest(Guid? LogTypeId, DateOnly? Date, string? Note);
 
+public sealed record CreateEntryRangeRequest(
+    [property: Description("Log type to log on each created day.")]
+    Guid? LogTypeId,
+    [property: Description("Inclusive start date, YYYY-MM-DD.")]
+    DateOnly? Date,
+    [property: Description("Inclusive end date, YYYY-MM-DD. Both ends are included. At most 366 days.")]
+    DateOnly? EndDate,
+    [property: Description("Optional note applied to every created day. Blank is no note. At most 280 characters.")]
+    string? Note);
+
+public sealed record CreateEntryRangeResponse(
+    [property: Description("Shared by the created entries. Null when fewer than two entries were created.")]
+    Guid? RangeId,
+    [property: Description("The entries that were created, in date order.")]
+    IReadOnlyList<EntryResponse> Created,
+    int CreatedCount,
+    int SkippedCount);
+
 public sealed record ListEntriesRequest(
     [property: FromQuery(Name = "trackId")]
     [property: Description("Tracks to list. Repeat it to combine those tracks. Omit it to list every track of the signed-in user. One value keeps that track.")] Guid[]? TrackIds,
@@ -47,7 +65,9 @@ public sealed record EntryResponse(
     DateOnly Date,
     string? Note,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    [property: Description("Shared by entries logged as one range. Null when the entry stands alone.")]
+    Guid? RangeId);
 
 public sealed class UpdateEntryRequestJsonConverter : JsonConverter<UpdateEntryRequest>
 {

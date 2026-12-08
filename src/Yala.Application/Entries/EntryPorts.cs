@@ -31,6 +31,24 @@ public interface IEntryRepository
     /// </summary>
     Task<IReadOnlyList<Entry>> ListByUserAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Distinct dates in the inclusive window that already have an entry of this log type.
+    /// </summary>
+    Task<IReadOnlySet<DateOnly>> ListDatesWithLogTypeAsync(
+        Guid userId,
+        Guid logTypeId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Entries owned by the user that share a range id.
+    /// </summary>
+    Task<IReadOnlyList<Entry>> ListByRangeIdAsync(
+        Guid userId,
+        Guid rangeId,
+        CancellationToken cancellationToken);
+
     Task RemoveAsync(Entry entry, CancellationToken cancellationToken);
 }
 
@@ -57,6 +75,14 @@ public interface IEntryService
         string? note,
         CancellationToken cancellationToken);
 
+    Task<Result<CreatedEntryRange>> CreateRangeAsync(
+        Guid userId,
+        Guid logTypeId,
+        DateOnly start,
+        DateOnly end,
+        string? note,
+        CancellationToken cancellationToken);
+
     Task<Result<EntryDetails>> UpdateAsync(
         Guid userId,
         Guid entryId,
@@ -67,4 +93,6 @@ public interface IEntryService
         CancellationToken cancellationToken);
 
     Task<Result> DeleteAsync(Guid userId, Guid entryId, CancellationToken cancellationToken);
+
+    Task<Result> DeleteRangeAsync(Guid userId, Guid entryId, CancellationToken cancellationToken);
 }

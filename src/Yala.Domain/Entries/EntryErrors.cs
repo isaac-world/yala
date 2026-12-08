@@ -23,4 +23,8 @@ public static class EntryErrors
     public static readonly Error DateRangeTooLong = new(
         "date_range_too_long",
         "The date range must be 366 days or fewer.");
+
+    public static readonly Error NotInRange = new(
+        "not_in_range",
+        "This entry is not part of a range.");
 }

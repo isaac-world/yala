@@ -59,18 +59,47 @@ public sealed class ExportService : IExportService
         }
 
         IReadOnlyList<Entry> entries = await _entries.ListByUserAsync(userId, cancellationToken);
-        List<ExportEntry> exportedEntries = entries
+        List<Entry> ordered = entries
             .Where(entry => logTypeTrack.ContainsKey(entry.LogTypeId))
             .OrderBy(entry => trackIndex[logTypeTrack[entry.LogTypeId]])
             .ThenBy(entry => entry.Date)
             .ThenBy(entry => entry.CreatedAt)
             .ThenBy(entry => entry.Id)
-            .Select(entry => new ExportEntry(
+            .ToList();
+        Dictionary<Guid, int> rangeCounts = [];
+        foreach (Entry entry in ordered)
+        {
+            if (entry.RangeId is Guid rangeId)
+            {
+                rangeCounts[rangeId] = rangeCounts.GetValueOrDefault(rangeId) + 1;
+            }
+        }
+
+        Dictionary<Guid, int> rangeIndexes = [];
+        int nextRange = 0;
+        List<ExportEntry> exportedEntries = [];
+        foreach (Entry entry in ordered)
+        {
+            int? range = null;
+            if (entry.RangeId is Guid rangeId && rangeCounts[rangeId] >= 2)
+            {
+                if (!rangeIndexes.TryGetValue(rangeId, out int index))
+                {
+                    index = nextRange;
+                    nextRange++;
+                    rangeIndexes[rangeId] = index;
+                }
+
+                range = index;
+            }
+
+            exportedEntries.Add(new ExportEntry(
                 trackIndex[logTypeTrack[entry.LogTypeId]],
                 logTypeIndex[entry.LogTypeId],
                 entry.Date,
-                entry.Note?.Value))
-            .ToList();
+                entry.Note?.Value,
+                range));
+        }
 
         return new ExportDocument(
             ExportDocument.CurrentVersion,
@@ -175,12 +204,34 @@ public sealed class ExportService : IExportService
             }
         }
 
+        Dictionary<int, int> rangeCounts = [];
+        foreach (NormalizedEntry spec in document.Entries)
+        {
+            if (spec.Range is int range)
+            {
+                rangeCounts[range] = rangeCounts.GetValueOrDefault(range) + 1;
+            }
+        }
+
+        Dictionary<int, Guid> rangeIds = [];
         List<Entry> entries = [];
         for (int index = 0; index < document.Entries.Count; index++)
         {
             NormalizedEntry spec = document.Entries[index];
             LogType logType = byTrack[spec.Track][spec.LogType];
-            Result<Entry> created = Entry.Create(logType.Id, spec.Date, spec.Note, now.AddTicks(index));
+            Guid? rangeId = null;
+            if (spec.Range is int range && rangeCounts[range] >= 2)
+            {
+                if (!rangeIds.TryGetValue(range, out Guid shared))
+                {
+                    shared = Guid.CreateVersion7();
+                    rangeIds[range] = shared;
+                }
+
+                rangeId = shared;
+            }
+
+            Result<Entry> created = Entry.Create(logType.Id, spec.Date, spec.Note, now.AddTicks(index), rangeId);
             if (created.IsFailure)
             {
                 return Result<BuiltImport>.Failure(created.Error);

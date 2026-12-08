@@ -14,13 +14,27 @@ All of these require a bearer access token.
 | --- | --- | --- |
 | `GET /api/v1/entries?trackId=&logTypeId=&from=&to=` | `from` and `to` are required. `trackId` may be repeated. `logTypeId` is optional | The entries in that inclusive range, by date, then by creation |
 | `POST /api/v1/entries` | `{ "logTypeId", "date", "note"? }` | `201` and the new entry |
+| `POST /api/v1/entries/range` | `{ "logTypeId", "date", "endDate", "note"? }` | `201` when at least one day is created, `200` when every day is skipped |
 | `GET /api/v1/entries/{id}` | | One entry |
 | `PATCH /api/v1/entries/{id}` | `{ "date"?, "note"?, "logTypeId"? }` | The updated entry |
-| `DELETE /api/v1/entries/{id}` | | `204` |
+| `DELETE /api/v1/entries/{id}` | | `204`. That day only |
+| `DELETE /api/v1/entries/{id}/range` | | `204`. Every entry that shares that entry's `rangeId` |
 
-A response is `{ id, trackId, logTypeId, date, note, createdAt, updatedAt }`. `date` is `YYYY-MM-DD`. `note` is null when there is no note. `createdAt` and `updatedAt` are UTC. `trackId` is the track that owns the entry's log type.
+A response is `{ id, trackId, logTypeId, date, note, createdAt, updatedAt, rangeId }`. `date` is `YYYY-MM-DD`. `note` is null when there is no note. `createdAt` and `updatedAt` are UTC. `trackId` is the track that owns the entry's log type. `rangeId` is a UUID v7 shared by entries logged together, or null when the entry stands alone.
 
-On PATCH, a field that is left out stays as it is. `note` set to null or blank clears the note. The log type can change only to another log type on the same track.
+On PATCH, a field that is left out stays as it is. `note` set to null or blank clears the note. The log type can change only to another log type on the same track. Sending `date` or `logTypeId` clears that entry's `rangeId`. A note-only edit keeps it. There is no edit-the-whole-range route.
+
+## Logging a range
+
+`date` is the first day and `endDate` is the last day. Both ends are included. Every calendar day is included, including weekends. The same note is trimmed and stored on each created day. A blank note is no note. The note is at most 280 characters.
+
+A day that already has an entry of that log type is skipped. Other log types on that day stay as they are. `POST /api/v1/entries` still allows several entries of the same type on one day. That skip rule is only for `POST /api/v1/entries/range`.
+
+Created entries share a new `rangeId` when two or more days are created. A request that creates one day stores no `rangeId`, the same as a normal create. The body is `{ rangeId, created, createdCount, skippedCount }`. `created` is the new entries, in date order. `createdCount` plus `skippedCount` is the number of inclusive days.
+
+`DELETE /api/v1/entries/{id}` deletes that one day. When that leaves a single entry in the range, that entry's `rangeId` is cleared. The same clear happens when a date or log type edit leaves a single entry in the range. `DELETE /api/v1/entries/{id}/range` deletes every entry that shares the `rangeId`, in one transaction. Entries outside the range stay.
+
+These are still ordinary entries. List, calendar, and statistics queries do not treat them differently. The list-query window (`from` and `to`, at most 366 days) is a separate check from this create.
 
 `from` and `to` are inclusive. `from` after `to` is rejected. A range longer than 366 days is rejected, so a month or a leap year fits and an open-ended history does not. The cap is the same when `trackId` is omitted.
 
@@ -31,10 +45,11 @@ Business failures use `{ "error", "message" }`.
 | Status | When |
 | --- | --- |
 | 404 | The track, log type, or entry is not the signed-in user's |
-| 422 `invalid_date_range` | `from` is after `to` |
+| 422 `invalid_date_range` | `from` is after `to`, or `endDate` is before `date` |
 | 422 `date_range_too_long` | The inclusive range is longer than 366 days |
 | 422 `different_track` | The log type is not on a selected track |
-| 400 | The body or the required query fields fail FluentValidation (for example a missing `from` or `to`, or a note longer than 280 characters) |
+| 422 `not_in_range` | `DELETE /api/v1/entries/{id}/range` is used on an entry with no `rangeId` |
+| 400 | The body or the required query fields fail FluentValidation (for example a missing `from`, `to`, or `endDate`, or a note longer than 280 characters) |
 
 ## curl
 
@@ -60,6 +75,14 @@ curl -s -X PATCH http://localhost:5080/api/v1/entries/$ENTRY_ID \
   -H "Content-Type: application/json" \
   -d '{"note":null}'
 
+curl -s -X POST http://localhost:5080/api/v1/entries/range \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"logTypeId\":\"$LOG_TYPE_ID\",\"date\":\"2026-01-01\",\"endDate\":\"2026-01-20\",\"note\":\"vacation\"}"
+
 curl -s -X DELETE http://localhost:5080/api/v1/entries/$ENTRY_ID \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+
+curl -s -X DELETE http://localhost:5080/api/v1/entries/$ENTRY_ID/range \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```

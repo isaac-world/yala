@@ -49,9 +49,13 @@ Track and log type routes are in [Tracks and log types](architecture/tracks-and-
 
 [#36](https://github.com/isaac-world/yala/issues/36), [#37](https://github.com/isaac-world/yala/issues/37), [#38](https://github.com/isaac-world/yala/issues/38)
 
-- Create, read, edit, and delete. Fields: log type, calendar date (`YYYY-MM-DD`), optional note.
-- An entry can move to another date, note, or log type. The new log type must be in the same track (422 otherwise).
-- List by an inclusive date range, optional tracks, and an optional log type. Sorted by date, then by creation time. Omit `trackId` to list every track of that user. One `trackId` stays that track. Repeat `trackId` to combine those checked tracks. Repeating the same id still means that one track. The 366-day cap stays.
+- Create, read, edit, and delete. Fields: log type, calendar date (`YYYY-MM-DD`), optional note, and a nullable `rangeId`.
+- An entry can move to another date, note, or log type. The new log type must be in the same track (422 otherwise). Changing the date or the log type clears that entry's `rangeId`. If one entry would remain in the range, that entry's `rangeId` is cleared too. A note-only edit keeps the `rangeId`.
+- `POST /api/v1/entries/range` creates one entry per calendar day from `date` through `endDate`. Both ends are included, including weekends. The same note is applied to every created day. A day that already has an entry of that log type is skipped. `POST /api/v1/entries` still allows several entries of the same type on one day. Two or more created entries share a new `rangeId`. One created day has no `rangeId`. The response reports how many were created and how many were skipped. `201` when at least one entry is created, and `200` when every day was skipped.
+- `endDate` before `date` is 422 `invalid_date_range`. More than 366 inclusive days is 422 `date_range_too_long`.
+- `DELETE /api/v1/entries/{id}` deletes that day. If one entry would remain in the range, that entry's `rangeId` is cleared.
+- `DELETE /api/v1/entries/{id}/range` deletes every entry that shares that entry's `rangeId`. An entry with no `rangeId` is 422 `not_in_range`.
+- List by an inclusive date range, optional tracks, and an optional log type. Sorted by date, then by creation time. Omit `trackId` to list every track of that user. One `trackId` stays that track. Repeat `trackId` to combine those checked tracks. Repeating the same id still means that one track. The 366-day cap stays. A logged range is still ordinary entries in that list.
 
 Entry routes are in [Entries](architecture/entries.md).
 
@@ -70,7 +74,7 @@ Counts and streaks are in [Statistics](architecture/statistics.md). The calendar
 
 [#49](https://github.com/isaac-world/yala/issues/49), [#50](https://github.com/isaac-world/yala/issues/50)
 
-- Export is one versioned JSON document (`version: 1` plus `exportedAt`) of that user's tracks, log types, and entries, in order. It has no internal ids and no account data (email, password hash, or tokens). Each log type includes `trackStreaks`. The document is described in [Export and import](api/export-import.md).
+- Export is one versioned JSON document (`version: 1` plus `exportedAt`) of that user's tracks, log types, and entries, in order. It has no internal ids and no account data (email, password hash, or tokens). Each log type includes `trackStreaks`. An entry logged in a range may include `range`, a 0-based index shared with the other days in that range. Standalone entries omit it. `version` stays 1. A file without `range` still imports, and those entries have no `rangeId`. The document is described in [Export and import](api/export-import.md).
 - Import validates the whole document first, including the version, exactly one default track, the log types, and the entries ([#50](https://github.com/isaac-world/yala/issues/50)). If anything is invalid, nothing changes, and the error says what is wrong.
 - A valid import replaces all of that user's tracks, log types, and entries in one transaction. The web app asks for confirmation before it sends the file.
 

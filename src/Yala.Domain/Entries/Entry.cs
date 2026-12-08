@@ -14,7 +14,8 @@ public sealed class Entry
         DateOnly date,
         string? note,
         DateTimeOffset createdAt,
-        DateTimeOffset updatedAt)
+        DateTimeOffset updatedAt,
+        Guid? rangeId)
     {
         Id = id;
         LogTypeId = logTypeId;
@@ -22,6 +23,7 @@ public sealed class Entry
         NoteValue = note;
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
+        RangeId = rangeId;
     }
 
     public Guid Id { get; private set; }
@@ -29,6 +31,11 @@ public sealed class Entry
     public Guid LogTypeId { get; private set; }
 
     public DateOnly Date { get; private set; }
+
+    /// <summary>
+    /// Shared by entries logged together as one date range. Null when the entry stands alone.
+    /// </summary>
+    public Guid? RangeId { get; private set; }
 
     public EntryNote? Note => string.IsNullOrEmpty(NoteValue) ? null : EntryNote.FromPersisted(NoteValue);
 
@@ -40,9 +47,24 @@ public sealed class Entry
 
     public static Result<Entry> Create(Guid logTypeId, DateOnly date, string? note, DateTimeOffset createdAt)
     {
+        return Create(logTypeId, date, note, createdAt, rangeId: null);
+    }
+
+    public static Result<Entry> Create(
+        Guid logTypeId,
+        DateOnly date,
+        string? note,
+        DateTimeOffset createdAt,
+        Guid? rangeId)
+    {
         if (logTypeId == Guid.Empty)
         {
             throw new ArgumentException("A log type id is required.", nameof(logTypeId));
+        }
+
+        if (rangeId == Guid.Empty)
+        {
+            throw new ArgumentException("A range id is required.", nameof(rangeId));
         }
 
         DateTimeOffset utc = RequireUtc(createdAt, nameof(createdAt));
@@ -58,13 +80,15 @@ public sealed class Entry
             date,
             parsed.Value?.Value,
             utc,
-            utc));
+            utc,
+            rangeId));
     }
 
     public Result ChangeDate(DateOnly date, DateTimeOffset updatedAt)
     {
         DateTimeOffset utc = RequireUtc(updatedAt, nameof(updatedAt));
         Date = date;
+        RangeId = null;
         UpdatedAt = utc;
         return Result.Success();
     }
@@ -107,6 +131,15 @@ public sealed class Entry
         }
 
         LogTypeId = logTypeId;
+        RangeId = null;
+        UpdatedAt = utc;
+        return Result.Success();
+    }
+
+    public Result ClearRange(DateTimeOffset updatedAt)
+    {
+        DateTimeOffset utc = RequireUtc(updatedAt, nameof(updatedAt));
+        RangeId = null;
         UpdatedAt = utc;
         return Result.Success();
     }

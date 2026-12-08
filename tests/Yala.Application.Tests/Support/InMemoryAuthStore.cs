@@ -253,10 +253,64 @@ public sealed class InMemoryAuthStore :
         return Task.FromResult(entries);
     }
 
+    public Task<IReadOnlySet<DateOnly>> ListDatesWithLogTypeAsync(
+        Guid userId,
+        Guid logTypeId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        if (!OwnsLogType(userId, logTypeId))
+        {
+            return Task.FromResult<IReadOnlySet<DateOnly>>(new HashSet<DateOnly>());
+        }
+
+        IReadOnlySet<DateOnly> dates = _entries
+            .Where(entry => entry.LogTypeId == logTypeId && entry.Date >= from && entry.Date <= to)
+            .Select(entry => entry.Date)
+            .ToHashSet();
+        return Task.FromResult(dates);
+    }
+
+    public Task<IReadOnlyList<Entry>> ListByRangeIdAsync(
+        Guid userId,
+        Guid rangeId,
+        CancellationToken cancellationToken)
+    {
+        HashSet<Guid> logTypeIds = LogTypeIdsFor(userId);
+        IReadOnlyList<Entry> entries = _entries
+            .Where(entry => entry.RangeId == rangeId && logTypeIds.Contains(entry.LogTypeId))
+            .ToList();
+        return Task.FromResult(entries);
+    }
+
     public Task RemoveAsync(Entry entry, CancellationToken cancellationToken)
     {
         _entries.Remove(entry);
         return Task.CompletedTask;
+    }
+
+    private bool OwnsLogType(Guid userId, Guid logTypeId)
+    {
+        LogType? logType = _logTypes.FirstOrDefault(item => item.Id == logTypeId);
+        if (logType is null)
+        {
+            return false;
+        }
+
+        return _tracks.Any(track => track.Id == logType.TrackId && track.UserId == userId);
+    }
+
+    private HashSet<Guid> LogTypeIdsFor(Guid userId)
+    {
+        HashSet<Guid> trackIds = _tracks
+            .Where(track => track.UserId == userId)
+            .Select(track => track.Id)
+            .ToHashSet();
+        return _logTypes
+            .Where(logType => trackIds.Contains(logType.TrackId))
+            .Select(logType => logType.Id)
+            .ToHashSet();
     }
 
     Task<IReadOnlyList<LogTypeDateCount>> ILogTypeDateReader.ListByTrackAsync(

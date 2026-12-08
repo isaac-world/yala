@@ -36,12 +36,17 @@ namespace Yala.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Note");
 
+                    b.Property<Guid?>("RangeId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
                     b.HasIndex("LogTypeId");
+
+                    b.HasIndex("RangeId");
 
                     b.HasIndex("LogTypeId", "Date");
 

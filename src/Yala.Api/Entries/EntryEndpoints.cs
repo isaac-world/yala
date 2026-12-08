@@ -39,6 +39,25 @@ public static class EntryEndpoints
             .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound)
             .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
 
+        entries.MapPost("/range", CreateEntryRange)
+            .AddEndpointFilter<ValidationFilter<CreateEntryRangeRequest>>()
+            .WithName("CreateEntryRange")
+            .WithSummary("Log one entry per day in an inclusive date range")
+            .WithDescription(
+                "date is the start and endDate is the last day. Both ends are included, including weekends. "
+                + "The same note is applied to every created day. "
+                + "A day that already has an entry of that log type is skipped. "
+                + "Two or more created entries share a rangeId. One created day has no rangeId. "
+                + "201 when at least one entry is created. 200 when every day was skipped. "
+                + "endDate before date is 422 invalid_date_range. "
+                + "More than 366 inclusive days is 422 date_range_too_long.")
+            .Produces<CreateEntryRangeResponse>(StatusCodes.Status201Created)
+            .Produces<CreateEntryRangeResponse>(StatusCodes.Status200OK)
+            .Produces<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound)
+            .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
+
         entries.MapGet("/{id:guid}", GetEntry)
             .WithName("GetEntry")
             .Produces<EntryResponse>()
@@ -56,9 +75,23 @@ public static class EntryEndpoints
 
         entries.MapDelete("/{id:guid}", DeleteEntry)
             .WithName("DeleteEntry")
+            .WithDescription(
+                "Deletes that day only. If one entry would remain in its range, that entry's rangeId is cleared.")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound);
+
+        entries.MapDelete("/{id:guid}/range", DeleteEntryRange)
+            .WithName("DeleteEntryRange")
+            .WithSummary("Delete every entry in this entry's range")
+            .WithDescription(
+                "Deletes every entry that shares this entry's rangeId, in one transaction. "
+                + "An entry with no rangeId is 422 not_in_range. "
+                + "A missing id, or another user's id, is 404.")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces<ApiErrorResponse>(StatusCodes.Status404NotFound)
+            .Produces<ApiErrorResponse>(StatusCodes.Status422UnprocessableEntity);
 
         return api;
     }
@@ -115,6 +148,44 @@ public static class EntryEndpoints
 
         EntryResponse body = ToResponse(result.GetValueOrThrow());
         return Results.Created($"/api/v1/entries/{body.Id}", body);
+    }
+
+    private static async Task<IResult> CreateEntryRange(
+        CreateEntryRangeRequest request,
+        ClaimsPrincipal principal,
+        IEntryService entries,
+        CancellationToken cancellationToken)
+    {
+        Guid? userId = ReadUserId(principal);
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        Result<CreatedEntryRange> result = await entries.CreateRangeAsync(
+            userId.Value,
+            request.LogTypeId!.Value,
+            request.Date!.Value,
+            request.EndDate!.Value,
+            request.Note,
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            return AuthResults.Problem(result.Error);
+        }
+
+        CreatedEntryRange created = result.GetValueOrThrow();
+        CreateEntryRangeResponse body = new(
+            created.RangeId,
+            created.Created.Select(ToResponse).ToArray(),
+            created.CreatedCount,
+            created.SkippedCount);
+        if (created.CreatedCount == 0)
+        {
+            return Results.Ok(body);
+        }
+
+        return Results.Json(body, statusCode: StatusCodes.Status201Created);
     }
 
     private static async Task<IResult> GetEntry(
@@ -183,6 +254,22 @@ public static class EntryEndpoints
         return result.IsFailure ? AuthResults.Problem(result.Error) : Results.NoContent();
     }
 
+    private static async Task<IResult> DeleteEntryRange(
+        Guid id,
+        ClaimsPrincipal principal,
+        IEntryService entries,
+        CancellationToken cancellationToken)
+    {
+        Guid? userId = ReadUserId(principal);
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        Result result = await entries.DeleteRangeAsync(userId.Value, id, cancellationToken);
+        return result.IsFailure ? AuthResults.Problem(result.Error) : Results.NoContent();
+    }
+
     private static EntryResponse ToResponse(EntryDetails entry)
     {
         return new EntryResponse(
@@ -192,7 +279,8 @@ public static class EntryEndpoints
             entry.Date,
             entry.Note,
             entry.CreatedAt,
-            entry.UpdatedAt);
+            entry.UpdatedAt,
+            entry.RangeId);
     }
 
     private static Guid? ReadUserId(ClaimsPrincipal principal)

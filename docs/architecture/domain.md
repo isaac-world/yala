@@ -11,6 +11,7 @@ Part of the [project instructions](../../AGENTS.md). Use these terms in code, te
 | Icon | Optional. None, one emoji, or one or two letters or digits. Kind is `none`, `emoji`, or `text` |
 | `Entry` | A record that a log type happened on a calendar date. No time zone. Several entries on one day are allowed, including several of the same type. Past and future dates are allowed |
 | `EntryNote` | Optional text on an entry. Trimmed. A blank note counts as no note and is stored as null ([#36](https://github.com/isaac-world/yala/issues/36), [#41](https://github.com/isaac-world/yala/issues/41)). At most 280 characters |
+| `RangeId` | Nullable UUID v7 on an entry. Entries logged together as one date range share it. Absent when the entry stands alone, including a range that creates only one day. It stays only while at least two entries share it |
 | `Streak` | A run of consecutive calendar days with at least one entry of that log type. Several entries on one day count as one day |
 | `TrackStreaks` | Whether that log type keeps streaks. Default true. When false, current and longest streaks are empty. Count, last date, and days since still apply. A filter change is the kind of log type that turns this off |
 | `CurrentStreak` | The streak that is alive when the last entry is today or yesterday. Otherwise it is 0. Empty when `trackStreaks` is false |

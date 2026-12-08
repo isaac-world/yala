@@ -100,6 +100,7 @@ public sealed class EntryTests
         entry.CreatedAt.Should().Be(CreatedAt.ToUniversalTime());
         entry.UpdatedAt.Should().Be(entry.CreatedAt);
         entry.CreatedAt.Offset.Should().Be(TimeSpan.Zero);
+        entry.RangeId.Should().BeNull();
     }
 
     [Theory]
@@ -270,8 +271,152 @@ public sealed class EntryTests
         act.Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    public void Create_RangeId_IsStored()
+    {
+        Guid rangeId = Guid.CreateVersion7();
+
+        Entry entry = Entry.Create(LogTypeId, new DateOnly(2026, 11, 2), "easy", CreatedAt, rangeId).GetValueOrThrow();
+
+        entry.RangeId.Should().Be(rangeId);
+        entry.Id.Should().NotBe(rangeId);
+    }
+
+    [Fact]
+    public void Create_EmptyRangeId_Throws()
+    {
+        Action act = () => Entry.Create(LogTypeId, new DateOnly(2026, 11, 2), null, CreatedAt, Guid.Empty);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void ChangeDate_ClearsRangeId()
+    {
+        Entry entry = CreateInRange();
+        Guid rangeId = entry.RangeId!.Value;
+
+        entry.ChangeDate(new DateOnly(2026, 11, 4), CreatedAt.AddHours(1)).IsSuccess.Should().BeTrue();
+
+        entry.Date.Should().Be(new DateOnly(2026, 11, 4));
+        entry.RangeId.Should().BeNull();
+        rangeId.Should().NotBe(Guid.Empty);
+    }
+
+    [Fact]
+    public void ChangeNote_KeepsRangeId()
+    {
+        Entry entry = CreateInRange();
+        Guid rangeId = entry.RangeId!.Value;
+
+        entry.ChangeNote("later", CreatedAt.AddMinutes(1)).IsSuccess.Should().BeTrue();
+
+        entry.RangeId.Should().Be(rangeId);
+        entry.Note!.Value.Should().Be("later");
+    }
+
+    [Fact]
+    public void ChangeLogType_SameTrack_ClearsRangeId()
+    {
+        Entry entry = CreateInRange();
+
+        entry.ChangeLogType(Guid.CreateVersion7(), TrackId, TrackId, CreatedAt.AddMinutes(1)).IsSuccess.Should().BeTrue();
+
+        entry.RangeId.Should().BeNull();
+    }
+
+    [Fact]
+    public void ChangeLogType_OtherTrack_KeepsRangeId()
+    {
+        Entry entry = CreateInRange();
+        Guid rangeId = entry.RangeId!.Value;
+
+        entry.ChangeLogType(Guid.CreateVersion7(), TrackId, Guid.CreateVersion7(), CreatedAt.AddMinutes(1)).Error
+            .Should().Be(EntryErrors.DifferentTrack);
+
+        entry.RangeId.Should().Be(rangeId);
+    }
+
+    [Fact]
+    public void ClearRange_ClearsItAndUpdatesTheTimestamp()
+    {
+        Entry entry = CreateInRange();
+        DateTimeOffset updatedAt = CreatedAt.AddHours(2);
+
+        entry.ClearRange(updatedAt).IsSuccess.Should().BeTrue();
+
+        entry.RangeId.Should().BeNull();
+        entry.UpdatedAt.Should().Be(updatedAt.ToUniversalTime());
+        entry.Note!.Value.Should().Be("easy");
+    }
+
+    [Fact]
+    public void ClearRange_DefaultTime_Throws()
+    {
+        Entry entry = CreateInRange();
+        Guid rangeId = entry.RangeId!.Value;
+
+        Action act = () => entry.ClearRange(default);
+
+        act.Should().Throw<ArgumentException>();
+        entry.RangeId.Should().Be(rangeId);
+    }
+
     private static Entry Create()
     {
         return Entry.Create(LogTypeId, new DateOnly(2026, 11, 2), "easy", CreatedAt).GetValueOrThrow();
+    }
+
+    private static Entry CreateInRange()
+    {
+        return Entry.Create(LogTypeId, new DateOnly(2026, 11, 2), "easy", CreatedAt, Guid.CreateVersion7()).GetValueOrThrow();
+    }
+}
+
+public sealed class LoggingSpanTests
+{
+    [Fact]
+    public void Days_InclusiveStretch_IncludesWeekends()
+    {
+        IReadOnlyList<DateOnly> days = LoggingSpan.Days(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 20)).GetValueOrThrow();
+
+        days.Should().HaveCount(20);
+        days[0].Should().Be(new DateOnly(2026, 1, 1));
+        days[^1].Should().Be(new DateOnly(2026, 1, 20));
+        days.Should().Contain(new DateOnly(2026, 1, 3));
+        days.Should().Contain(new DateOnly(2026, 1, 4));
+    }
+
+    [Fact]
+    public void Days_OneDay_IsAccepted()
+    {
+        DateOnly day = new(2026, 1, 1);
+
+        LoggingSpan.Days(day, day).GetValueOrThrow().Should().Equal(day);
+    }
+
+    [Fact]
+    public void Days_LeapYear_IsAccepted()
+    {
+        DateOnly start = new(2024, 1, 1);
+        DateOnly end = new(2024, 12, 31);
+
+        LoggingSpan.Days(start, end).GetValueOrThrow().Should().HaveCount(EntryRange.MaxInclusiveDays);
+    }
+
+    [Fact]
+    public void Days_Reversed_IsRejected()
+    {
+        LoggingSpan.Days(new DateOnly(2026, 1, 20), new DateOnly(2026, 1, 1)).Error
+            .Should().Be(EntryErrors.InvalidDateRange);
+    }
+
+    [Fact]
+    public void Days_LongerThan366Days_IsRejected()
+    {
+        DateOnly start = new(2024, 1, 1);
+
+        LoggingSpan.Days(start, start.AddDays(EntryRange.MaxInclusiveDays)).Error
+            .Should().Be(EntryErrors.DateRangeTooLong);
     }
 }

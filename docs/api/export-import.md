@@ -22,6 +22,8 @@ Each track lists its log types in position order. A log type has:
 
 Entries follow the tracks. An entry does not contain an id. `track` is the index of the track in `tracks`, starting at 0. `logType` is the index of the log type in that track's `logTypes`, starting at 0. `date` is a calendar date, `YYYY-MM-DD`. `note` is null when there is no note, and at most 280 characters. Several entries on one day are kept.
 
+`range` is an optional 0-based index. Entries that share a `range` value were logged as one date range. The file does not contain the database `rangeId`. Standalone entries omit `range`. On import, entries that share a `range` value receive a new `rangeId`. A missing `range` means no group, so a file written before range logging still imports. `version` stays `1`. Unknown fields are ignored.
+
 Entries are ordered by track position, then by date, then by the time they were logged. A blank note is stored as no note. `Sage` is stored as `sage`. Unknown fields are ignored.
 
 ```json
@@ -56,6 +58,20 @@ Entries are ordered by track position, then by date, then by the time they were 
     }
   ],
   "entries": [
+    {
+      "track": 0,
+      "logType": 0,
+      "date": "2026-01-01",
+      "note": "vacation",
+      "range": 0
+    },
+    {
+      "track": 0,
+      "logType": 0,
+      "date": "2026-01-02",
+      "note": "vacation",
+      "range": 0
+    },
     {
       "track": 0,
       "logType": 1,
