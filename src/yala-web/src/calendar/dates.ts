@@ -56,6 +56,49 @@ export function addDays(iso: string, days: number): string | null {
   })
 }
 
+/** Matches `EntryRange.MaxInclusiveDays`. Both ends count. */
+export const maxInclusiveDays = 366
+
+export function inclusiveDayCount(start: string, end: string): number | null {
+  const from = parseIsoDate(start)
+  const to = parseIsoDate(end)
+  if (!from || !to) {
+    return null
+  }
+  const startUtc = Date.UTC(from.year, from.month - 1, from.day)
+  const endUtc = Date.UTC(to.year, to.month - 1, to.day)
+  return Math.round((endUtc - startUtc) / 86_400_000) + 1
+}
+
+export function inclusiveDays(start: string, end: string): string[] | null {
+  const count = inclusiveDayCount(start, end)
+  if (count == null || count < 1 || count > maxInclusiveDays) {
+    return null
+  }
+  const days: string[] = []
+  for (let index = 0; index < count; index += 1) {
+    const day = addDays(start, index)
+    if (!day) {
+      return null
+    }
+    days.push(day)
+  }
+  return days
+}
+
+/** Two 366-day windows that together cover any logging span containing `date`. */
+export function spanSearchWindows(date: string): [{ from: string; to: string }, { from: string; to: string }] | null {
+  const back = addDays(date, 1 - maxInclusiveDays)
+  const forward = addDays(date, maxInclusiveDays - 1)
+  if (!back || !forward || !parseIsoDate(date)) {
+    return null
+  }
+  return [
+    { from: back, to: date },
+    { from: date, to: forward },
+  ]
+}
+
 export function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
   const index = year * 12 + (month - 1) + delta
   const nextYear = Math.floor(index / 12)

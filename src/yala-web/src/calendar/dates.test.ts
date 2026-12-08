@@ -6,12 +6,16 @@ import {
   formatDayLabel,
   formatIso,
   formatMonthLabel,
+  inclusiveDayCount,
+  inclusiveDays,
   localToday,
+  maxInclusiveDays,
   mondayIndex,
   monthCells,
   monthRange,
   parseIsoDate,
   shiftMonth,
+  spanSearchWindows,
 } from './dates.ts'
 
 afterEach(() => {
@@ -65,6 +69,30 @@ test('month ranges stay inside a single month', () => {
     expect(length).toBeGreaterThan(0)
     expect(length).toBeLessThanOrEqual(31)
   }
+})
+
+test('inclusive day counts include both ends and reject an overlong span', () => {
+  expect(inclusiveDayCount('2026-11-24', '2026-11-24')).toBe(1)
+  expect(inclusiveDayCount('2026-11-24', '2026-11-26')).toBe(3)
+  expect(inclusiveDayCount('2024-02-28', '2024-03-01')).toBe(3)
+  expect(inclusiveDayCount('2026-01-01', '2026-12-31')).toBe(365)
+  expect(inclusiveDayCount('2024-01-01', '2024-12-31')).toBe(366)
+  expect(inclusiveDayCount('2026-11-24', '2026-11-23')).toBe(0)
+  expect(inclusiveDayCount('2026-11-24', addDays('2026-11-24', maxInclusiveDays - 1)!)).toBe(maxInclusiveDays)
+  expect(inclusiveDayCount('2026-11-24', addDays('2026-11-24', maxInclusiveDays)!)).toBe(maxInclusiveDays + 1)
+  expect(inclusiveDayCount('2026-11-24', 'not-a-date')).toBeNull()
+  expect(inclusiveDays('2026-11-24', '2026-11-26')).toEqual(['2026-11-24', '2026-11-25', '2026-11-26'])
+  expect(inclusiveDays('2026-11-24', '2026-11-23')).toBeNull()
+  expect(inclusiveDays('2026-11-24', addDays('2026-11-24', maxInclusiveDays)!)).toBeNull()
+
+  const windows = spanSearchWindows('2026-11-24')
+  expect(windows).toEqual([
+    { from: '2025-11-24', to: '2026-11-24' },
+    { from: '2026-11-24', to: '2027-11-24' },
+  ])
+  expect(inclusiveDayCount(windows![0].from, windows![0].to)).toBe(maxInclusiveDays)
+  expect(inclusiveDayCount(windows![1].from, windows![1].to)).toBe(maxInclusiveDays)
+  expect(spanSearchWindows('not-a-date')).toBeNull()
 })
 
 test('shiftMonth and addDays cross month and year boundaries', () => {

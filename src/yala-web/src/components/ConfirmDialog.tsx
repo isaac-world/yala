@@ -15,6 +15,10 @@ type ConfirmDialogProps = {
   size?: ButtonSize
   onConfirm: () => void
   onClose: () => void
+  alternate?: {
+    label: string
+    onClick: () => void
+  }
 }
 
 export function ConfirmDialog({
@@ -27,6 +31,7 @@ export function ConfirmDialog({
   size = 'touch',
   onConfirm,
   onClose,
+  alternate,
 }: ConfirmDialogProps) {
   return (
     <SheetDialog open title={title} closeLabel={cancelLabel} onClose={onClose} focusClose closeSize={size}>
@@ -35,6 +40,11 @@ export function ConfirmDialog({
       <Button variant="danger" size={size} onClick={onConfirm} disabled={pending}>
         {confirmLabel}
       </Button>
+      {alternate ? (
+        <Button variant="danger" size={size} onClick={alternate.onClick} disabled={pending}>
+          {alternate.label}
+        </Button>
+      ) : null}
     </SheetDialog>
   )
 }

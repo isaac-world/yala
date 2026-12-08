@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { App } from '../App.tsx'
+import { addDays, inclusiveDays } from '../calendar/dates.ts'
 import { allTracksChoice, resetTrackSelectionForTests, trackSelectionStorageKey } from '../tracks/selection.ts'
 
 const mine = '11111111-1111-7111-8111-111111111111'
@@ -42,6 +43,7 @@ type EntryRow = {
   note: string | null
   createdAt: string
   updatedAt: string
+  rangeId?: string | null
 }
 
 type World = {
@@ -120,6 +122,7 @@ function sampleWorld(): World {
 function boot(world: World) {
   const calls: Call[] = []
   let sequence = 0
+  let rangeSequence = 0
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -154,6 +157,54 @@ function boot(world: World) {
           ),
         )
       }
+      if (url.pathname === '/api/v1/entries/range' && method === 'POST') {
+        if (world.failCreate) {
+          return json({ message: 'Could not save the entry.' }, 500)
+        }
+        const logTypeId = String(body?.logTypeId ?? '')
+        const start = String(body?.date ?? '')
+        const end = String(body?.endDate ?? '')
+        const note = typeof body?.note === 'string' ? body.note : null
+        const owner = Object.values(world.logTypes)
+          .flat()
+          .find((item) => item.id === logTypeId)
+        const created: EntryRow[] = []
+        let skipped = 0
+        for (const day of inclusiveDays(start, end) ?? []) {
+          if (world.entries.some((item) => item.logTypeId === logTypeId && item.date === day)) {
+            skipped += 1
+            continue
+          }
+          sequence += 1
+          created.push(
+            entry({
+              id: `bbbbbbbb-bbbb-7bbb-8bbb-${String(sequence).padStart(12, '0')}`,
+              trackId: owner?.trackId ?? mine,
+              logTypeId,
+              date: day,
+              note,
+              createdAt: `2026-11-24T15:00:00.${String(sequence).padStart(3, '0')}Z`,
+            }),
+          )
+        }
+        rangeSequence += 1
+        const rangeId = created.length >= 2 ? `dddddddd-dddd-7ddd-8ddd-${String(rangeSequence).padStart(12, '0')}` : null
+        for (const row of created) {
+          row.rangeId = rangeId
+          world.entries = [...world.entries, row]
+          const listed = world.tracks.find((item) => item.id === row.trackId)
+          if (listed) {
+            listed.entryCount += 1
+          }
+          if (owner) {
+            owner.entryCount += 1
+          }
+        }
+        return json(
+          { rangeId, created, createdCount: created.length, skippedCount: skipped },
+          created.length > 0 ? 201 : 200,
+        )
+      }
       if (url.pathname === '/api/v1/entries' && method === 'POST') {
         if (world.failCreate) {
           return json({ message: 'Could not save the entry.' }, 500)
@@ -181,6 +232,28 @@ function boot(world: World) {
           owner.entryCount += 1
         }
         return json(created, 201)
+      }
+      const rangeDelete = /^\/api\/v1\/entries\/([^/]+)\/range$/.exec(url.pathname)
+      if (rangeDelete && method === 'DELETE') {
+        const id = rangeDelete[1] ?? ''
+        const current = world.entries.find((item) => item.id === id)
+        if (!current?.rangeId) {
+          return json({ error: 'not_in_range', message: 'This entry is not in a range.' }, 422)
+        }
+        const rangeId = current.rangeId
+        const doomed = world.entries.filter((item) => item.rangeId === rangeId)
+        world.entries = world.entries.filter((item) => item.rangeId !== rangeId)
+        for (const item of doomed) {
+          const listed = world.tracks.find((trackRow) => trackRow.id === item.trackId)
+          if (listed) {
+            listed.entryCount -= 1
+          }
+          const logType = world.logTypes[item.trackId]?.find((type) => type.id === item.logTypeId)
+          if (logType) {
+            logType.entryCount -= 1
+          }
+        }
+        return new Response(null, { status: 204 })
       }
       const entryMatch = /^\/api\/v1\/entries\/([^/]+)$/.exec(url.pathname)
       if (entryMatch && method === 'PATCH') {
@@ -323,6 +396,7 @@ test('logs, edits, and deletes an entry from the day sheet', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Log today' }))
   const sheet = await screen.findByRole('dialog', { name: 'Tuesday, November 24, 2026' })
   expect(within(sheet).getByText('easy pace')).toBeInTheDocument()
+  expect(within(sheet).getByLabelText('Until')).toHaveValue('')
   fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
   expect(within(sheet).getByText('Pick a log type.')).toBeInTheDocument()
 
@@ -334,11 +408,13 @@ test('logs, edits, and deletes an entry from the day sheet', async () => {
 
   await waitFor(() => expect(within(sheet).getByLabelText('Note')).toHaveValue(''))
   expect(within(sheet).getByText('rest')).toBeInTheDocument()
-  expect(calls.some((call) => call.method === 'POST' && call.body && (call.body as { note?: string }).note === 'rest')).toBe(
+  expect(calls.some((call) => call.method === 'POST' && call.path === '/api/v1/entries' && call.body && (call.body as { note?: string }).note === 'rest')).toBe(
     true,
   )
+  expect(calls.some((call) => call.path === '/api/v1/entries/range')).toBe(false)
 
   fireEvent.click(within(sheet).getByRole('button', { name: 'Edit Run, easy pace' }))
+  expect(within(sheet).queryByLabelText('Until')).not.toBeInTheDocument()
   fireEvent.change(within(sheet).getByLabelText('Note'), { target: { value: 'longer' } })
   fireEvent.change(within(sheet).getByLabelText('Date'), { target: { value: '2026-11-20' } })
   fireEvent.click(within(sheet).getByRole('button', { name: 'Sleep' }))
@@ -622,4 +698,103 @@ test('drops a deleted track from a remembered pair', async () => {
       ),
     ).toBe(true),
   )
+})
+
+test('shows the inclusive day count and refuses an Until that cannot be saved', async () => {
+  const calls = boot(sampleWorld())
+  renderAt()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Log today' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Tuesday, November 24, 2026' })
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Sleep' }))
+  fireEvent.change(within(sheet).getByLabelText('Until'), { target: { value: '2026-11-23' } })
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+  expect(within(sheet).getByText('Until has to be this day or later.')).toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'POST')).toBe(false)
+
+  fireEvent.change(within(sheet).getByLabelText('Until'), { target: { value: addDays('2026-11-24', 366) } })
+  expect(within(sheet).getByText('367 days')).toBeInTheDocument()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+  expect(within(sheet).getByText('A range can be at most 366 days.')).toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'POST')).toBe(false)
+
+  fireEvent.change(within(sheet).getByLabelText('Until'), { target: { value: '2026-11-26' } })
+  expect(within(sheet).getByText('3 days')).toBeInTheDocument()
+})
+
+test('logs a range, reports skipped days, and can delete one day or the whole range', async () => {
+  const rangeId = 'cccccccc-cccc-7ccc-8ccc-cccccccccccc'
+  const world = sampleWorld()
+  world.entries = [
+    entry({
+      id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa1',
+      logTypeId: runId,
+      date: '2026-11-20',
+      note: 'vacation',
+      rangeId,
+    }),
+    entry({
+      id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa2',
+      logTypeId: runId,
+      date: '2026-11-24',
+      note: 'vacation',
+      rangeId,
+    }),
+    entry({
+      id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa3',
+      logTypeId: runId,
+      date: '2026-12-02',
+      note: 'vacation',
+      rangeId,
+    }),
+  ]
+  const calls = boot(world)
+  renderAt()
+
+  fireEvent.click(await screen.findByRole('button', { name: /November 24, 2026, Today, Run/ }))
+  const sheet = await screen.findByRole('dialog', { name: 'Tuesday, November 24, 2026' })
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Sleep' }))
+  fireEvent.change(within(sheet).getByLabelText('Note'), { target: { value: 'rest' } })
+  fireEvent.change(within(sheet).getByLabelText('Until'), { target: { value: '2026-11-26' } })
+  expect(within(sheet).getByText('3 days')).toBeInTheDocument()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(within(sheet).getByLabelText('Note')).toHaveValue(''))
+  const rangePost = calls.find((call) => call.method === 'POST' && call.path === '/api/v1/entries/range')
+  expect(rangePost?.body).toEqual({ logTypeId: sleepId, date: '2026-11-24', endDate: '2026-11-26', note: 'rest' })
+  expect(calls.some((call) => call.method === 'POST' && call.path === '/api/v1/entries')).toBe(false)
+
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Run' }))
+  fireEvent.change(within(sheet).getByLabelText('Until'), { target: { value: '2026-11-26' } })
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+  expect(await within(sheet).findByRole('status')).toHaveTextContent(
+    'Saved 2 days. Skipped 1 day that already had this log type.',
+  )
+  expect(await screen.findByRole('button', { name: /November 25, 2026, Run/ })).toBeInTheDocument()
+
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Delete Run, vacation' }))
+  const confirm = await screen.findByRole('dialog', { name: 'Delete this entry?' })
+  await waitFor(() => expect(within(confirm).getByRole('button', { name: 'All 3 days' })).toBeInTheDocument())
+  expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  expect(within(confirm).getByRole('button', { name: 'This day only' })).toBeInTheDocument()
+
+  fireEvent.click(within(confirm).getByRole('button', { name: 'This day only' }))
+  await waitFor(() => expect(within(sheet).queryByText('vacation')).not.toBeInTheDocument())
+  expect(calls.some((call) => call.method === 'DELETE' && call.path === '/api/v1/entries/aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa2')).toBe(
+    true,
+  )
+  expect(calls.some((call) => call.path.endsWith('/range') && call.method === 'DELETE')).toBe(false)
+  expect(screen.getByRole('button', { name: /November 20, 2026, Run/ })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: /November 20, 2026, Run/ }))
+  const earlier = await screen.findByRole('dialog', { name: 'Friday, November 20, 2026' })
+  fireEvent.click(within(earlier).getByRole('button', { name: 'Delete Run, vacation' }))
+  const again = await screen.findByRole('dialog', { name: 'Delete this entry?' })
+  await waitFor(() => expect(within(again).getByRole('button', { name: 'All 2 days' })).toBeInTheDocument())
+  fireEvent.click(within(again).getByRole('button', { name: 'All 2 days' }))
+  await waitFor(() => expect(within(earlier).queryByText('vacation')).not.toBeInTheDocument())
+  expect(
+    calls.some((call) => call.method === 'DELETE' && call.path === '/api/v1/entries/aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa1/range'),
+  ).toBe(true)
+  expect(screen.queryByRole('button', { name: /November 20, 2026, Run/ })).not.toBeInTheDocument()
 })

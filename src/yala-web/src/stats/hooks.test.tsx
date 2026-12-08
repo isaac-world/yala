@@ -118,6 +118,8 @@ test('useStats loads the window and refetches after an entry is created, updated
     trackId,
     logTypeId: runId,
     previousLogTypeId: runId,
+    previousDate: '2026-11-24',
+    previousNote: null,
     date: '2026-11-23',
     note: null,
   })

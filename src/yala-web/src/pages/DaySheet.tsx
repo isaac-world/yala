@@ -3,14 +3,14 @@ import { useId, useState, type FormEvent } from 'react'
 import type { Entry } from '../api/entriesApi.ts'
 import type { LogType } from '../api/tracksApi.ts'
 import { authErrorMessage } from '../auth/hooks.ts'
-import { formatDayLabel, parseIsoDate } from '../calendar/dates.ts'
+import { addDays, formatDayLabel, inclusiveDayCount, maxInclusiveDays, parseIsoDate } from '../calendar/dates.ts'
 import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { SheetDialog } from '../components/SheetDialog.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { copy } from '../copy.ts'
-import { useCreateEntry, useDeleteEntry, useUpdateEntry } from '../entries/hooks.ts'
+import { useCreateEntry, useCreateEntryRange, useDeleteEntry, useDeleteEntryRange, useRangeMemberCount, useUpdateEntry } from '../entries/hooks.ts'
 import { pulse } from '../haptic.ts'
 import { logTypeSwatch } from '../tracks/palette.ts'
 
@@ -35,6 +35,7 @@ type EntryDraft = {
   logTypeId: string
   date: string
   note: string
+  endDate: string | null
 }
 
 function typeName(logTypes: readonly LogType[], id: string) {
@@ -83,13 +84,18 @@ function entryGroups(entries: readonly Entry[], tracks: readonly TrackHeading[],
 
 export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: DaySheetProps) {
   const create = useCreateEntry()
+  const createRange = useCreateEntryRange()
   const update = useUpdateEntry()
   const remove = useDeleteEntry()
+  const removeRange = useDeleteEntryRange()
   const [editing, setEditing] = useState<Entry | null>(null)
   const [deleting, setDeleting] = useState<Entry | null>(null)
   const [draftKey, setDraftKey] = useState(0)
+  const [rangeNotice, setRangeNotice] = useState<string | null>(null)
   const editingTypes = editing ? logTypes.filter((logType) => logType.trackId === editing.trackId) : logTypes
   const groups = entryGroups(entries, tracks, grouped)
+  const saving = create.isPending || createRange.isPending
+  const saveError = createRange.error ?? create.error
 
   return (
     <>
@@ -103,6 +109,7 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
             initialLogTypeId={editing.logTypeId}
             initialNote={editing.note ?? ''}
             showDate
+            showUntil={false}
             pending={update.isPending}
             error={update.error ? authErrorMessage(update.error) : null}
             onCancel={() => {
@@ -118,6 +125,8 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
                   date: draft.date,
                   note: draft.note,
                   previousLogTypeId: editing.logTypeId,
+                  previousDate: editing.date,
+                  previousNote: editing.note,
                 },
                 {
                   onSuccess: () => {
@@ -145,6 +154,7 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
                 />
               </section>
             ))}
+            {rangeNotice ? <Alert tone="info">{rangeNotice}</Alert> : null}
             <EntryForm
               key={`${date}-${draftKey}`}
               logTypes={logTypes}
@@ -153,11 +163,38 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
               initialLogTypeId=""
               initialNote=""
               showDate={false}
-              pending={create.isPending}
-              error={create.error ? authErrorMessage(create.error) : null}
+              showUntil
+              pending={saving}
+              error={saveError ? authErrorMessage(saveError) : null}
               onSubmit={(draft) => {
+                const trackId = trackOf(logTypes, draft.logTypeId)
+                if (draft.endDate) {
+                  create.reset()
+                  setRangeNotice(null)
+                  createRange.mutate(
+                    {
+                      trackId,
+                      logTypeId: draft.logTypeId,
+                      date: draft.date,
+                      endDate: draft.endDate,
+                      note: draft.note,
+                    },
+                    {
+                      onSuccess: (result) => {
+                        setRangeNotice(
+                          result.skippedCount > 0 ? copy.sheet.rangeSaved(result.createdCount, result.skippedCount) : null,
+                        )
+                        createRange.reset()
+                        setDraftKey((value) => value + 1)
+                      },
+                    },
+                  )
+                  return
+                }
+                createRange.reset()
+                setRangeNotice(null)
                 create.mutate(
-                  { trackId: trackOf(logTypes, draft.logTypeId), logTypeId: draft.logTypeId, date: draft.date, note: draft.note },
+                  { trackId, logTypeId: draft.logTypeId, date: draft.date, note: draft.note },
                   {
                     onSuccess: () => {
                       create.reset()
@@ -171,21 +208,40 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
         )}
       </SheetDialog>
       {deleting ? (
-        <ConfirmDialog
-          title={copy.sheet.deleteTitle}
-          body={copy.sheet.deleteBody(typeName(logTypes, deleting.logTypeId), formatDayLabel(deleting.date))}
-          confirmLabel={copy.sheet.delete}
-          cancelLabel={copy.sheet.cancel}
-          pending={remove.isPending}
-          error={remove.error ? authErrorMessage(remove.error) : null}
-          size="comfort"
+        <DeleteEntryDialog
+          entry={deleting}
+          logTypes={logTypes}
+          pending={remove.isPending || removeRange.isPending}
+          error={
+            remove.error
+              ? authErrorMessage(remove.error)
+              : removeRange.error
+                ? authErrorMessage(removeRange.error)
+                : null
+          }
           onClose={() => {
             remove.reset()
+            removeRange.reset()
             setDeleting(null)
           }}
-          onConfirm={() => {
+          onDeleteDay={() => {
             remove.mutate(
               { id: deleting.id, trackId: deleting.trackId, logTypeId: deleting.logTypeId },
+              { onSuccess: () => setDeleting(null) },
+            )
+          }}
+          onDeleteRange={(count) => {
+            if (!deleting.rangeId) {
+              return
+            }
+            removeRange.mutate(
+              {
+                id: deleting.id,
+                trackId: deleting.trackId,
+                logTypeId: deleting.logTypeId,
+                rangeId: deleting.rangeId,
+                count,
+              },
               { onSuccess: () => setDeleting(null) },
             )
           }}
@@ -268,6 +324,7 @@ type EntryFormProps = {
   initialLogTypeId: string
   initialNote: string
   showDate: boolean
+  showUntil: boolean
   pending: boolean
   error: string | null
   onCancel?: () => void
@@ -294,6 +351,7 @@ function EntryForm({
   initialLogTypeId,
   initialNote,
   showDate,
+  showUntil,
   pending,
   error,
   onCancel,
@@ -304,9 +362,15 @@ function EntryForm({
   const hintId = `${noteId}-hint`
   const [logTypeId, setLogTypeId] = useState(initialLogTypeId)
   const [date, setDate] = useState(fixedDate)
+  const [until, setUntil] = useState('')
   const [note, setNote] = useState(initialNote)
   const [typeError, setTypeError] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
+  const [untilError, setUntilError] = useState<string | null>(null)
+  const startDate = showDate ? date : fixedDate
+  const untilDays = showUntil && until ? inclusiveDayCount(startDate, until) : null
+  const shownDays = untilDays != null && untilDays >= 1 ? untilDays : null
+  const untilMax = addDays(startDate, maxInclusiveDays - 1) ?? undefined
 
   function chooseType(id: string) {
     pulse()
@@ -318,12 +382,26 @@ function EntryForm({
     event.preventDefault()
     const nextTypeError = logTypeId ? null : copy.sheet.typeRequired
     const nextDateError = !showDate || parseIsoDate(date) ? null : copy.sheet.dateRequired
+    let nextUntilError: string | null = null
+    let endDate: string | null = null
+    if (showUntil && until.trim().length > 0) {
+      if (!parseIsoDate(until) || untilDays == null) {
+        nextUntilError = copy.sheet.dateRequired
+      } else if (untilDays < 1) {
+        nextUntilError = copy.sheet.untilBeforeStart
+      } else if (untilDays > maxInclusiveDays) {
+        nextUntilError = copy.sheet.untilTooLong
+      } else {
+        endDate = until
+      }
+    }
     setTypeError(nextTypeError)
     setDateError(nextDateError)
-    if (nextTypeError || nextDateError) {
+    setUntilError(nextUntilError)
+    if (nextTypeError || nextDateError || nextUntilError) {
       return
     }
-    onSubmit({ logTypeId, date: showDate ? date : fixedDate, note })
+    onSubmit({ logTypeId, date: startDate, note, endDate })
   }
 
   const groups = typeGroups(logTypes, tracks)
@@ -378,6 +456,28 @@ function EntryForm({
           }}
         />
       ) : null}
+      {showUntil ? (
+        <div className="flex min-w-0 flex-col gap-2">
+          <TextField
+            label={copy.sheet.until}
+            type="date"
+            value={until}
+            min={startDate}
+            max={untilMax}
+            hint={copy.sheet.untilHint}
+            error={untilError}
+            onChange={(event) => {
+              setUntil(event.target.value)
+              setUntilError(null)
+            }}
+          />
+          {shownDays != null ? (
+            <p className="text-body text-ink" aria-live="polite">
+              {copy.sheet.dayCount(shownDays)}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex min-w-0 flex-col gap-2">
         <label htmlFor={noteId} className="text-body text-ink">
           {copy.sheet.note}
@@ -410,5 +510,62 @@ function EntryForm({
         ) : null}
       </div>
     </form>
+  )
+}
+
+function DeleteEntryDialog({
+  entry,
+  logTypes,
+  pending,
+  error,
+  onClose,
+  onDeleteDay,
+  onDeleteRange,
+}: {
+  entry: Entry
+  logTypes: readonly LogType[]
+  pending: boolean
+  error: string | null
+  onClose: () => void
+  onDeleteDay: () => void
+  onDeleteRange: (count: number) => void
+}) {
+  const count = useRangeMemberCount(entry.trackId, entry.date, entry.rangeId)
+  const name = typeName(logTypes, entry.logTypeId)
+  const day = formatDayLabel(entry.date)
+  const members = count.data
+  const shared = {
+    title: copy.sheet.deleteTitle,
+    cancelLabel: copy.sheet.cancel,
+    pending,
+    size: 'comfort' as const,
+    onClose,
+    onConfirm: onDeleteDay,
+  }
+  if (entry.rangeId && members !== undefined && members >= 2) {
+    return (
+      <ConfirmDialog
+        {...shared}
+        body={copy.sheet.deleteRangeBody(name, day, members)}
+        confirmLabel={copy.sheet.deleteThisDay}
+        error={error}
+        alternate={{ label: copy.sheet.deleteRangeDays(members), onClick: () => onDeleteRange(members) }}
+      />
+    )
+  }
+  const waiting = entry.rangeId !== null && (count.isPending || count.isError)
+  return (
+    <ConfirmDialog
+      {...shared}
+      body={
+        entry.rangeId && count.isPending
+          ? copy.sheet.countingRange
+          : entry.rangeId && count.isError
+            ? copy.sheet.deleteRangeFailed
+            : copy.sheet.deleteBody(name, day)
+      }
+      confirmLabel={waiting ? copy.sheet.deleteThisDay : copy.sheet.delete}
+      error={error ?? (count.isError ? authErrorMessage(count.error) : null)}
+    />
   )
 }
