@@ -35,6 +35,7 @@ public sealed class ExportEndpointTests
         "logType",
         "date",
         "note",
+        "range",
     };
 
     [Fact]
@@ -299,6 +300,83 @@ public sealed class ExportEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
         (await AuthTest.ReadAsync(response)).GetProperty("error").GetString().Should().Be("import_too_large");
+    }
+
+    [Fact]
+    public async Task Export_RangeRoundTrip_KeepsTheGroupWithoutDatabaseIds()
+    {
+        await using AuthTest api = new();
+        string ada = await SignInAsync(api, "ada@example.com");
+        Guid trackId = await DefaultTrackIdAsync(api);
+        Guid run = await CreateLogTypeAsync(api, trackId, "Run", "sage", "none", null, true);
+        using HttpResponseMessage created = await AuthTest.PostAsync(
+            api.Client,
+            "/api/v1/entries/range",
+            new { logTypeId = run, date = "2026-01-01", endDate = "2026-01-03", note = "trip" });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        Guid rangeId = (await AuthTest.ReadAsync(created)).GetProperty("rangeId").GetGuid();
+        await CreateEntryAsync(api, run, "2026-01-10", "solo");
+
+        string json = await ExportJsonAsync(api);
+
+        json.Should().NotContain(rangeId.ToString());
+        json.Should().NotContain(run.ToString());
+        using JsonDocument parsed = JsonDocument.Parse(json);
+        parsed.RootElement.GetProperty("version").GetInt32().Should().Be(1);
+        JsonElement entries = parsed.RootElement.GetProperty("entries");
+        entries.GetArrayLength().Should().Be(4);
+        entries[0].GetProperty("date").GetString().Should().Be("2026-01-01");
+        entries[0].GetProperty("range").GetInt32().Should().Be(0);
+        entries[1].GetProperty("range").GetInt32().Should().Be(0);
+        entries[2].GetProperty("range").GetInt32().Should().Be(0);
+        entries[2].GetProperty("date").GetString().Should().Be("2026-01-03");
+        entries[3].TryGetProperty("range", out _).Should().BeFalse();
+        AssertAllowedNames(parsed.RootElement);
+
+        await SignInAsync(api, "bea@example.com");
+        using HttpResponseMessage imported = await PostJsonAsync(api, json);
+        imported.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        JsonElement bea = await ReadAsync(api, "/api/v1/entries?from=2026-01-01&to=2026-01-31");
+        bea.GetArrayLength().Should().Be(4);
+        Guid beaRange = bea[0].GetProperty("rangeId").GetGuid();
+        beaRange.Should().NotBe(rangeId);
+        bea[1].GetProperty("rangeId").GetGuid().Should().Be(beaRange);
+        bea[2].GetProperty("rangeId").GetGuid().Should().Be(beaRange);
+        bea[3].GetProperty("date").GetString().Should().Be("2026-01-10");
+        bea[3].GetProperty("rangeId").ValueKind.Should().Be(JsonValueKind.Null);
+
+        AuthTest.UseBearer(api.Client, ada);
+        JsonElement adaEntries = await ReadAsync(api, "/api/v1/entries?from=2026-01-01&to=2026-01-31");
+        adaEntries[0].GetProperty("rangeId").GetGuid().Should().Be(rangeId);
+    }
+
+    [Fact]
+    public async Task Import_WithoutRange_StoresNoRangeId()
+    {
+        await using AuthTest api = new();
+        await SignInAsync(api, "ada@example.com");
+        JsonObject document = ValidDocument();
+        JsonArray entries = document["entries"]!.AsArray();
+        entries.Add(new JsonObject
+        {
+            ["track"] = 0,
+            ["logType"] = 0,
+            ["date"] = "2026-01-02",
+            ["note"] = "next",
+            ["legacy"] = true,
+        });
+
+        using HttpResponseMessage imported = await PostJsonAsync(api, document.ToJsonString());
+
+        imported.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        JsonElement stored = await ReadAsync(api, "/api/v1/entries?from=2026-01-01&to=2026-12-31");
+        stored.GetArrayLength().Should().Be(2);
+        stored[0].GetProperty("date").GetString().Should().Be("2026-01-02");
+        stored[0].GetProperty("note").GetString().Should().Be("next");
+        stored[0].GetProperty("rangeId").ValueKind.Should().Be(JsonValueKind.Null);
+        stored[1].GetProperty("date").GetString().Should().Be("2026-11-02");
+        stored[1].GetProperty("note").GetString().Should().Be("keep");
+        stored[1].GetProperty("rangeId").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact]

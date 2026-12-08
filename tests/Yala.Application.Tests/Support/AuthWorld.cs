@@ -100,6 +100,10 @@ public sealed class AuthWorld
 
     public Result<EntryDetails>? LastEntryResult { get; set; }
 
+    public Result<CreatedEntryRange>? LastRangeResult { get; set; }
+
+    public Result? LastCommand { get; set; }
+
     public Result<IReadOnlyList<EntryDetails>>? LastEntryList { get; set; }
 
     public Result<TrackStats>? LastStats { get; set; }

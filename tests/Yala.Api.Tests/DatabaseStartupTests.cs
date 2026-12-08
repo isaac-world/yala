@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Yala.Api.Tests.Support;
+using Yala.Domain.Entries;
 using Yala.Domain.Tracks;
 using Yala.Infrastructure.Persistence;
 
@@ -115,6 +116,99 @@ public sealed class DatabaseStartupTests
                 Directory.Delete(root, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public async Task Migrate_EntryCreatedBeforeRangeId_StaysNullAndTheColumnDropsOnTheWayDown()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "yala-tests", Guid.NewGuid().ToString("N"));
+        string databasePath = Path.Combine(root, "yala.db");
+        Directory.CreateDirectory(root);
+        try
+        {
+            DbContextOptions<YalaDbContext> options = new DbContextOptionsBuilder<YalaDbContext>()
+                .UseSqlite(YalaDatabase.BuildConnectionString(databasePath))
+                .Options;
+            Guid userId = Guid.CreateVersion7();
+            Guid trackId = Guid.CreateVersion7();
+            Guid logTypeId = Guid.CreateVersion7();
+            Guid entryId = Guid.CreateVersion7();
+            DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+
+            string previous;
+            await using (YalaDbContext database = new(options))
+            {
+                previous = database.Database.GetMigrations()
+                    .Single(name => name.EndsWith("_AddLogTypeTrackStreaks", StringComparison.Ordinal));
+                await database.Database.MigrateAsync(previous);
+                await database.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Users (Id, Email, PasswordHash, CreatedAt) VALUES ({0}, {1}, {2}, {3})",
+                    userId,
+                    "ada@example.com",
+                    "hash",
+                    createdAt);
+                await database.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Tracks (Id, UserId, Name, Position, IsDefault) VALUES ({0}, {1}, {2}, {3}, {4})",
+                    trackId,
+                    userId,
+                    "My Track",
+                    0,
+                    true);
+                await database.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO LogTypes (Id, TrackId, Name, Color, IconKind, Position, TrackStreaks) VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6})",
+                    logTypeId,
+                    trackId,
+                    "Run",
+                    "sage",
+                    "none",
+                    0,
+                    true);
+                await database.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Entries (Id, LogTypeId, Date, CreatedAt, UpdatedAt) VALUES ({0}, {1}, {2}, {3}, {4})",
+                    entryId,
+                    logTypeId,
+                    "2026-01-01",
+                    createdAt,
+                    createdAt);
+            }
+
+            await using (YalaDbContext database = new(options))
+            {
+                await database.Database.MigrateAsync();
+                Entry entry = await database.Entries.SingleAsync(item => item.Id == entryId);
+                entry.RangeId.Should().BeNull();
+                entry.Date.Should().Be(new DateOnly(2026, 1, 1));
+                (await ScalarAsync(database, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'IX_Entries_RangeId'"))
+                    .Should().Be(1L);
+            }
+
+            await using (YalaDbContext database = new(options))
+            {
+                await database.Database.MigrateAsync(previous);
+                (await ScalarAsync(database, "SELECT COUNT(*) FROM pragma_table_info('Entries') WHERE name = 'RangeId'"))
+                    .Should().Be(0L);
+                (await ScalarAsync(database, "SELECT COUNT(*) FROM Entries"))
+                    .Should().Be(1L);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    private static async Task<long> ScalarAsync(YalaDbContext database, string sql)
+    {
+        DbConnection connection = database.Database.GetDbConnection();
+        await connection.OpenAsync();
+        await using DbCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        object? value = await command.ExecuteScalarAsync();
+        return Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static async Task<IReadOnlyList<string>> ReadAppliedMigrationsAsync(YalaApiFactory factory)

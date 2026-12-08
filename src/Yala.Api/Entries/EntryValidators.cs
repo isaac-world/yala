@@ -23,6 +23,28 @@ public sealed class CreateEntryRequestValidator : AbstractValidator<CreateEntryR
     }
 }
 
+public sealed class CreateEntryRangeRequestValidator : AbstractValidator<CreateEntryRangeRequest>
+{
+    public CreateEntryRangeRequestValidator()
+    {
+        RuleFor(request => request.LogTypeId)
+            .NotEmpty()
+            .WithMessage("A log type is required.");
+        RuleFor(request => request.Date)
+            .NotNull()
+            .WithMessage("A date is required.");
+        RuleFor(request => request.EndDate)
+            .NotNull()
+            .WithMessage("An end date is required.");
+        When(request => !string.IsNullOrWhiteSpace(request.Note), () =>
+        {
+            RuleFor(request => request.Note)
+                .Must(note => EntryNote.Create(note).IsSuccess)
+                .WithMessage("A note must be at most 280 characters.");
+        });
+    }
+}
+
 public sealed class UpdateEntryRequestValidator : AbstractValidator<UpdateEntryRequest>
 {
     public UpdateEntryRequestValidator()

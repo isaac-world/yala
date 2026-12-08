@@ -116,6 +116,78 @@ public sealed class EntryService : IEntryService
         return Result<EntryDetails>.Success(ToDetails(entry, logType.TrackId));
     }
 
+    public async Task<Result<CreatedEntryRange>> CreateRangeAsync(
+        Guid userId,
+        Guid logTypeId,
+        DateOnly start,
+        DateOnly end,
+        string? note,
+        CancellationToken cancellationToken)
+    {
+        Result<EntryNote?> parsed = EntryNote.Create(note);
+        if (parsed.IsFailure)
+        {
+            return Result<CreatedEntryRange>.Failure(parsed.Error);
+        }
+
+        Result<IReadOnlyList<DateOnly>> span = LoggingSpan.Days(start, end);
+        if (span.IsFailure)
+        {
+            return Result<CreatedEntryRange>.Failure(span.Error);
+        }
+
+        LogType? logType = await _logTypes.FindByIdAsync(userId, logTypeId, cancellationToken);
+        if (logType is null)
+        {
+            return Result<CreatedEntryRange>.Failure(LogTypeErrors.NotFound);
+        }
+
+        IReadOnlyList<DateOnly> days = span.GetValueOrThrow();
+        IReadOnlySet<DateOnly> taken = await _entries.ListDatesWithLogTypeAsync(
+            userId,
+            logType.Id,
+            start,
+            end,
+            cancellationToken);
+        List<DateOnly> open = [];
+        foreach (DateOnly day in days)
+        {
+            if (!taken.Contains(day))
+            {
+                open.Add(day);
+            }
+        }
+
+        int skipped = days.Count - open.Count;
+        if (open.Count == 0)
+        {
+            return Result<CreatedEntryRange>.Success(new CreatedEntryRange(null, [], 0, skipped));
+        }
+
+        Guid? rangeId = open.Count >= 2 ? Guid.CreateVersion7() : null;
+        DateTimeOffset now = _time.GetUtcNow();
+        List<Entry> created = [];
+        for (int index = 0; index < open.Count; index++)
+        {
+            Result<Entry> result = Entry.Create(logType.Id, open[index], note, now.AddTicks(index), rangeId);
+            if (result.IsFailure)
+            {
+                return Result<CreatedEntryRange>.Failure(result.Error);
+            }
+
+            created.Add(result.GetValueOrThrow());
+        }
+
+        foreach (Entry entry in created)
+        {
+            await _entries.AddAsync(entry, cancellationToken);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        List<EntryDetails> details = created.Select(entry => ToDetails(entry, logType.TrackId)).ToList();
+        return Result<CreatedEntryRange>.Success(new CreatedEntryRange(rangeId, details, details.Count, skipped));
+    }
+
     public async Task<Result<EntryDetails>> UpdateAsync(
         Guid userId,
         Guid entryId,
@@ -141,6 +213,9 @@ public sealed class EntryService : IEntryService
         {
             return Result<EntryDetails>.Failure(EntryErrors.NoteTooLong);
         }
+
+        bool leavesRange = date is not null || logTypeId is not null;
+        Guid? leavingRangeId = leavesRange ? entry.RangeId : null;
 
         LogType destination = current;
         if (logTypeId is Guid nextLogTypeId)
@@ -187,6 +262,11 @@ public sealed class EntryService : IEntryService
             }
         }
 
+        if (leavingRangeId is Guid rangeId)
+        {
+            await ClearSingletonRangeAsync(userId, rangeId, entry.Id, cancellationToken);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<EntryDetails>.Success(ToDetails(entry, destination.TrackId));
     }
@@ -199,9 +279,74 @@ public sealed class EntryService : IEntryService
             return Result.Failure(EntryErrors.NotFound);
         }
 
+        if (entry.RangeId is Guid rangeId)
+        {
+            await ClearSingletonRangeAsync(userId, rangeId, entry.Id, cancellationToken);
+        }
+
         await _entries.RemoveAsync(entry, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    public async Task<Result> DeleteRangeAsync(Guid userId, Guid entryId, CancellationToken cancellationToken)
+    {
+        Entry? entry = await _entries.FindByIdAsync(userId, entryId, cancellationToken);
+        if (entry is null)
+        {
+            return Result.Failure(EntryErrors.NotFound);
+        }
+
+        if (entry.RangeId is not Guid rangeId)
+        {
+            return Result.Failure(EntryErrors.NotInRange);
+        }
+
+        IReadOnlyList<Entry> group = await _entries.ListByRangeIdAsync(userId, rangeId, cancellationToken);
+        bool removed = false;
+        foreach (Entry item in group)
+        {
+            if (item.RangeId != rangeId)
+            {
+                continue;
+            }
+
+            await _entries.RemoveAsync(item, cancellationToken);
+            if (item.Id == entry.Id)
+            {
+                removed = true;
+            }
+        }
+
+        if (!removed)
+        {
+            await _entries.RemoveAsync(entry, cancellationToken);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    private async Task ClearSingletonRangeAsync(
+        Guid userId,
+        Guid rangeId,
+        Guid leavingEntryId,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Entry> group = await _entries.ListByRangeIdAsync(userId, rangeId, cancellationToken);
+        List<Entry> remaining = [];
+        foreach (Entry item in group)
+        {
+            if (item.Id != leavingEntryId && item.RangeId == rangeId)
+            {
+                remaining.Add(item);
+            }
+        }
+
+        if (remaining.Count == 1)
+        {
+            remaining[0].ClearRange(_time.GetUtcNow());
+        }
     }
 
     private static EntryDetails ToDetails(Entry entry, Guid trackId)
@@ -213,6 +358,7 @@ public sealed class EntryService : IEntryService
             entry.Date,
             entry.Note?.Value,
             entry.CreatedAt,
-            entry.UpdatedAt);
+            entry.UpdatedAt,
+            entry.RangeId);
     }
 }

@@ -79,6 +79,40 @@ public sealed class EntryRepository : IEntryRepository
             select entry).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlySet<DateOnly>> ListDatesWithLogTypeAsync(
+        Guid userId,
+        Guid logTypeId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        DateOnly start = from;
+        DateOnly end = to;
+        List<DateOnly> dates = await (
+            from entry in _database.Entries
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId
+                && entry.LogTypeId == logTypeId
+                && entry.Date >= start
+                && entry.Date <= end
+            select entry.Date).ToListAsync(cancellationToken);
+        return dates.ToHashSet();
+    }
+
+    public async Task<IReadOnlyList<Entry>> ListByRangeIdAsync(
+        Guid userId,
+        Guid rangeId,
+        CancellationToken cancellationToken)
+    {
+        return await (
+            from entry in _database.Entries
+            join logType in _database.LogTypes on entry.LogTypeId equals logType.Id
+            join track in _database.Tracks on logType.TrackId equals track.Id
+            where track.UserId == userId && entry.RangeId == rangeId
+            select entry).ToListAsync(cancellationToken);
+    }
+
     public Task RemoveAsync(Entry entry, CancellationToken cancellationToken)
     {
         _database.Entries.Remove(entry);

@@ -108,6 +108,7 @@ public static class ApiServiceCollectionExtensions
         services.AddScoped<FluentValidation.IValidator<UpdateLogTypeRequest>, UpdateLogTypeRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<ReorderLogTypesRequest>, ReorderLogTypesRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<CreateEntryRequest>, CreateEntryRequestValidator>();
+        services.AddScoped<FluentValidation.IValidator<CreateEntryRangeRequest>, CreateEntryRangeRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<UpdateEntryRequest>, UpdateEntryRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<ListEntriesRequest>, ListEntriesRequestValidator>();
         services.AddScoped<FluentValidation.IValidator<GetStatsRequest>, GetStatsRequestValidator>();

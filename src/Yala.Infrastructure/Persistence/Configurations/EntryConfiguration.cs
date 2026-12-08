@@ -20,9 +20,11 @@ public sealed class EntryConfiguration : IEntityTypeConfiguration<Entry>
             .HasMaxLength(EntryNote.MaxLength);
         builder.Property(entry => entry.CreatedAt).IsRequired();
         builder.Property(entry => entry.UpdatedAt).IsRequired();
+        builder.Property(entry => entry.RangeId);
 
         builder.HasIndex(entry => entry.LogTypeId);
         builder.HasIndex(entry => new { entry.LogTypeId, entry.Date });
+        builder.HasIndex(entry => entry.RangeId);
         builder.HasOne<LogType>()
             .WithMany()
             .HasForeignKey(entry => entry.LogTypeId)

@@ -16,7 +16,7 @@ Planning notes for Yala. The notes below record the accepted decisions. They are
 | [ADR 0004 — Log type color keys](adr-0004-log-type-color-keys.md) | A log type stores a palette key, not a hex |
 | [ADR 0005 — Docker Hub image](adr-0005-docker-hub-image.md) | Publish `smrsgv/yala` for amd64 and arm64 |
 | [Tracks and log types](tracks-and-log-types.md) | Routes for tracks, the default track, and log types |
-| [Entries](entries.md) | Routes for logging, editing, and listing entries |
+| [Entries](entries.md) | Routes for logging a day or a date range, editing, and listing entries |
 | [Statistics](statistics.md) | Counts, last date, days since, and streaks |
 | [Export and import](../api/export-import.md) | Versioned JSON document, download, and replace |
 | [Domain language](domain.md) | Terms for users, tracks, log types, entries, and streaks |

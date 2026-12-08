@@ -26,6 +26,7 @@ public static class ExportEndpoints
             .WithDescription(
                 "Version 1 JSON file. Tracks and log types are in position order. "
                 + "Entries refer to them by index. The file has no database ids and no account data. "
+                + "Entries logged as one range share an optional range index. Standalone entries omit it. "
                 + "The download name is yala-export-YYYY-MM-DD.json.")
             .Produces<ExportDocument>(StatusCodes.Status200OK, "application/json")
             .Produces(StatusCodes.Status401Unauthorized);

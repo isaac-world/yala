@@ -26,7 +26,8 @@ public sealed record NormalizedEntry(
     int Track,
     int LogType,
     DateOnly Date,
-    string? Note);
+    string? Note,
+    int? Range);
 
 public static class ExportDocuments
 {
@@ -190,6 +191,7 @@ public static class ExportDocuments
             trackIndex,
             logTypeIndex,
             date,
-            note.Value?.Value));
+            note.Value?.Value,
+            entry.Range));
     }
 }

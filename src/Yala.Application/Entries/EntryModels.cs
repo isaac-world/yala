@@ -7,4 +7,11 @@ public sealed record EntryDetails(
     DateOnly Date,
     string? Note,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    Guid? RangeId);
+
+public sealed record CreatedEntryRange(
+    Guid? RangeId,
+    IReadOnlyList<EntryDetails> Created,
+    int CreatedCount,
+    int SkippedCount);

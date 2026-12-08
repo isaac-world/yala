@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace Yala.Application.Data;
 
@@ -47,7 +48,10 @@ public sealed record ExportEntry(
     [property: Description("Calendar date, YYYY-MM-DD.")]
     DateOnly? Date,
     [property: Description("Optional note. Blank is no note. At most 280 characters.")]
-    string? Note);
+    string? Note,
+    [property: Description("Optional 0-based group index. Entries that share it were logged as one range. Omitted when the entry stands alone.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? Range = null);
 
 public static class ExportLimits
 {
