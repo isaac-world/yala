@@ -6,7 +6,7 @@ Part of the [project instructions](../../AGENTS.md). Use these terms in code, te
 | --- | --- |
 | `User` | An account. Email (trimmed, stored lowercase, unique) and a password hash |
 | `Track` | A group of log types that belong to one user. Name is 1 to 100 characters. Has a position |
-| Default track | The one track that opens first. Exactly one per user. Registration creates it and names it "My Track" |
+| Default track | The one default track. Exactly one per user. Registration creates it and names it "My Track". It opens on a first visit, and when the remembered tracks no longer exist |
 | `LogType` | One kind of thing you can log inside a track. Name (1 to 100 characters), color (a palette key: sage, lilac, amber, slate, lake, clay, rose, or olive), optional icon, a position, and `trackStreaks` (default true) |
 | Icon | Optional. None, one emoji, or one or two letters or digits. Kind is `none`, `emoji`, or `text` |
 | `Entry` | A record that a log type happened on a calendar date. No time zone. Several entries on one day are allowed, including several of the same type. Past and future dates are allowed |
