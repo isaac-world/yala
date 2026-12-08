@@ -24,21 +24,21 @@ A response is `{ id, trackId, logTypeId, date, note, createdAt, updatedAt, range
 
 On PATCH, a field that is left out stays as it is. `note` set to null or blank clears the note. The log type can change only to another log type on the same track. Sending `date` or `logTypeId` clears that entry's `rangeId`. A note-only edit keeps it. There is no edit-the-whole-range route.
 
-## Logging a range
-
-`date` is the first day and `endDate` is the last day. Both ends are included. Every calendar day is included, including weekends. The same note is trimmed and stored on each created day. A blank note is no note. The note is at most 280 characters.
-
-A day that already has an entry of that log type is skipped. Other log types on that day stay as they are. `POST /api/v1/entries` still allows several entries of the same type on one day. That skip rule is only for `POST /api/v1/entries/range`.
-
-Created entries share a new `rangeId` when two or more days are created. A request that creates one day stores no `rangeId`, the same as a normal create. The body is `{ rangeId, created, createdCount, skippedCount }`. `created` is the new entries, in date order. `createdCount` plus `skippedCount` is the number of inclusive days.
-
-`DELETE /api/v1/entries/{id}` deletes that one day. When that leaves a single entry in the range, that entry's `rangeId` is cleared. The same clear happens when a date or log type edit leaves a single entry in the range. `DELETE /api/v1/entries/{id}/range` deletes every entry that shares the `rangeId`, in one transaction. Entries outside the range stay.
-
-These are still ordinary entries. List, calendar, and statistics queries do not treat them differently. The list-query window (`from` and `to`, at most 366 days) is a separate check from this create.
-
 `from` and `to` are inclusive. `from` after `to` is rejected. A range longer than 366 days is rejected, so a month or a leap year fits and an open-ended history does not. The cap is the same when `trackId` is omitted.
 
 `trackId` selects tracks. Omit it to list every track of the signed-in user. Send one `trackId` to keep that track. Repeat `trackId` to combine those checked tracks and leave the others out. Repeating the same id still means that one track. The order is still date, then creation time. Create, update, and delete are unchanged: a new entry still sends `logTypeId`. `logTypeId` on the list is optional. When any `trackId` is set, that log type must belong to one of those tracks. When `trackId` is omitted, the log type only has to belong to the signed-in user. A `trackId` that is not the signed-in user's rejects the whole list with 404 `track_not_found`.
+
+## Logging a range
+
+`date` is the first day and `endDate` is the last day. Both ends are included. Every calendar day is included, including weekends. The same note is trimmed and stored on each created day. A blank note is no note. The note is at most 280 characters. More than 366 inclusive days is rejected. 366 days is accepted.
+
+A day that already has an entry of that log type is skipped. Other log types on that day stay as they are. `POST /api/v1/entries` still allows several entries of the same type on one day. That skip rule is only for `POST /api/v1/entries/range`.
+
+Created entries share a new `rangeId` when two or more days are created. A request that creates one day stores no `rangeId`, the same as a normal create. The response `rangeId` is null when fewer than two days were created, including when every day was skipped. The body is `{ rangeId, created, createdCount, skippedCount }`. `created` is the new entries, in date order. `createdCount` plus `skippedCount` is the number of inclusive days.
+
+`DELETE /api/v1/entries/{id}` deletes that one day. When that leaves a single entry in the range, that entry's `rangeId` is cleared. The same clear happens when a date or log type edit leaves a single entry in the range. `DELETE /api/v1/entries/{id}/range` deletes every entry that shares the `rangeId`, in one transaction. Entries outside the range stay.
+
+These are still ordinary entries. List, calendar, and statistics queries do not treat them differently. The list-query window above is a separate check from this create. The web add form is in [Requirements](../requirements.md#main-page-and-statistics).
 
 Business failures use `{ "error", "message" }`.
 
