@@ -4,13 +4,13 @@ Tap a day, pick what happened, and add an optional short note. Yala shows how ma
 
 It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
 
-**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log entries on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name is still open ([#76](https://github.com/isaac-world/yala/issues/76)).
+**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log a day or a stretch of days on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name is still open ([#76](https://github.com/isaac-world/yala/issues/76)).
 
 ## v1
 
 - Email and password accounts, including a forgot-password email, on the API and in the web app ([#2](https://github.com/isaac-world/yala/issues/2))
 - Tracks and log types ([#3](https://github.com/isaac-world/yala/issues/3))
-- Entries on a month calendar ([#4](https://github.com/isaac-world/yala/issues/4))
+- Entries on a month calendar, including a stretch of days ([#4](https://github.com/isaac-world/yala/issues/4))
 - Counts, days since last, and streaks ([#5](https://github.com/isaac-world/yala/issues/5))
 - JSON export and import ([#6](https://github.com/isaac-world/yala/issues/6))
 - A responsive web app ([#7](https://github.com/isaac-world/yala/issues/7))
