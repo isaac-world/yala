@@ -352,12 +352,26 @@ html[data-mode="dark"] { color-scheme: dark; }
 
 .text-display,
 .text-h1,
+.text-h-1,
 .text-h2,
+.text-h-2,
 .text-h3,
+.text-h-3,
+.text-statNumber,
 .text-stat-number {
   font-family: var(--yala-font-display);
 }
 
+.text-body,
+.text-small,
+.text-label,
+.text-eyebrow,
+.text-statUnit,
+.text-stat-unit {
+  font-family: var(--yala-font-ui);
+}
+
+.text-statNumber,
 .text-stat-number {
   font-variant-numeric: tabular-nums;
 }

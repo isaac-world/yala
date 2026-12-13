@@ -344,6 +344,47 @@ function sharedVariableLines(model) {
   return lines
 }
 
+function fontSelectors(name) {
+  const id = kebab(name)
+  if (id === name) {
+    return [`.text-${name}`]
+  }
+  return [`.text-${name}`, `.text-${id}`]
+}
+
+function typeFaceLines(model) {
+  const grouped = { display: [], ui: [] }
+  const tabular = []
+  for (const [name, token] of Object.entries(model.type)) {
+    const selectors = fontSelectors(name)
+    const role = token.extensions.fontRole === 'display' ? 'display' : 'ui'
+    grouped[role].push(...selectors)
+    if (token.extensions.tabular) {
+      tabular.push(...selectors)
+    }
+  }
+  const lines = []
+  for (const role of ['display', 'ui']) {
+    const selectors = [...new Set(grouped[role])]
+    if (selectors.length === 0) {
+      continue
+    }
+    const family = role === 'display' ? 'var(--yala-font-display)' : 'var(--yala-font-ui)'
+    lines.push(`${selectors.join(',\n')} {`)
+    lines.push(`  font-family: ${family};`)
+    lines.push('}')
+    lines.push('')
+  }
+  const tabularSelectors = [...new Set(tabular)]
+  if (tabularSelectors.length > 0) {
+    lines.push(`${tabularSelectors.join(',\n')} {`)
+    lines.push('  font-variant-numeric: tabular-nums;')
+    lines.push('}')
+    lines.push('')
+  }
+  return lines
+}
+
 function themeUtilityLines(model) {
   const lines = ['@theme inline {']
   for (const name of colorOrder) {
@@ -383,18 +424,7 @@ function themeUtilityLines(model) {
   lines.push('  --ease-emphasis: var(--yala-motion-ease-out);')
   lines.push('}')
   lines.push('')
-  lines.push('.text-display,')
-  lines.push('.text-h1,')
-  lines.push('.text-h2,')
-  lines.push('.text-h3,')
-  lines.push('.text-stat-number {')
-  lines.push('  font-family: var(--yala-font-display);')
-  lines.push('}')
-  lines.push('')
-  lines.push('.text-stat-number {')
-  lines.push('  font-variant-numeric: tabular-nums;')
-  lines.push('}')
-  lines.push('')
+  lines.push(...typeFaceLines(model))
   lines.push('@utility text-wordmark {')
   lines.push('  font-family: var(--yala-font-display);')
   lines.push('  font-size: var(--yala-type-eyebrow-size);')

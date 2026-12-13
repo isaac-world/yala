@@ -23,6 +23,12 @@ test('emits a selector and variables for every theme and mode', () => {
   expect(css).toContain('--yala-motion-hero: 500ms;')
   expect(css).toContain('@theme inline')
   expect(css).toContain('prefers-reduced-motion: reduce')
+  expect(css).toContain('.text-h1,\n.text-h-1,')
+  expect(css).toContain('font-family: var(--yala-font-display);')
+  const uiRule = css.split('.text-body,')[1]?.split('font-family: var(--yala-font-ui);')[0] ?? ''
+  expect(uiRule).toContain('.text-eyebrow')
+  expect(uiRule).not.toContain('.text-h1')
+  expect(css).toContain('@utility text-wordmark {\n  font-family: var(--yala-font-display);')
   expect(css).toContain('Theme.kt')
   expect(css).toContain('Theme.swift')
 })

@@ -24,7 +24,7 @@ import { copy } from '../copy.ts'
 import { useEntries } from '../entries/hooks.ts'
 import { useLogTypes, useLogTypesForTracks, useTracks } from '../tracks/hooks.ts'
 import { allTracksChoice, resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
-import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
+import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { DaySheet } from './DaySheet.tsx'
 
 const emptyEntries: Entry[] = []
@@ -351,13 +351,7 @@ function DayButton({
                 {marker.icon}
               </span>
             ) : (
-              <span
-                key={marker.id}
-                title={marker.name}
-                data-color={paletteKey(marker.color) ?? marker.color}
-                className="size-dot shrink-0 rounded-full"
-                style={logTypeSwatch(marker.color)}
-              />
+              <LogTypeSwatch key={marker.id} color={marker.color} size="dot" title={marker.name} />
             ),
           )}
           {markers.overflow > 0 ? (

@@ -60,17 +60,19 @@ function ServerStatus() {
 
 function Navigation({ labelled }: { labelled: boolean }) {
   return (
-    <ul className={labelled ? 'flex flex-col gap-1' : 'grid grid-cols-4'}>
+    <ul className={labelled ? 'flex flex-col gap-1' : 'flex flex-wrap'}>
       {links.map((link) => (
-        <li key={link.to}>
+        <li key={link.to} className={labelled ? undefined : 'flex min-w-fit flex-1'}>
           <NavLink
             to={link.to}
             end={link.end}
             aria-label={link.label}
             className={({ isActive }) =>
-              `flex min-h-touch flex-col items-center justify-center gap-1 rounded-md px-2 text-[length:var(--yala-size-nav-label)] font-medium leading-none transition-colors duration-fast ease-emphasis ${
-                labelled ? 'flex-row justify-start gap-3 px-3 text-small' : ''
-              } ${isActive ? 'bg-surface-2 text-ink' : 'text-muted'}`
+              [
+                'flex min-h-touch w-full max-w-full items-center justify-center rounded-md transition-colors duration-fast ease-emphasis hover:bg-surface-2 active:bg-surface-3',
+                labelled ? 'flex-row justify-start gap-3 px-3 text-small' : 'flex-col gap-1 px-2 text-label',
+                isActive ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink',
+              ].join(' ')
             }
           >
             <NavIcon name={link.icon} />

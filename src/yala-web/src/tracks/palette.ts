@@ -21,12 +21,25 @@ export function paletteName(color: string): string {
   return logTypes.find((item) => item.id === key)?.name ?? key
 }
 
-export function logTypeSwatch(color: string): { background: string } {
+export type LogTypeColor = {
+  key: PaletteKey | null
+  name: string
+  swatch: { background: string }
+}
+
+export function logTypeColor(color: string): LogTypeColor {
   const key = paletteKey(color)
-  if (!key) {
-    return { background: 'var(--yala-color-surface-3)' }
+  return {
+    key,
+    name: paletteName(color),
+    swatch: key
+      ? { background: `var(--yala-color-log-${key})` }
+      : { background: 'var(--yala-color-surface-3)' },
   }
-  return { background: `var(--yala-color-log-${key})` }
+}
+
+export function logTypeSwatch(color: string): { background: string } {
+  return logTypeColor(color).swatch
 }
 
 // Least-used key, ties broken by palette order. Matches LogTypeColor.Next.

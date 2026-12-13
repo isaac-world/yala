@@ -19,7 +19,8 @@ import {
   useUpdateLogType,
 } from '../tracks/hooks.ts'
 import { movedIds } from '../tracks/order.ts'
-import { logTypeSwatch, nextPaletteKey, paletteKey, paletteName } from '../tracks/palette.ts'
+import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
+import { nextPaletteKey, paletteKey, paletteName } from '../tracks/palette.ts'
 import { LogTypeForm } from './LogTypeForm.tsx'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-6'
@@ -71,7 +72,7 @@ export function LogTypesPage() {
         <>
           <div className="flex flex-col items-start gap-4">
             {track ? <h1 className="min-w-0 break-words text-h2 text-h-2">{track.name}</h1> : null}
-            {tracks.isPending ? <Skeleton className="h-8 w-40" /> : null}
+            {tracks.isPending ? <Skeleton className="h-8 w-[calc(var(--spacing-10)*4)]" /> : null}
             {track?.isDefault ? <p className="text-body text-ink">{copy.types.defaultTrack}</p> : null}
             {track ? (
               <Button variant="primary" onClick={() => setDialog({ kind: 'create' })}>
@@ -111,12 +112,7 @@ export function LogTypesPage() {
                     className="flex flex-col gap-3 rounded-lg border border-line bg-surface-1 p-4"
                   >
                     <div className="flex items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        data-color={paletteKey(logType.color) ?? logType.color}
-                        className="size-chip shrink-0 rounded-full"
-                        style={logTypeSwatch(logType.color)}
-                      />
+                      <LogTypeSwatch color={logType.color} />
                       <div className="min-w-0">
                         <h2 id={`log-type-${logType.id}`} className="flex min-w-0 flex-wrap items-center gap-2 text-h3 text-h-3">
                           {icon ? <span aria-hidden="true">{icon}</span> : null}

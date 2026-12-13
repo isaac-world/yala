@@ -8,7 +8,8 @@ import { TextField } from '../components/TextField.tsx'
 import { copy } from '../copy.ts'
 import { logTypes } from '../generated/themes.ts'
 import { iconError } from '../tracks/icon.ts'
-import { logTypeSwatch, type PaletteKey } from '../tracks/palette.ts'
+import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
+import { type PaletteKey } from '../tracks/palette.ts'
 
 const nameMax = 100
 
@@ -118,7 +119,7 @@ export function LogTypeForm({
                     onChange={() => setColor(item.id)}
                     className="size-icon shrink-0 accent-accent"
                   />
-                  <span aria-hidden="true" className="size-chip shrink-0 rounded-full" style={logTypeSwatch(item.id)} />
+                  <LogTypeSwatch color={item.id} />
                   {item.name}
                 </label>
               )

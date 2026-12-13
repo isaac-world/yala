@@ -7,7 +7,7 @@ export function SessionSkeleton() {
       <span className="sr-only">{copy.auth.loading}</span>
       <div className="mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-6">
         <Skeleton className="size-icon rounded-icon" />
-        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-8 w-[calc(var(--spacing-10)*4)]" />
         <Skeleton className="h-14 w-full" />
         <Skeleton className="h-14 w-full" />
       </div>
