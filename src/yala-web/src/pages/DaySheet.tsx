@@ -12,7 +12,7 @@ import { TextField } from '../components/TextField.tsx'
 import { copy } from '../copy.ts'
 import { useCreateEntry, useCreateEntryRange, useDeleteEntry, useDeleteEntryRange, useRangeMemberCount, useUpdateEntry } from '../entries/hooks.ts'
 import { pulse } from '../haptic.ts'
-import { logTypeSwatch } from '../tracks/palette.ts'
+import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 
 const noteMax = 280
 
@@ -60,7 +60,7 @@ function byPosition(tracks: readonly TrackHeading[]) {
   return tracks.slice().sort((left, right) => left.position - right.position)
 }
 
-const groupHeadingClass = 'min-w-0 break-words text-body font-medium text-ink'
+const groupHeadingClass = 'min-w-0 break-words text-h3 text-h-3 text-ink'
 
 function entryGroups(entries: readonly Entry[], tracks: readonly TrackHeading[], grouped: boolean) {
   if (!grouped) {
@@ -281,11 +281,7 @@ function EntryList({
         return (
           <li key={entry.id} className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-3">
             <div className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="size-chip shrink-0 rounded-full"
-                style={logTypeSwatch(logType?.color ?? '')}
-              />
+              <LogTypeSwatch color={logType?.color ?? ''} />
               {icon ? <span aria-hidden="true" className="text-body text-ink">{icon}</span> : null}
               <p className="min-w-0 break-words text-body text-ink">{name}</p>
             </div>
@@ -419,7 +415,7 @@ function EntryForm({
           selected ? 'border-accent bg-surface-2' : 'border-line bg-surface-1'
         }`}
       >
-        <span aria-hidden="true" className="size-chip shrink-0 rounded-full" style={logTypeSwatch(logType.color)} />
+        <LogTypeSwatch color={logType.color} />
         {icon ? <span aria-hidden="true">{icon}</span> : null}
         <span className="min-w-0 break-words">{logType.name}</span>
       </button>

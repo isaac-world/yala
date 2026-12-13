@@ -1,31 +1,14 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react'
-import { Link } from 'react-router'
+import { useId, useState } from 'react'
 
 import { useAuthStatus, useLogout } from '../auth/hooks.ts'
 import { BrandMark, Wordmark } from '../components/BrandMark.tsx'
+import { Dropdown, type DropdownTriggerApi } from '../components/Dropdown.tsx'
+import { DropdownTrigger } from '../components/DropdownTrigger.tsx'
+import { MenuItem, MenuLink } from '../components/Menu.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useTracks } from '../tracks/hooks.ts'
 import { applyTrackToggle, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
-
-const menuItemSelector = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]'
-
-const barButtonClass =
-  'inline-flex min-h-touch min-w-0 max-w-full items-center gap-2 rounded-md bg-transparent ps-3 pe-3 text-body text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:text-tertiary'
-
-const menuItemClass =
-  'flex min-h-touch w-full min-w-0 items-center gap-2 rounded-md ps-3 pe-3 text-start text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-
-const menuPanelClass =
-  'absolute top-full z-10 mt-1 flex max-h-[calc(var(--spacing-14)*6)] w-max max-w-[calc(100vw-var(--spacing-8))] flex-col gap-1 overflow-auto rounded-md border border-line bg-surface-1 p-1'
 
 function Chevron() {
   return (
@@ -61,139 +44,23 @@ function Check() {
   )
 }
 
-function usePopup(
-  open: boolean,
-  onClose: () => void,
-  wrapperRef: RefObject<HTMLDivElement | null>,
-  triggerRef: RefObject<HTMLButtonElement | null>,
-  menuRef: RefObject<HTMLDivElement | null>,
-) {
-  const onCloseRef = useRef(onClose)
-  useEffect(() => {
-    onCloseRef.current = onClose
-  })
-
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-    const wrapper = wrapperRef.current
-
-    function onFocusIn(event: FocusEvent) {
-      const target = event.target
-      if (target instanceof Node && wrapper?.contains(target)) {
-        return
-      }
-      onCloseRef.current()
-    }
-
-    function onKey(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') {
-        return
-      }
-      event.preventDefault()
-      onCloseRef.current()
-      triggerRef.current?.focus()
-    }
-
-    function onPointer(event: PointerEvent) {
-      const target = event.target
-      if (target instanceof Node && wrapper?.contains(target)) {
-        return
-      }
-      onCloseRef.current()
-    }
-
-    document.addEventListener('focusin', onFocusIn)
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    const menu = menuRef.current
-    const current = menu?.querySelector<HTMLElement>('[aria-checked="true"]')
-    const first = menu?.querySelector<HTMLElement>(menuItemSelector)
-    ;(current ?? first)?.focus()
-
-    return () => {
-      document.removeEventListener('focusin', onFocusIn)
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
-  }, [open, menuRef, triggerRef, wrapperRef])
-}
-
-function moveIndex(key: string, index: number, count: number) {
-  if (count === 0) {
-    return null
+function TrackMark({ checked }: { checked: boolean }) {
+  if (checked) {
+    return <Check />
   }
-  if (key === 'ArrowDown') {
-    return (index + 1) % count
-  }
-  if (key === 'ArrowUp') {
-    return (index - 1 + count) % count
-  }
-  if (key === 'Home') {
-    return 0
-  }
-  if (key === 'End') {
-    return count - 1
-  }
-  return null
-}
-
-function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-  const items = [...event.currentTarget.querySelectorAll<HTMLElement>(menuItemSelector)]
-  const next = moveIndex(event.key, items.indexOf(document.activeElement as HTMLElement), items.length)
-  if (next === null) {
-    return
-  }
-  event.preventDefault()
-  items[next]?.focus()
-}
-
-function MenuPanel({
-  id,
-  label,
-  describedBy,
-  menuRef,
-  align,
-  children,
-}: {
-  id: string
-  label: string
-  describedBy?: string
-  menuRef: RefObject<HTMLDivElement | null>
-  align: 'start' | 'end'
-  children: ReactNode
-}) {
-  return (
-    <div
-      ref={menuRef}
-      id={id}
-      role="menu"
-      aria-label={label}
-      aria-describedby={describedBy}
-      onKeyDown={onMenuKeyDown}
-      className={`${menuPanelClass} ${align === 'end' ? 'end-0' : 'start-0'}`}
-    >
-      {children}
-    </div>
-  )
+  return <span className="size-4 shrink-0" aria-hidden="true" />
 }
 
 function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const menuId = useId()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
   const choice = useTrackSelection((state) => state.choice)
   const setChoice = useTrackSelection((state) => state.setChoice)
   const setAllTracks = useTrackSelection((state) => state.setAllTracks)
   const view = resolveTrackSelection(tracks, choice)
-  const wrapperRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  usePopup(open && tracks.length > 0, () => onOpenChange(false), wrapperRef, triggerRef, menuRef)
 
   if (tracksQuery.isLoading) {
-    return <Skeleton className="h-4 w-24" />
+    return <Skeleton className="h-4 w-[calc(var(--spacing-6)*4)]" />
   }
   if (view.mode === 'empty') {
     return null
@@ -211,118 +78,96 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   )
 
   return (
-    <div ref={wrapperRef} className="relative min-w-0">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={`${copy.shell.track}, ${label}`}
-        onClick={() => onOpenChange(!open)}
-        className={barButtonClass}
+    <Dropdown
+      open={open}
+      onOpenChange={onOpenChange}
+      label={copy.shell.track}
+      align="start"
+      className="min-w-[min(100%,max-content)] max-w-full"
+      trigger={(api: DropdownTriggerApi) => (
+        <DropdownTrigger
+          ref={api.ref}
+          open={open}
+          menuId={api.menuId}
+          aria-label={`${copy.shell.track}, ${label}`}
+          className="w-full"
+          onClick={api.toggle}
+        >
+          <span className="min-w-0 truncate">{label}</span>
+          <Chevron />
+        </DropdownTrigger>
+      )}
+    >
+      <MenuItem
+        role="menuitemcheckbox"
+        checked={allChecked}
+        onClick={() => {
+          if (!allChecked) {
+            setAllTracks()
+          }
+        }}
       >
-        <span className="truncate">{label}</span>
-        <Chevron />
-      </button>
-      {open ? (
-        <MenuPanel id={menuId} label={copy.shell.track} menuRef={menuRef} align="start">
-          <button
-            type="button"
+        <TrackMark checked={allChecked} />
+        <span className="min-w-0 break-words">{copy.shell.all}</span>
+      </MenuItem>
+      {tracks.map((track) => {
+        const trackChecked = checked.has(track.id)
+        return (
+          <MenuItem
+            key={track.id}
             role="menuitemcheckbox"
-            aria-checked={allChecked}
-            tabIndex={-1}
-            onClick={() => {
-              if (!allChecked) {
-                setAllTracks()
-              }
-            }}
-            className={`${menuItemClass} ${allChecked ? 'bg-surface-2 font-medium' : ''}`}
+            checked={trackChecked}
+            onClick={() => setChoice(applyTrackToggle(tracks, choice, track.id))}
           >
-            {allChecked ? <Check /> : <span className="size-4 shrink-0" aria-hidden="true" />}
-            <span className="min-w-0 break-words">{copy.shell.all}</span>
-          </button>
-          {tracks.map((track) => {
-            const trackChecked = checked.has(track.id)
-            return (
-              <button
-                key={track.id}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={trackChecked}
-                tabIndex={-1}
-                onClick={() => setChoice(applyTrackToggle(tracks, choice, track.id))}
-                className={`${menuItemClass} ${trackChecked ? 'bg-surface-2 font-medium' : ''}`}
-              >
-                {trackChecked ? <Check /> : <span className="size-4 shrink-0" aria-hidden="true" />}
-                <span className="min-w-0 break-words">{track.name}</span>
-              </button>
-            )
-          })}
-        </MenuPanel>
-      ) : null}
-    </div>
+            <TrackMark checked={trackChecked} />
+            <span className="min-w-0 break-words">{track.name}</span>
+          </MenuItem>
+        )
+      })}
+    </Dropdown>
   )
 }
 
 function AccountMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const menuId = useId()
   const emailId = useId()
   const status = useAuthStatus()
   const logout = useLogout()
   const email = status.data?.email
-  const wrapperRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  usePopup(open && Boolean(email), () => onOpenChange(false), wrapperRef, triggerRef, menuRef)
 
   if (!email) {
     return null
   }
 
   return (
-    <div ref={wrapperRef} className="relative shrink-0">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={() => onOpenChange(!open)}
-        className={`${barButtonClass} shrink-0`}
+    <Dropdown
+      open={open}
+      onOpenChange={onOpenChange}
+      label={copy.auth.account}
+      describedBy={emailId}
+      align="end"
+      className="shrink-0"
+      trigger={(api) => (
+        <DropdownTrigger ref={api.ref} open={open} menuId={api.menuId} className="shrink-0" onClick={api.toggle}>
+          {copy.auth.account}
+        </DropdownTrigger>
+      )}
+    >
+      <p id={emailId} className="max-w-full break-words ps-3 pe-3 py-2 text-small text-muted">
+        {email}
+      </p>
+      <MenuLink to="/settings" onClick={() => onOpenChange(false)}>
+        {copy.nav.settings}
+      </MenuLink>
+      <MenuItem
+        onClick={() => {
+          onOpenChange(false)
+          logout.mutate()
+        }}
+        disabled={logout.isPending}
       >
-        {copy.auth.account}
-      </button>
-      {open ? (
-        <MenuPanel id={menuId} label={copy.auth.account} describedBy={emailId} menuRef={menuRef} align="end">
-          <p id={emailId} className="max-w-full break-words ps-3 pe-3 py-2 text-small text-muted">
-            {email}
-          </p>
-          <Link
-            role="menuitem"
-            tabIndex={-1}
-            to="/settings"
-            onClick={() => onOpenChange(false)}
-            className={menuItemClass}
-          >
-            {copy.nav.settings}
-          </Link>
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            onClick={() => {
-              onOpenChange(false)
-              logout.mutate()
-            }}
-            disabled={logout.isPending}
-            className={menuItemClass}
-          >
-            {copy.auth.signOut}
-          </button>
-        </MenuPanel>
-      ) : null}
-    </div>
+        {copy.auth.signOut}
+      </MenuItem>
+    </Dropdown>
   )
 }
 
@@ -331,7 +176,7 @@ export function TopBar() {
 
   return (
     <header className="relative z-10 flex min-h-touch flex-wrap items-center gap-2 border-b border-line bg-surface-1 ps-3 pe-2">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-[min(100%,max-content)] max-w-full flex-1 flex-wrap items-center gap-3">
         <div className="flex shrink-0 items-center gap-2">
           <BrandMark />
           <Wordmark />
