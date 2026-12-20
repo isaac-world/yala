@@ -16,6 +16,7 @@ export const copy = {
     track: 'Track',
     all: 'All',
     tracks: (count: number) => countPhrase(count, 'track', 'tracks'),
+    loadingTracks: 'Loading tracks',
   },
   status: {
     online: 'Online',

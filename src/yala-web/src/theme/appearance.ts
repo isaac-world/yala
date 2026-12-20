@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 
 import {
@@ -125,14 +126,42 @@ export const localAppearanceStorage: AppearanceStorage = {
 }
 
 function subscribeToSystemTheme(onChange: () => void) {
+  if (typeof window.matchMedia !== 'function') {
+    return
+  }
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   media.addEventListener('change', onChange)
 }
 
-export const useAppearance = createAppearanceStore(
-  localAppearanceStorage,
-  () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-  subscribeToSystemTheme,
-)
+function systemPrefersDark() {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+export const useAppearance = createAppearanceStore(localAppearanceStorage, systemPrefersDark, subscribeToSystemTheme)
 
 export const modeOptions = modes
+
+export function useResolvedColorMode(): 'light' | 'dark' {
+  const mode = useAppearance((state) => state.mode)
+  const [prefersDark, setPrefersDark] = useState(systemPrefersDark)
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return
+    }
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => setPrefersDark(media.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  return resolvedColorMode(mode, prefersDark)
+}
+
+export function resetAppearanceForTests() {
+  const saved = localAppearanceStorage.read()
+  const theme = resolveTheme(saved?.theme)
+  const mode = resolveMode(saved?.mode)
+  useAppearance.setState({ theme, mode })
+  applyAppearance(theme, mode, systemPrefersDark())
+}

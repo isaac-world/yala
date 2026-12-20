@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
 import { resetAuthForTests } from '../auth/bootstrap.ts'
+import { resetAppearanceForTests } from '../theme/appearance.ts'
 import { resetTrackSelectionForTests } from '../tracks/selection.ts'
 
 if (typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal !== 'function') {
@@ -36,6 +37,7 @@ afterEach(() => {
   cleanup()
   resetAuthForTests()
   localStorage.clear()
+  resetAppearanceForTests()
   resetTrackSelectionForTests()
   vi.unstubAllGlobals()
   window.history.pushState({}, '', '/')
