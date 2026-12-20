@@ -249,7 +249,7 @@ export function TopBar() {
   const [menu, setMenu] = useState<'track' | 'account' | null>(null)
 
   return (
-    <header className="relative z-20 flex min-h-touch flex-wrap items-center gap-2 border-b border-line bg-surface-1 ps-3 pe-2">
+    <header className="relative z-20 flex min-h-touch flex-wrap items-center gap-2 border-b border-line bg-surface-1 py-2 ps-3 pe-2">
       <div className="flex min-w-[min(100%,max-content)] max-w-full flex-1 flex-wrap items-center gap-3">
         <div className="flex shrink-0 items-center gap-2">
           <BrandMark />
