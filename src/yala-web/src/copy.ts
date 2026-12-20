@@ -124,6 +124,10 @@ export const copy = {
     inAll: 'in all',
     currentStreak: 'Current streak',
     longestStreak: 'Longest streak',
+    heatmap: 'Entries by day',
+    legendLess: 'Less',
+    legendMore: 'More',
+    shortMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   },
   types: {
     title: 'Tracks',

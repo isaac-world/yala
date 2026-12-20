@@ -30,6 +30,8 @@ On a calendar day, a log type with an emoji is that emoji alone. A log type with
 
 A stat tile is a big number in the display face, with tabular figures, and a smaller lighter unit beside it.
 
+Stats opens on the Year heatmap. Each square is one day. Hover or keyboard focus shows the date and the entry count. A Less / More legend sits under the grid. Month uses the same shading on a small calendar. All time stacks one heatmap per year. The per-log-type cards sit below, in a grid.
+
 ## Themes
 
 Quiet Iris is the default. Its UI face is Manrope and its display face is Space Grotesk. Dusk Plum uses Atkinson Hyperlegible Next and Bricolage Grotesque. The files are self-hosted. Each family keeps its OFL license beside the files. There is no font CDN.

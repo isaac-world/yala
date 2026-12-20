@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { App } from '../App.tsx'
+import { formatDayLabel } from '../calendar/dates.ts'
 import { formatLastDate } from '../stats/format.ts'
 import { allTracksChoice, resetTrackSelectionForTests, trackSelectionStorageKey } from '../tracks/selection.ts'
 
@@ -20,9 +21,22 @@ type TrackRow = {
   entryCount: number
 }
 
+type EntryRow = {
+  id: string
+  trackId: string
+  logTypeId: string
+  date: string
+  note: string | null
+  createdAt: string
+  updatedAt: string
+  rangeId: string | null
+}
+
 type World = {
   tracks: TrackRow[]
+  entries: EntryRow[]
   failStats: boolean
+  failEntries: boolean
 }
 
 function json(body: unknown, status = 200) {
@@ -34,6 +48,17 @@ function json(body: unknown, status = 200) {
 
 function track(partial: Partial<TrackRow> & Pick<TrackRow, 'id' | 'name'>): TrackRow {
   return { position: 0, isDefault: false, logTypeCount: 0, entryCount: 0, ...partial }
+}
+
+function entry(partial: Partial<EntryRow> & Pick<EntryRow, 'id' | 'logTypeId' | 'date'>): EntryRow {
+  return {
+    trackId: mine,
+    note: null,
+    createdAt: '2026-11-02T08:00:00Z',
+    updatedAt: '2026-11-02T08:00:00Z',
+    rangeId: null,
+    ...partial,
+  }
 }
 
 function statsBody(period: string) {
@@ -110,6 +135,19 @@ function boot(world: World) {
       if (url.pathname === '/api/v1/tracks' && method === 'GET') {
         return json(world.tracks)
       }
+      if (url.pathname === '/api/v1/entries' && method === 'GET') {
+        if (world.failEntries) {
+          return json({ message: 'Entries are unavailable.' }, 500)
+        }
+        const trackIds = url.searchParams.getAll('trackId')
+        const from = url.searchParams.get('from') ?? ''
+        const to = url.searchParams.get('to') ?? ''
+        return json(
+          world.entries.filter(
+            (item) => (trackIds.length === 0 || trackIds.includes(item.trackId)) && item.date >= from && item.date <= to,
+          ),
+        )
+      }
       if (url.pathname === '/api/v1/stats' && method === 'GET') {
         if (world.failStats) {
           return json({ message: 'Stats are unavailable.' }, 500)
@@ -183,13 +221,29 @@ function renderAt(path: string) {
   return render(<App />)
 }
 
+function sampleEntries(): EntryRow[] {
+  return [
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa1', logTypeId: runId, date: '2026-11-02' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa2', logTypeId: runId, date: '2026-11-24' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa3', logTypeId: filterId, date: '2026-11-24' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa4', logTypeId: runId, date: '2026-10-13' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa5', logTypeId: runId, date: '2026-03-01' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa6', logTypeId: runId, date: '2026-03-02' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa7', logTypeId: runId, date: '2026-03-03' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa8', logTypeId: runId, date: '2026-03-04' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa9', logTypeId: runId, date: '2025-12-31' }),
+  ]
+}
+
 function populatedWorld(): World {
   return {
     tracks: [
       track({ id: mine, name: 'My Track', isDefault: true, logTypeCount: 3, entryCount: 9 }),
       track({ id: healthId, name: 'Health', position: 1, logTypeCount: 0, entryCount: 0 }),
     ],
+    entries: sampleEntries(),
     failStats: false,
+    failEntries: false,
   }
 }
 
@@ -202,20 +256,38 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test('shows counts, days since, and hides streaks when the log type turns them off', async () => {
+test('opens on the year heatmap and shows counts, days since, and streaks', async () => {
   const calls = boot(populatedWorld())
   renderAt('/stats')
 
-  expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: 'Year' })).toBeChecked()
   expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
   const statsCall = calls.find((call) => call.path === '/api/v1/stats')
   expect(statsCall?.search.get('today')).toBe('2026-11-24')
-  expect(statsCall?.search.get('period')).toBe('month')
-  expect(statsCall?.search.get('ref')).toBe('2026-11-01')
+  expect(statsCall?.search.get('period')).toBe('year')
+  expect(statsCall?.search.get('ref')).toBe('2026-01-01')
   expect(statsCall?.search.get('trackId')).toBe(mine)
+  await waitFor(() => {
+    const yearEntries = calls.find(
+      (call) =>
+        call.path === '/api/v1/entries' && call.search.get('from') === '2026-01-01' && call.search.get('to') === '2026-12-31',
+    )
+    expect(yearEntries?.search.get('trackId')).toBe(mine)
+  })
+
+  const todayCell = await screen.findByRole('button', {
+    name: `${formatDayLabel('2026-11-24')}, Today, 2 entries`,
+  })
+  todayCell.focus()
+  expect(todayCell).toHaveFocus()
+  expect(screen.getAllByText(`${formatDayLabel('2026-11-24')}, Today, 2 entries`).length).toBeGreaterThan(0)
+  expect(screen.getByText('Less')).toBeInTheDocument()
+  expect(screen.getByText('More')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Entries by day' })).toBeInTheDocument()
 
   const run = screen.getByRole('listitem', { name: 'Run' })
-  expect(within(run).getByText('8')).toHaveClass('text-stat-number')
+  expect(within(run).getByText('20')).toHaveClass('text-stat-number')
   expect(within(run).getByText('Today')).toBeInTheDocument()
   expect(within(run).getByText(`Last logged ${formatLastDate('2026-11-24')}`)).toBeInTheDocument()
   expect(within(run).getByText('Current streak')).toBeInTheDocument()
@@ -223,12 +295,13 @@ test('shows counts, days since, and hides streaks when the log type turns them o
   expect(within(run).getByText('5')).toBeInTheDocument()
   expect(within(run).getByText('12')).toBeInTheDocument()
   expect(run.querySelector('[data-color="sage"]')).toHaveAttribute('style', expect.stringContaining('--yala-color-log-sage'))
+  expect(run.getAttribute('style')).toContain('--yala-color-log-sage')
 
   const filter = screen.getByRole('listitem', { name: 'Filter changed' })
   expect(within(filter).getByText('42')).toHaveClass('text-stat-number')
   expect(within(filter).getByText('days ago')).toBeInTheDocument()
   expect(within(filter).getByText(`Last logged ${formatLastDate('2026-10-13')}`)).toBeInTheDocument()
-  expect(within(filter).getByText('1 entry this month')).toBeInTheDocument()
+  expect(within(filter).getByText('2 entries this year')).toBeInTheDocument()
   expect(within(filter).queryByText('Current streak')).not.toBeInTheDocument()
   expect(within(filter).queryByText('Longest streak')).not.toBeInTheDocument()
 
@@ -237,15 +310,19 @@ test('shows counts, days since, and hides streaks when the log type turns them o
   expect(within(meds).getByText('Current streak')).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Nothing logged yet' })).not.toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('radio', { name: 'Year' }))
-  expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
-  await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('20')).toBeInTheDocument())
-  expect(screen.getByRole('button', { name: 'Previous year' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
+  expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+  await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('8')).toBeInTheDocument())
+  expect(screen.getByRole('button', { name: 'Previous month' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: `${formatDayLabel('2026-11-24')}, Today, 2 entries` })).toBeInTheDocument()
+  expect(within(screen.getByRole('listitem', { name: 'Filter changed' })).getByText('1 entry this month')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('radio', { name: 'All time' }))
   expect(await screen.findByRole('heading', { name: 'All time' })).toBeInTheDocument()
   await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('30')).toBeInTheDocument())
   expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '2025' })).toBeInTheDocument()
   expect(within(screen.getByRole('listitem', { name: 'Filter changed' })).getByText('2 entries in all')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
@@ -270,7 +347,18 @@ test('shows counts, days since, and hides streaks when the log type turns them o
 test('groups every track under All and keeps the period controls', async () => {
   localStorage.setItem(trackSelectionStorageKey, allTracksChoice)
   resetTrackSelectionForTests()
-  const calls = boot(populatedWorld())
+  const world = populatedWorld()
+  world.tracks[1] = track({ id: healthId, name: 'Health', position: 1, logTypeCount: 1, entryCount: 1 })
+  world.entries = [
+    ...sampleEntries(),
+    entry({
+      id: 'bbbbbbbb-bbbb-7bbb-8bbb-bbbbbbbbbbb1',
+      trackId: healthId,
+      logTypeId: '99999999-9999-7999-8999-999999999999',
+      date: '2026-11-20',
+    }),
+  ]
+  const calls = boot(world)
   renderAt('/stats')
 
   const mineGroup = await screen.findByRole('region', { name: 'My Track' })
@@ -281,16 +369,17 @@ test('groups every track under All and keeps the period controls', async () => {
   expect(within(healthGroup).getAllByRole('listitem')).toHaveLength(1)
   expect(screen.queryByRole('region', { name: /total/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Track, All' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
   const statsCall = calls.find((call) => call.path === '/api/v1/stats')
   expect(statsCall?.search.has('trackId')).toBe(false)
-  expect(statsCall?.search.get('period')).toBe('month')
-
-  fireEvent.click(screen.getByRole('radio', { name: 'Year' }))
-  expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
+  expect(statsCall?.search.get('period')).toBe('year')
   await waitFor(() => {
-    const year = calls.filter((call) => call.path === '/api/v1/stats' && call.search.get('period') === 'year')
-    expect(year.some((call) => !call.search.has('trackId'))).toBe(true)
+    const entriesCall = calls.find((call) => call.path === '/api/v1/entries' && call.search.get('from') === '2026-01-01')
+    expect(entriesCall?.search.has('trackId')).toBe(false)
   })
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
+  expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('radio', { name: 'All time' }))
   expect(await screen.findByRole('heading', { name: 'All time' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
@@ -301,6 +390,15 @@ test('shows two checked tracks together and sends both ids', async () => {
   resetTrackSelectionForTests()
   const world = populatedWorld()
   world.tracks[1] = track({ id: healthId, name: 'Health', position: 1, logTypeCount: 1, entryCount: 1 })
+  world.entries = [
+    ...sampleEntries(),
+    entry({
+      id: 'bbbbbbbb-bbbb-7bbb-8bbb-bbbbbbbbbbb1',
+      trackId: healthId,
+      logTypeId: '99999999-9999-7999-8999-999999999999',
+      date: '2026-11-20',
+    }),
+  ]
   const calls = boot(world)
   renderAt('/stats')
 
@@ -313,6 +411,8 @@ test('shows two checked tracks together and sends both ids', async () => {
   await waitFor(() => {
     const statsCall = calls.find((call) => call.path === '/api/v1/stats')
     expect(statsCall?.search.getAll('trackId')).toEqual([mine, healthId])
+    const entriesCall = calls.find((call) => call.path === '/api/v1/entries')
+    expect(entriesCall?.search.getAll('trackId')).toEqual([mine, healthId])
   })
 })
 
@@ -326,11 +426,12 @@ test('sends the local calendar day when UTC has already moved on', async () => {
   try {
     const calls = boot(populatedWorld())
     renderAt('/stats')
-    expect(await screen.findByRole('heading', { name: 'January 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
     await waitFor(() => {
       const statsCall = calls.find((call) => call.path === '/api/v1/stats')
       expect(statsCall?.search.get('today')).toBe('2026-01-01')
       expect(statsCall?.search.get('ref')).toBe('2026-01-01')
+      expect(statsCall?.search.get('period')).toBe('year')
     })
     expect(new Date().toISOString().slice(0, 10)).toBe('2026-01-02')
   } finally {
@@ -347,7 +448,9 @@ test('sends the local calendar day when UTC has already moved on', async () => {
 test('points an empty track at the calendar and a track with no types at Types', async () => {
   boot({
     tracks: [track({ id: mine, name: 'My Track', isDefault: true, logTypeCount: 2, entryCount: 0 })],
+    entries: [],
     failStats: false,
+    failEntries: false,
   })
   const view = renderAt('/stats')
 
@@ -359,7 +462,9 @@ test('points an empty track at the calendar and a track with no types at Types',
 
   boot({
     tracks: [track({ id: mine, name: 'My Track', isDefault: true, logTypeCount: 0, entryCount: 0 })],
+    entries: [],
     failStats: false,
+    failEntries: false,
   })
   renderAt('/stats')
   expect(await screen.findByRole('heading', { name: 'No log types yet' })).toBeInTheDocument()

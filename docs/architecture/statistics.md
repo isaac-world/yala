@@ -22,7 +22,7 @@ Stats are not grouped by week. The calendar week starts on Monday, and this endp
 
 ## Period
 
-`period` is `month` (the default), `year`, or `all`. `ref` selects which month or year. It defaults to `today`. The window is inclusive.
+`period` is `month` (the default on this route), `year`, or `all`. `ref` selects which month or year. It defaults to `today`. The window is inclusive. The Stats tab opens on Year.
 
 | Period | Start | End |
 | --- | --- | --- |
@@ -60,11 +60,13 @@ Business failures use `{ "error", "message" }`.
 
 ## Web
 
-The Stats tab (`/stats`) follows the tracks chosen in the top bar. All is the first checkbox, then each track, including when there is only one track. Checking All clears the tracks. Checking a track clears All. One checked track is that track. Two or more checked tracks send a repeated `trackId` and show those tracks together. Calendar and Stats share that choice, and this browser remembers it. A first visit opens the default track. Unchecking every track selects All. A remembered track that was deleted is dropped, and the default track is used when none of the remembered tracks remain. All omits `trackId`. All, and a checked set of tracks, groups each log type under its track name. There is no combined total. The label is the track name, All, or a count such as 2 tracks. Month, year, and all time change `period`. Previous and next move the month or the year. They are absent for all time. The page sends the browser's local calendar date as `today`, with no time zone shift.
+The Stats tab (`/stats`) follows the tracks chosen in the top bar. All is the first checkbox, then each track, including when there is only one track. Checking All clears the tracks. Checking a track clears All. One checked track is that track. Two or more checked tracks send a repeated `trackId` and show those tracks together. Calendar and Stats share that choice, and this browser remembers it. A first visit opens the default track. Unchecking every track selects All. A remembered track that was deleted is dropped, and the default track is used when none of the remembered tracks remain. All omits `trackId`. All, and a checked set of tracks, groups each log type under its track name. There is no combined total. The label is the track name, All, or a count such as 2 tracks. Stats opens on the Year view. Month, year, and all time change `period`. Previous and next move the month or the year. They are absent for all time. The page sends the browser's local calendar date as `today`, with no time zone shift.
 
-Each log type is a row: swatch, icon, name, the count for that period, the last date, and days since. Days since reads "Today", "Yesterday", "N days ago", or "Not logged yet". Current streak and longest streak stay on the row when `trackStreaks` is true. When it is false, those lines are left out and days since is the large figure, for example "Filter changed" and "42 days ago".
+The year view is one heatmap of entries per day for the selected tracks. The web app counts those days from `GET /api/v1/entries?from&to`. A year is at most 366 days, so one request covers it. All time asks for one year at a time, from the years that hold the selected entries. Month shows a small calendar with the same shading. Hover or keyboard focus on a day shows the date and the count. A Less / More legend sits under the heatmap. The shading uses the accent, or the log type color when the view has one log type. The per-log-type cards sit below the heatmap, in two or three columns on a wide screen and one column on a phone.
 
-A track with no log types points to the Types tab. A track with log types and no entries points to the calendar. There is no chart.
+Each log type is a card: swatch, icon, name, the count for that period, the last date, and days since. Days since reads "Today", "Yesterday", "N days ago", or "Not logged yet". Current streak and longest streak stay on the card when `trackStreaks` is true. When it is false, those lines are left out and days since is the large figure, for example "Filter changed" and "42 days ago". The card uses `logTypeColor` for its accent.
+
+A track with no log types points to the Types tab. A track with log types and no entries points to the calendar. Loading is a skeleton of the heatmap and the cards.
 
 The log type editor has a Show streaks switch. It is on for a new log type. Turning it off saves `trackStreaks` as false.
 
