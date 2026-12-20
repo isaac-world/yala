@@ -52,6 +52,8 @@ export const copy = {
   },
   sheet: {
     close: 'Close',
+    loading: 'Loading',
+    logged: 'Logged',
     note: 'Note',
     noteHint: 'Optional. Up to 280 characters.',
     noteCount: (length: number) => `${length} / 280`,
@@ -75,6 +77,10 @@ export const copy = {
     deleteRangeDays: (count: number) => `All ${countPhrase(count, 'day', 'days')}`,
     typeRequired: 'Pick a log type.',
     emptyDay: 'Nothing logged this day.',
+    emptyDayBody: 'Pick a log type to add the first entry.',
+    noTypesTitle: 'No log types yet',
+    noTypesBody: 'Add a log type on the Types tab, then log it here.',
+    openTypes: 'Log types',
     unknownType: 'Log type',
     deleteTitle: 'Delete this entry?',
     deleteBody: (name: string, day: string) =>

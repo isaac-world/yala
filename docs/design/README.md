@@ -15,12 +15,12 @@ The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be c
 - Empty and error copy says what is going on and what to do.
 - Text at 200% reflows. It does not clip.
 - Touch targets are at least 44px and have a visible label.
-- A phone width uses a bottom sheet. A desktop width uses a dialog, and the navigation moves from the bottom bar to a sidebar at 1024px.
+- A phone width uses a bottom sheet. A desktop width uses a dialog, and the navigation moves from the bottom bar to a sidebar at 1024px. The day sheet is the exception: on desktop it is a wider side panel on the right.
 - Copy is short, plain, and honest. Strings live in one module so they can be translated later. The app ships English only.
 
 ## The calendar
 
-The day is the hero. Tap a date and a sheet opens. Pick a log type, add an optional note, and an optional Until date, then save. Until is only on that add form. An empty Until logs that day. A filled Until shows how many days before save, both ends included, and logs each of those days. Delete asks for confirmation. An entry in a range can delete that day or every day in the range. How skipped days and the 366-day cap work is in [Requirements](../requirements.md#entries). Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse.
+The day is the hero. Tap a date and a sheet opens. On a phone it is a bottom sheet. From 1024px it is a side panel on the right, wider than the other dialogs. Pick a log type from a chip grid, grouped by track when several tracks or All are shown. The chips use `logTypeColor` for a light tint and keep the name in ink. The note, the optional Until date, and Save appear after a type is picked. Until is only on that add form. An empty Until logs that day. A filled Until shows how many days before save, both ends included, and logs each of those days. The day's entries are listed with Edit and Delete. Delete asks for confirmation. An entry in a range can delete that day or every day in the range. How skipped days and the 366-day cap work is in [Requirements](../requirements.md#entries). Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse. Loading is a skeleton. An empty day says so. With no log types, the sheet points to the Types tab.
 
 The month heading uses the display face. Day numbers, weekday letters, and markers use the UI face. Days from the previous and next months fill the leading and trailing cells. Their numbers are muted and still readable, and a tap opens that day. The entries query covers the visible grid, including those neighbour days. Today is an accent ring. Day cells show hover, pressed, and focus-visible states. The filled button on the calendar is "Log today". Save is the filled button on the day sheet.
 
@@ -130,7 +130,7 @@ The visual rules live here. Token roles and the generator live in [tokens.md](to
 - Button, Dropdown, and Menu are shared. Hover, focus-visible, and pressed use the surface and accent roles. A log type swatch comes from one helper, and its name stays in ink.
 - A theme is data. Add it to the token file and regenerate. Do not branch components on a theme id.
 - Quiet Iris is the default. Dark values are their own colors, not an inversion of light.
-- The calendar day is the hero. Tap a day, pick a log type, add an optional note, and an optional Until date on the add form, then save. Today is an accent ring, so the filled button on the calendar is "Log today".
+- The calendar day is the hero. Tap a day, pick a log type from the chip grid, add an optional note, and an optional Until date on the add form, then save. The note, Until, and Save appear after a type is picked. On desktop the day sheet is a side panel. Today is an accent ring, so the filled button on the calendar is "Log today".
 - A pull request that changes the web UI fills in the checklist in [`.github/pull_request_template.md`](../../.github/pull_request_template.md). That includes light and dark, phone and desktop, 200% text, and screenshots.
 - Do not copy code, colors, fonts, or assets from Absorb or any other GPL or unlicensed source. Ideas from those apps are fine. The implementation is ours.
 

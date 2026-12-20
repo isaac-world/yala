@@ -22,7 +22,7 @@ export function TextField({ label, hint, error, id, className = '', ...props }: 
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`min-h-14 w-full min-w-0 rounded-md border border-line bg-surface-1 px-4 text-body text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}
+        className={`min-h-14 w-full min-w-0 rounded-md border border-line bg-surface-1 px-4 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}
         {...props}
       />
       {hint ? (

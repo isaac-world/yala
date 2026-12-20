@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 
 import type { Entry } from '../api/entriesApi.ts'
 import type { LogType } from '../api/tracksApi.ts'
@@ -6,13 +6,17 @@ import { authErrorMessage } from '../auth/hooks.ts'
 import { addDays, formatDayLabel, inclusiveDayCount, maxInclusiveDays, parseIsoDate } from '../calendar/dates.ts'
 import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
+import { ButtonLink } from '../components/ButtonLink.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
+import { EmptyState } from '../components/EmptyState.tsx'
 import { SheetDialog } from '../components/SheetDialog.tsx'
+import { Skeleton } from '../components/Skeleton.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { copy } from '../copy.ts'
 import { useCreateEntry, useCreateEntryRange, useDeleteEntry, useDeleteEntryRange, useRangeMemberCount, useUpdateEntry } from '../entries/hooks.ts'
 import { pulse } from '../haptic.ts'
 import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
+import { logTypeColor } from '../tracks/palette.ts'
 
 const noteMax = 280
 
@@ -28,6 +32,8 @@ type DaySheetProps = {
   logTypes: LogType[]
   tracks: readonly TrackHeading[]
   grouped: boolean
+  loading?: boolean
+  error?: string | null
   onClose: () => void
 }
 
@@ -60,7 +66,9 @@ function byPosition(tracks: readonly TrackHeading[]) {
   return tracks.slice().sort((left, right) => left.position - right.position)
 }
 
-const groupHeadingClass = 'min-w-0 break-words text-h3 text-h-3 text-ink'
+const groupHeadingClass = 'min-w-0 break-words font-display text-h3 text-h-3 text-ink'
+const chipGridClass =
+  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(var(--spacing-14)*3)),1fr))] gap-2'
 
 function entryGroups(entries: readonly Entry[], tracks: readonly TrackHeading[], grouped: boolean) {
   if (!grouped) {
@@ -82,7 +90,16 @@ function entryGroups(entries: readonly Entry[], tracks: readonly TrackHeading[],
   return groups
 }
 
-export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: DaySheetProps) {
+export function DaySheet({
+  date,
+  entries,
+  logTypes,
+  tracks,
+  grouped,
+  loading = false,
+  error = null,
+  onClose,
+}: DaySheetProps) {
   const create = useCreateEntry()
   const createRange = useCreateEntryRange()
   const update = useUpdateEntry()
@@ -96,11 +113,32 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
   const groups = entryGroups(entries, tracks, grouped)
   const saving = create.isPending || createRange.isPending
   const saveError = createRange.error ?? create.error
+  const typesHref = tracks.length === 1 ? `/types/${tracks[0]?.id}` : '/types'
 
   return (
     <>
-      <SheetDialog open title={formatDayLabel(date)} closeLabel={copy.sheet.close} onClose={onClose} closeSize="comfort">
-        {editing ? (
+      <SheetDialog
+        open
+        title={formatDayLabel(date)}
+        closeLabel={copy.sheet.close}
+        onClose={onClose}
+        closeSize="comfort"
+        layout="panel"
+      >
+        {loading ? <DaySheetSkeleton /> : null}
+        {!loading && error ? <Alert tone="danger">{error}</Alert> : null}
+        {!loading && !error && logTypes.length === 0 ? (
+          <EmptyState
+            title={copy.sheet.noTypesTitle}
+            body={copy.sheet.noTypesBody}
+            action={
+              <ButtonLink to={typesHref} variant="primary" size="comfort">
+                {copy.sheet.openTypes}
+              </ButtonLink>
+            }
+          />
+        ) : null}
+        {!loading && !error && logTypes.length > 0 && editing ? (
           <EntryForm
             key={editing.id}
             logTypes={editingTypes}
@@ -137,23 +175,32 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
               )
             }}
           />
-        ) : (
+        ) : null}
+        {!loading && !error && logTypes.length > 0 && !editing ? (
           <>
-            {entries.length === 0 ? <p className="text-body text-muted">{copy.sheet.emptyDay}</p> : null}
-            {groups.map((group) => (
-              <section key={group.id} className="flex flex-col gap-3">
-                {grouped && group.name ? <h3 className={groupHeadingClass}>{group.name}</h3> : null}
-                <EntryList
-                  entries={group.entries}
-                  logTypes={logTypes}
-                  onEdit={(entry) => {
-                    create.reset()
-                    setEditing(entry)
-                  }}
-                  onDelete={setDeleting}
-                />
-              </section>
-            ))}
+            <section className="flex flex-col gap-3">
+              <h3 className={groupHeadingClass}>{copy.sheet.logged}</h3>
+              {entries.length === 0 ? (
+                <div className="flex flex-col gap-1">
+                  <p className="font-ui text-body text-ink">{copy.sheet.emptyDay}</p>
+                  <p className="font-ui text-small text-muted">{copy.sheet.emptyDayBody}</p>
+                </div>
+              ) : null}
+              {groups.map((group) => (
+                <section key={group.id} className="flex flex-col gap-3">
+                  {grouped && group.name ? <h3 className={groupHeadingClass}>{group.name}</h3> : null}
+                  <EntryList
+                    entries={group.entries}
+                    logTypes={logTypes}
+                    onEdit={(entry) => {
+                      create.reset()
+                      setEditing(entry)
+                    }}
+                    onDelete={setDeleting}
+                  />
+                </section>
+              ))}
+            </section>
             {rangeNotice ? <Alert tone="info">{rangeNotice}</Alert> : null}
             <EntryForm
               key={`${date}-${draftKey}`}
@@ -205,7 +252,7 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
               }}
             />
           </>
-        )}
+        ) : null}
       </SheetDialog>
       {deleting ? (
         <DeleteEntryDialog
@@ -251,6 +298,25 @@ export function DaySheet({ date, entries, logTypes, tracks, grouped, onClose }: 
   )
 }
 
+function DaySheetSkeleton() {
+  return (
+    <>
+      <p className="sr-only" role="status">
+        {copy.sheet.loading}
+      </p>
+      <div className="flex flex-col gap-3" aria-hidden="true">
+        <Skeleton className="min-h-touch w-full rounded-md" />
+        <Skeleton className="min-h-14 w-full rounded-lg" />
+        <div className={chipGridClass}>
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="min-h-14 w-full rounded-md" />
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+
 function EntryList({
   entries,
   logTypes,
@@ -278,14 +344,23 @@ function EntryList({
         const duplicates = counts.get(name) ?? 1
         const icon = logType && logType.iconKind !== 'none' ? logType.iconValue : null
         const provisional = entry.id.startsWith('optimistic-')
+        const paint = logTypeColor(logType?.color ?? '')
         return (
-          <li key={entry.id} className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-3">
+          <li
+            key={entry.id}
+            className="flex flex-col gap-3 rounded-lg border bg-canvas p-3"
+            style={{ borderColor: paint.chip.borderColor }}
+          >
             <div className="flex min-w-0 items-center gap-3">
               <LogTypeSwatch color={logType?.color ?? ''} />
-              {icon ? <span aria-hidden="true" className="text-body text-ink">{icon}</span> : null}
-              <p className="min-w-0 break-words text-body text-ink">{name}</p>
+              {icon ? (
+                <span aria-hidden="true" className="font-ui text-body text-ink">
+                  {icon}
+                </span>
+              ) : null}
+              <p className="min-w-0 break-words font-ui text-body text-ink">{name}</p>
             </div>
-            {entry.note ? <p className="break-words text-body text-ink">{entry.note}</p> : null}
+            {entry.note ? <p className="break-words font-ui text-body text-ink">{entry.note}</p> : null}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="quiet"
@@ -354,6 +429,7 @@ function EntryForm({
   onSubmit,
 }: EntryFormProps) {
   const noteId = useId()
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const countId = `${noteId}-count`
   const hintId = `${noteId}-hint`
   const [logTypeId, setLogTypeId] = useState(initialLogTypeId)
@@ -367,11 +443,16 @@ function EntryForm({
   const untilDays = showUntil && until ? inclusiveDayCount(startDate, until) : null
   const shownDays = untilDays != null && untilDays >= 1 ? untilDays : null
   const untilMax = addDays(startDate, maxInclusiveDays - 1) ?? undefined
+  const detailsOpen = Boolean(logTypeId)
+  const focusNoteOnPick = showUntil
 
   function chooseType(id: string) {
     pulse()
     setLogTypeId(id)
     setTypeError(null)
+    if (focusNoteOnPick) {
+      queueMicrotask(() => noteRef.current?.focus())
+    }
   }
 
   function onSubmitForm(event: FormEvent<HTMLFormElement>) {
@@ -402,18 +483,20 @@ function EntryForm({
 
   const groups = typeGroups(logTypes, tracks)
 
-  function typeButton(logType: LogType) {
+  function typeChip(logType: LogType) {
     const icon = logType.iconKind === 'none' ? null : logType.iconValue
     const selected = logTypeId === logType.id
+    const paint = logTypeColor(logType.color)
     return (
       <button
         key={logType.id}
         type="button"
         aria-pressed={selected}
         onClick={() => chooseType(logType.id)}
-        className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 text-left text-body text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-          selected ? 'border-accent bg-surface-2' : 'border-line bg-surface-1'
+        className={`flex min-h-14 min-w-0 items-center gap-2 rounded-md border px-3 text-left font-ui text-body text-ink transition-colors duration-fast ease-emphasis hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          selected ? 'border-accent bg-surface-2 outline-2 outline-offset-2 outline-accent' : ''
         }`}
+        style={selected ? undefined : paint.chip}
       >
         <LogTypeSwatch color={logType.color} />
         {icon ? <span aria-hidden="true">{icon}</span> : null}
@@ -425,22 +508,22 @@ function EntryForm({
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={onSubmitForm}>
       <fieldset className="flex min-w-0 flex-col gap-3">
-        <legend className="text-body text-ink">{copy.sheet.logType}</legend>
+        <legend className="mb-2 font-ui text-body text-ink">{copy.sheet.logType}</legend>
         {groups.map((group) =>
           tracks ? (
             <div key={group.id} role="group" aria-label={group.name} className="flex flex-col gap-2">
               <h3 className={groupHeadingClass}>{group.name}</h3>
-              {group.logTypes.map(typeButton)}
+              <div className={chipGridClass}>{group.logTypes.map(typeChip)}</div>
             </div>
           ) : (
-            <div key={group.id} className="flex flex-col gap-2">
-              {group.logTypes.map(typeButton)}
+            <div key={group.id} className={chipGridClass}>
+              {group.logTypes.map(typeChip)}
             </div>
           ),
         )}
-        {typeError ? <p className="text-body text-danger">{typeError}</p> : null}
+        {typeError ? <p className="font-ui text-body text-danger">{typeError}</p> : null}
       </fieldset>
-      {showDate ? (
+      {detailsOpen && showDate ? (
         <TextField
           label={copy.sheet.date}
           type="date"
@@ -452,7 +535,7 @@ function EntryForm({
           }}
         />
       ) : null}
-      {showUntil ? (
+      {detailsOpen && showUntil ? (
         <div className="flex min-w-0 flex-col gap-2">
           <TextField
             label={copy.sheet.until}
@@ -468,43 +551,52 @@ function EntryForm({
             }}
           />
           {shownDays != null ? (
-            <p className="text-body text-ink" aria-live="polite">
+            <p className="font-ui text-body text-ink" aria-live="polite">
               {copy.sheet.dayCount(shownDays)}
             </p>
           ) : null}
         </div>
       ) : null}
-      <div className="flex min-w-0 flex-col gap-2">
-        <label htmlFor={noteId} className="text-body text-ink">
-          {copy.sheet.note}
-        </label>
-        <textarea
-          id={noteId}
-          value={note}
-          maxLength={noteMax}
-          rows={3}
-          aria-describedby={`${hintId} ${countId}`}
-          onChange={(event) => setNote(event.target.value)}
-          className="min-h-14 w-full resize-y rounded-md border border-line bg-surface-1 px-4 py-3 text-body text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        />
-        <p id={hintId} className="text-small text-muted">
-          {copy.sheet.noteHint}
-        </p>
-        <p id={countId} className="text-small text-muted" aria-live="polite">
-          {copy.sheet.noteCount(note.length)}
-        </p>
-      </div>
+      {detailsOpen ? (
+        <div className="flex min-w-0 flex-col gap-2">
+          <label htmlFor={noteId} className="font-ui text-body text-ink">
+            {copy.sheet.note}
+          </label>
+          <textarea
+            ref={noteRef}
+            id={noteId}
+            value={note}
+            maxLength={noteMax}
+            rows={3}
+            aria-describedby={`${hintId} ${countId}`}
+            onChange={(event) => setNote(event.target.value)}
+            className="min-h-14 w-full resize-y rounded-md border border-line bg-surface-1 px-4 py-3 font-ui text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          />
+          <p id={hintId} className="font-ui text-small text-muted">
+            {copy.sheet.noteHint}
+          </p>
+          <p id={countId} className="font-ui text-small text-muted" aria-live="polite">
+            {copy.sheet.noteCount(note.length)}
+          </p>
+        </div>
+      ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" size="comfort" type="submit" disabled={pending}>
-          {copy.sheet.save}
-        </Button>
-        {onCancel ? (
-          <Button variant="quiet" size="comfort" onClick={onCancel} disabled={pending}>
-            {copy.sheet.cancel}
+      {detailsOpen ? (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" size="comfort" type="submit" disabled={pending}>
+            {copy.sheet.save}
           </Button>
-        ) : null}
-      </div>
+          {onCancel ? (
+            <Button variant="quiet" size="comfort" onClick={onCancel} disabled={pending}>
+              {copy.sheet.cancel}
+            </Button>
+          ) : null}
+        </div>
+      ) : onCancel ? (
+        <Button variant="quiet" size="comfort" onClick={onCancel} disabled={pending}>
+          {copy.sheet.cancel}
+        </Button>
+      ) : null}
     </form>
   )
 }
