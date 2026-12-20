@@ -25,16 +25,22 @@ export type LogTypeColor = {
   key: PaletteKey | null
   name: string
   swatch: { background: string }
+  chip: { background: string; borderColor: string }
 }
 
 export function logTypeColor(color: string): LogTypeColor {
   const key = paletteKey(color)
+  const swatch = key
+    ? { background: `var(--yala-color-log-${key})` }
+    : { background: 'var(--yala-color-surface-3)' }
   return {
     key,
     name: paletteName(color),
-    swatch: key
-      ? { background: `var(--yala-color-log-${key})` }
-      : { background: 'var(--yala-color-surface-3)' },
+    swatch,
+    chip: {
+      background: `color-mix(in srgb, ${swatch.background} 16%, var(--yala-color-surface-1))`,
+      borderColor: swatch.background,
+    },
   }
 }
 

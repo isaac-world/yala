@@ -411,17 +411,18 @@ test('logs, edits, and deletes an entry from the day sheet', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Log today' }))
   const sheet = await screen.findByRole('dialog', { name: 'Tuesday, November 24, 2026' })
   expect(within(sheet).getByText('easy pace')).toBeInTheDocument()
-  expect(within(sheet).getByLabelText('Until')).toHaveValue('')
-  fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
-  expect(within(sheet).getByText('Pick a log type.')).toBeInTheDocument()
+  expect(within(sheet).queryByLabelText('Until')).not.toBeInTheDocument()
+  expect(within(sheet).queryByLabelText('Note')).not.toBeInTheDocument()
+  expect(within(sheet).queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 
   fireEvent.click(within(sheet).getByRole('button', { name: 'Sleep' }))
   expect(within(sheet).getByRole('button', { name: 'Sleep' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(sheet).getByLabelText('Until')).toHaveValue('')
   fireEvent.change(within(sheet).getByLabelText('Note'), { target: { value: 'rest' } })
   expect(within(sheet).getByText('4 / 280')).toBeInTheDocument()
   fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
 
-  await waitFor(() => expect(within(sheet).getByLabelText('Note')).toHaveValue(''))
+  await waitFor(() => expect(within(sheet).queryByLabelText('Note')).not.toBeInTheDocument())
   expect(within(sheet).getByText('rest')).toBeInTheDocument()
   expect(calls.some((call) => call.method === 'POST' && call.path === '/api/v1/entries' && call.body && (call.body as { note?: string }).note === 'rest')).toBe(
     true,
@@ -466,6 +467,21 @@ test('keeps the note when a save fails', async () => {
   await waitFor(() => expect(within(sheet).getByRole('alert')).toHaveTextContent('Could not save the entry.'))
   expect(within(sheet).getByLabelText('Note')).toHaveValue('nope')
   expect(within(sheet).getAllByRole('listitem')).toHaveLength(1)
+})
+
+test('shows an empty day, then closes and returns focus', async () => {
+  boot(sampleWorld())
+  renderAt()
+
+  const emptyDay = await screen.findByRole('button', { name: 'Wednesday, November 25, 2026' })
+  emptyDay.focus()
+  fireEvent.click(emptyDay)
+  const sheet = await screen.findByRole('dialog', { name: 'Wednesday, November 25, 2026' })
+  expect(within(sheet).getByText('Nothing logged this day.')).toBeInTheDocument()
+  expect(within(sheet).getByText('Pick a log type to add the first entry.')).toBeInTheDocument()
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('dialog', { name: 'Wednesday, November 25, 2026' })).not.toBeInTheDocument()
+  expect(emptyDay).toHaveFocus()
 })
 
 test('points to log types when the track has none', async () => {
@@ -774,7 +790,7 @@ test('logs a range, reports skipped days, and can delete one day or the whole ra
   expect(within(sheet).getByText('3 days')).toBeInTheDocument()
   fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
 
-  await waitFor(() => expect(within(sheet).getByLabelText('Note')).toHaveValue(''))
+  await waitFor(() => expect(within(sheet).queryByLabelText('Note')).not.toBeInTheDocument())
   const rangePost = calls.find((call) => call.method === 'POST' && call.path === '/api/v1/entries/range')
   expect(rangePost?.body).toEqual({ logTypeId: sleepId, date: '2026-11-24', endDate: '2026-11-26', note: 'rest' })
   expect(calls.some((call) => call.method === 'POST' && call.path === '/api/v1/entries')).toBe(false)

@@ -261,7 +261,7 @@ export function CalendarPage() {
           </Button>
         </>
       ) : null}
-      {selectedDate && hasTypes && entriesQuery.data ? (
+      {selectedDate && tracks.length > 0 ? (
         <DaySheet
           key={selectedDate}
           date={selectedDate}
@@ -269,6 +269,8 @@ export function CalendarPage() {
           logTypes={logTypes}
           tracks={view.mode === 'tracks' ? view.tracks : tracks}
           grouped={grouped}
+          loading={loading || (hasTypes && entriesQuery.data === undefined && !loadError)}
+          error={loadError ? authErrorMessage(loadError) : null}
           onClose={() => setSelectedDate(null)}
         />
       ) : null}

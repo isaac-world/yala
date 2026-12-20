@@ -10,11 +10,19 @@ test('names a palette key and paints it with the theme token', () => {
     key: 'sage',
     name: 'Sage',
     swatch: { background: 'var(--yala-color-log-sage)' },
+    chip: {
+      background: 'color-mix(in srgb, var(--yala-color-log-sage) 16%, var(--yala-color-surface-1))',
+      borderColor: 'var(--yala-color-log-sage)',
+    },
   })
   expect(logTypeColor('nope')).toEqual({
     key: null,
     name: 'nope',
     swatch: { background: 'var(--yala-color-surface-3)' },
+    chip: {
+      background: 'color-mix(in srgb, var(--yala-color-surface-3) 16%, var(--yala-color-surface-1))',
+      borderColor: 'var(--yala-color-surface-3)',
+    },
   })
   expect(logTypeSwatch('sage')).toEqual(logTypeColor('sage').swatch)
   expect(logTypeSwatch('nope')).toEqual({ background: 'var(--yala-color-surface-3)' })
