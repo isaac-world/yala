@@ -22,7 +22,7 @@ import {
 import { useStats } from '../stats/hooks.ts'
 import { useTracks } from '../tracks/hooks.ts'
 import { resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
-import { logTypeSwatch, paletteKey } from '../tracks/palette.ts'
+import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
 const choiceClass =
@@ -165,7 +165,7 @@ export function StatsPage() {
         <div className="flex flex-col gap-4">
           {groups.map((group) => (
             <section key={group.trackId} aria-labelledby={`track-${group.trackId}`} className="flex flex-col gap-3">
-              <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-body font-medium text-ink">
+              <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-h3 text-h-3 text-ink">
                 {group.trackName}
               </h2>
               <ul aria-labelledby={headingId} className="flex flex-col gap-3">
@@ -224,12 +224,7 @@ function StatCard({
       className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface-1 p-4"
     >
       <div className="flex min-w-0 items-center gap-3">
-        <span
-          aria-hidden="true"
-          data-color={paletteKey(item.color) ?? item.color}
-          className="size-chip shrink-0 rounded-full"
-          style={logTypeSwatch(item.color)}
-        />
+        <LogTypeSwatch color={item.color} />
         <Heading id={headingId} className="flex min-w-0 flex-wrap items-center gap-2 text-h3 text-h-3">
           {icon ? <span aria-hidden="true">{icon}</span> : null}
           <span className="min-w-0 break-words">{item.name}</span>
@@ -290,7 +285,7 @@ function StreakLine({ label, value }: { label: string; value: number | null }) {
       <dt className="text-body text-muted">{label}</dt>
       <dd className="text-h3 text-h-3 text-ink tabular-nums">
         {value === null ? '—' : value}
-        {value === null ? null : <span className="text-body text-muted"> {dayUnit(value)}</span>}
+        {value === null ? null : <span className="font-ui text-body text-muted"> {dayUnit(value)}</span>}
       </dd>
     </div>
   )

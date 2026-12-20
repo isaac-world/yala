@@ -65,8 +65,37 @@ An unknown theme id falls back to Quiet Iris and the corrected value is saved.
 | success, warning, danger, info | Status. Always with a word |
 | scrim | The sheet and dialog backdrop |
 | logType.* | The swatch for a log type, named on screen |
-| type.* | The type scale. Display roles use the theme's display face |
+| type.* | The type scale. Headings and the stat number use the display face. Other roles use the UI face |
 | space, radius, motion, size | Layout, corners, time, and the touch, icon, and day sizes |
+
+## Type scale
+
+Use a `type.*` role. Do not set a one-off font size. Headings and the stat number use the theme's display face. Body, small, label, eyebrow, and the stat unit use the UI face. The wordmark keeps the display face.
+
+| Role | Use |
+| --- | --- |
+| display | A rare large figure |
+| h1 | The title on the sign-in screens and the offline screen |
+| h2 | The title of a screen |
+| h3 | A section title |
+| body | Reading text and most controls |
+| small | Secondary text |
+| label | A compact label, including the phone navigation |
+| eyebrow | Wide-tracked small text. The wordmark borrows this size |
+| statNumber | The big count, with tabular figures |
+| statUnit | The unit beside a count |
+
+## Spacing
+
+Page padding is space-4, and space-8 on a wide screen. A gap inside a block is space-2 or space-3. A gap between blocks is space-4 or space-6. Card padding is space-4. An empty state uses space-6. A width or height uses these steps.
+
+## Shared controls
+
+`Button` is primary, quiet, or danger. It shows hover, a focus-visible outline, and a pressed state. One filled button per screen.
+
+`Dropdown` and `Menu` are the shared popup. The top bar menus use them. A trigger, a menu item, and a menu link show hover, focus-visible, and pressed. Arrow keys, Home, and End move through the items. Escape closes the menu and returns focus to the trigger.
+
+A log type is painted with `logTypeColor` in `src/yala-web/src/tracks/palette.ts`. The same swatch is used on a calendar dot, a chip, and a stat. The name stays in ink. See [Contrast](#contrast).
 
 ## Contrast
 
@@ -96,6 +125,7 @@ The v1 checklist that includes these rules is in [Requirements](../requirements.
 The visual rules live here. Token roles and the generator live in [tokens.md](tokens.md). The decision is [ADR 0003](../architecture/adr-0003-design-tokens-and-themes.md).
 
 - `design/tokens.json` is the source of truth. Components use the generated semantic tokens. Do not put raw hex, raw px, or raw durations in a component.
+- Button, Dropdown, and Menu are shared. Hover, focus-visible, and pressed use the surface and accent roles. A log type swatch comes from one helper, and its name stays in ink.
 - A theme is data. Add it to the token file and regenerate. Do not branch components on a theme id.
 - Quiet Iris is the default. Dark values are their own colors, not an inversion of light.
 - The calendar day is the hero. Tap a day, pick a log type, add an optional note, and an optional Until date on the add form, then save. Today is an accent ring, so the filled button on the calendar is "Log today".

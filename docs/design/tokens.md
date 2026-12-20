@@ -29,7 +29,7 @@ Quiet Iris is marked `$extensions.yala.default`. Exactly one theme carries that 
 
 A font token's `$value` is the family stack. `$extensions.yala` holds `weight`, an optional `stretch`, and the public `woff2` and `ttf` paths. The generator emits `@font-face` from those fields.
 
-Type tokens do not name a family. `$extensions.yala.fontRole` is `display` or `ui`, resolved per theme. `statNumber` also sets `tabular: true`. Dimensions in the JSON are px. The generator emits rem (16px = 1rem) so a 200% root font size reflows the layout.
+Type tokens do not name a family. `$extensions.yala.fontRole` is `display` or `ui`, resolved per theme. The generator sets that face on the type class. Headings and the stat number are `display`. The other roles are `ui`. The wordmark utility is the other place that uses the display face. `statNumber` also sets `tabular: true`. Dimensions in the JSON are px. The generator emits rem (16px = 1rem) so a 200% root font size reflows the layout.
 
 ## What the generator writes
 
