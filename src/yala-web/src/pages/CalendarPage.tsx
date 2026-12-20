@@ -12,6 +12,7 @@ import {
   monthRange,
   monthRows,
   shiftMonth,
+  visibleRange,
   type MonthCell,
 } from '../calendar/dates.ts'
 import { markersForDay } from '../calendar/markers.ts'
@@ -19,18 +20,20 @@ import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
 import { ButtonLink } from '../components/ButtonLink.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
+import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useEntries } from '../entries/hooks.ts'
 import { useLogTypes, useLogTypesForTracks, useTracks } from '../tracks/hooks.ts'
 import { allTracksChoice, resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
-import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { DaySheet } from './DaySheet.tsx'
 
 const emptyEntries: Entry[] = []
 const emptyLogTypes: LogType[] = []
 const noTrackIds: string[] = []
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
+const dayCellClass =
+  'flex min-h-day w-full min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 font-ui text-body transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 function arrowStep(key: string): number | null {
   if (key === 'ArrowLeft') {
@@ -54,8 +57,8 @@ function dayLabel(iso: string, isToday: boolean, names: string[]) {
   return `${formatDayLabel(iso)}${today}${logged}`
 }
 
-function rowKey(row: Array<MonthCell | null>, index: number) {
-  return row.find((cell) => cell)?.iso ?? `blank-${index}`
+function rowKey(row: MonthCell[], index: number) {
+  return row[0]?.iso ?? `week-${index}`
 }
 
 export function CalendarPage() {
@@ -75,7 +78,8 @@ export function CalendarPage() {
     setTrackedId(scope)
     setSelectedDate(null)
   }
-  const range = monthRange(visible.year, visible.month)
+  const month = monthRange(visible.year, visible.month)
+  const range = visibleRange(visible.year, visible.month)
   const logTypesQuery = useLogTypes(view.mode === 'track' ? view.track.id : '')
   const trackData = tracksQuery.data
   const multiKey = grouped ? scope : ''
@@ -105,6 +109,7 @@ export function CalendarPage() {
       }))
   const entries = entriesQuery.data ?? emptyEntries
   const byDate = useMemo(() => groupByDate(entries), [entries])
+  const monthHasEntries = entries.some((entry) => entry.date >= month.from && entry.date <= month.to)
   const typesLoading = grouped ? groupedTypeQueries.some((query) => query.isLoading) : logTypesQuery.isLoading
   const typesError = grouped ? (groupedTypeQueries.find((query) => query.error)?.error ?? null) : logTypesQuery.error
   const typesReady = grouped
@@ -173,7 +178,7 @@ export function CalendarPage() {
   return (
     <section className={sectionClass} aria-busy={loading}>
       <div className="flex flex-col gap-3">
-        <h1 id={monthId} className="text-h2 text-h-2">
+        <h1 id={monthId} className="font-display text-h2 text-h-2">
           {monthLabel}
         </h1>
         <div className="flex flex-wrap gap-2">
@@ -188,7 +193,7 @@ export function CalendarPage() {
           </Button>
         </div>
       </div>
-      {loading ? <MonthSkeleton /> : null}
+      {loading ? <MonthSkeleton weeks={rows.length} /> : null}
       {!loading && loadError ? (
         <>
           <Alert tone="danger">{authErrorMessage(loadError)}</Alert>
@@ -224,7 +229,7 @@ export function CalendarPage() {
           <div role="grid" aria-labelledby={monthId} onKeyDown={onGridKeyDown} className="flex flex-col gap-1 p-1">
             <div role="row" className="grid grid-cols-7 gap-1">
               {copy.calendar.weekdays.map((weekday) => (
-                <div key={weekday.name} role="columnheader" className="min-w-0 py-2 text-center text-small text-muted">
+                <div key={weekday.name} role="columnheader" className="min-w-0 py-2 text-center font-ui text-small text-muted">
                   <abbr title={weekday.name} className="no-underline">
                     {weekday.letter}
                   </abbr>
@@ -233,27 +238,24 @@ export function CalendarPage() {
             </div>
             {rows.map((row, index) => (
               <div key={rowKey(row, index)} role="row" className="grid grid-cols-7 gap-1">
-                {row.map((cell, cellIndex) =>
-                  cell ? (
-                    <div key={cell.iso} role="gridcell" className="min-w-0">
-                      <DayButton
-                        iso={cell.iso}
-                        day={cell.day}
-                        isToday={cell.iso === todayIso}
-                        open={cell.iso === selectedDate}
-                        entries={byDate.get(cell.iso) ?? emptyEntries}
-                        logTypes={logTypes}
-                        onOpen={setSelectedDate}
-                      />
-                    </div>
-                  ) : (
-                    <div key={`empty-${cellIndex}`} role="gridcell" className="min-h-day min-w-0" />
-                  ),
-                )}
+                {row.map((cell) => (
+                  <div key={cell.iso} role="gridcell" className="min-w-0">
+                    <DayButton
+                      iso={cell.iso}
+                      day={cell.day}
+                      inMonth={cell.inMonth}
+                      isToday={cell.iso === todayIso}
+                      open={cell.iso === selectedDate}
+                      entries={byDate.get(cell.iso) ?? emptyEntries}
+                      logTypes={logTypes}
+                      onOpen={setSelectedDate}
+                    />
+                  </div>
+                ))}
               </div>
             ))}
           </div>
-          {entries.length === 0 ? <p className="text-small text-muted">{copy.calendar.empty}</p> : null}
+          {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
           <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
             {copy.calendar.logToday}
           </Button>
@@ -287,15 +289,24 @@ function groupByDate(entries: readonly Entry[]) {
   return map
 }
 
-function MonthSkeleton() {
+function MonthSkeleton({ weeks }: { weeks: number }) {
   return (
     <>
       <p className="sr-only" role="status">
         {copy.calendar.loading}
       </p>
-      <div className="grid grid-cols-7 gap-1" aria-hidden="true">
-        {Array.from({ length: 35 }, (_, index) => (
-          <Skeleton key={index} className="min-h-day w-full" />
+      <div className="flex flex-col gap-1 p-1" aria-hidden="true">
+        <div className="grid grid-cols-7 gap-1">
+          {Array.from({ length: 7 }, (_, index) => (
+            <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
+          ))}
+        </div>
+        {Array.from({ length: weeks }, (_, week) => (
+          <div key={week} className="grid grid-cols-7 gap-1">
+            {Array.from({ length: 7 }, (_, day) => (
+              <Skeleton key={day} className="min-h-day w-full rounded-md" />
+            ))}
+          </div>
         ))}
       </div>
     </>
@@ -305,6 +316,7 @@ function MonthSkeleton() {
 function DayButton({
   iso,
   day,
+  inMonth,
   isToday,
   open,
   entries,
@@ -313,6 +325,7 @@ function DayButton({
 }: {
   iso: string
   day: number
+  inMonth: boolean
   isToday: boolean
   open: boolean
   entries: Entry[]
@@ -329,6 +342,7 @@ function DayButton({
     entries.map((entry) => entry.logTypeId),
     ordered,
   )
+  const tone = inMonth ? 'text-ink' : 'text-muted'
   return (
     <button
       type="button"
@@ -338,16 +352,16 @@ function DayButton({
       aria-expanded={open}
       aria-label={dayLabel(iso, isToday, names)}
       onClick={() => onOpen(iso)}
-      className={`flex min-h-day w-full min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 text-body text-ink transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-        isToday ? 'outline-2 outline-offset-2 outline-accent' : ''
+      className={`${dayCellClass} ${tone} hover:bg-surface-2 active:bg-surface-3 ${
+        isToday ? 'ring-2 ring-inset ring-accent' : ''
       } ${open ? 'bg-surface-2' : ''}`}
     >
-      <span className={isToday ? 'underline' : undefined}>{day}</span>
+      <span className={`font-ui text-body ${isToday ? 'underline decoration-accent underline-offset-2' : ''}`}>{day}</span>
       {markers.shown.length > 0 || markers.overflow > 0 ? (
         <span className="flex w-full min-w-0 flex-wrap items-center justify-center gap-1" aria-hidden="true">
           {markers.shown.map((marker) =>
             marker.icon ? (
-              <span key={marker.id} title={marker.name} className="text-label leading-none text-ink">
+              <span key={marker.id} title={marker.name} className="font-ui text-label leading-none text-ink">
                 {marker.icon}
               </span>
             ) : (
@@ -355,7 +369,7 @@ function DayButton({
             ),
           )}
           {markers.overflow > 0 ? (
-            <span className="text-label text-muted">{copy.calendar.overflow(markers.overflow)}</span>
+            <span className="font-ui text-label text-muted">{copy.calendar.overflow(markers.overflow)}</span>
           ) : null}
         </span>
       ) : null}

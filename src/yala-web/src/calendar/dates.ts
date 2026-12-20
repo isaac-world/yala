@@ -7,6 +7,7 @@ export type CalendarDate = {
 export type MonthCell = {
   iso: string
   day: number
+  inMonth: boolean
 }
 
 function pad(value: number): string {
@@ -121,22 +122,44 @@ export function monthRange(year: number, month: number): { from: string; to: str
   }
 }
 
-export function monthCells(year: number, month: number): Array<MonthCell | null> {
+function cellFor(year: number, month: number, day: number, inMonth: boolean): MonthCell {
+  return { iso: formatIso({ year, month, day }), day, inMonth }
+}
+
+export function monthCells(year: number, month: number): MonthCell[] {
   const leading = mondayIndex(year, month, 1)
   const count = daysInMonth(year, month)
-  const cells: Array<MonthCell | null> = Array.from({ length: leading }, () => null)
-  for (let day = 1; day <= count; day += 1) {
-    cells.push({ iso: formatIso({ year, month, day }), day })
+  const previous = shiftMonth(year, month, -1)
+  const previousCount = daysInMonth(previous.year, previous.month)
+  const cells: MonthCell[] = []
+  for (let offset = leading; offset > 0; offset -= 1) {
+    cells.push(cellFor(previous.year, previous.month, previousCount - offset + 1, false))
   }
+  for (let day = 1; day <= count; day += 1) {
+    cells.push(cellFor(year, month, day, true))
+  }
+  const next = shiftMonth(year, month, 1)
+  let nextDay = 1
   while (cells.length % 7 !== 0) {
-    cells.push(null)
+    cells.push(cellFor(next.year, next.month, nextDay, false))
+    nextDay += 1
   }
   return cells
 }
 
-export function monthRows(year: number, month: number): Array<Array<MonthCell | null>> {
+export function visibleRange(year: number, month: number): { from: string; to: string } {
   const cells = monthCells(year, month)
-  const rows: Array<Array<MonthCell | null>> = []
+  const first = cells[0]
+  const last = cells.at(-1)
+  if (!first || !last) {
+    return monthRange(year, month)
+  }
+  return { from: first.iso, to: last.iso }
+}
+
+export function monthRows(year: number, month: number): MonthCell[][] {
+  const cells = monthCells(year, month)
+  const rows: MonthCell[][] = []
   for (let index = 0; index < cells.length; index += 7) {
     rows.push(cells.slice(index, index + 7))
   }

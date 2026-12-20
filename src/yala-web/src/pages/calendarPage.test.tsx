@@ -329,13 +329,15 @@ test('shows a Monday-first month, marks today, and moves between months', async 
   expect(headers[0]?.querySelector('abbr')).toHaveAttribute('title', 'Monday')
   const weeks = within(grid).getAllByRole('row')
   const firstWeek = within(weeks[1]!).getAllByRole('gridcell')
-  expect(firstWeek[0]).toBeEmptyDOMElement()
-  expect(within(firstWeek[6]!).getByRole('button', { name: /November 1, 2026/ })).toBeInTheDocument()
+  const leading = within(firstWeek[0]!).getByRole('button', { name: /October 26, 2026/ })
+  expect(leading).toHaveClass('text-muted')
+  expect(within(firstWeek[6]!).getByRole('button', { name: /November 1, 2026/ })).toHaveClass('text-ink')
   const today = within(grid).getByRole('button', { name: /November 24, 2026, Today/ })
   expect(today).toHaveAttribute('aria-current', 'date')
+  expect(today).toHaveClass('ring-accent')
   expect(screen.getByRole('button', { name: 'Today' })).toBeDisabled()
   await waitFor(() =>
-    expect(calls.some((call) => call.search.includes('from=2026-11-01') && call.search.includes('to=2026-11-30'))).toBe(
+    expect(calls.some((call) => call.search.includes('from=2026-10-26') && call.search.includes('to=2026-12-06'))).toBe(
       true,
     ),
   )
@@ -343,7 +345,7 @@ test('shows a Monday-first month, marks today, and moves between months', async 
   fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
   expect(await screen.findByRole('heading', { name: 'October 2026' })).toBeInTheDocument()
   await waitFor(() =>
-    expect(calls.some((call) => call.search.includes('from=2026-10-01') && call.search.includes('to=2026-10-31'))).toBe(
+    expect(calls.some((call) => call.search.includes('from=2026-09-28') && call.search.includes('to=2026-11-01'))).toBe(
       true,
     ),
   )
@@ -386,7 +388,20 @@ test('arrow keys move across the month grid', async () => {
   const first = screen.getByRole('button', { name: /November 1, 2026/ })
   first.focus()
   fireEvent.keyDown(first, { key: 'ArrowLeft' })
-  expect(first).toHaveFocus()
+  expect(screen.getByRole('button', { name: /October 31, 2026/ })).toHaveFocus()
+})
+
+test('opens a neighbour-month day and keeps the empty month note on this month', async () => {
+  const world = sampleWorld()
+  world.entries = [entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa7', logTypeId: runId, date: '2026-10-31' })]
+  boot(world)
+  renderAt()
+
+  expect(await screen.findByText('Nothing logged this month.')).toBeInTheDocument()
+  const neighbour = screen.getByRole('button', { name: /October 31, 2026, Run/ })
+  expect(neighbour).toHaveClass('text-muted')
+  fireEvent.click(neighbour)
+  expect(await screen.findByRole('dialog', { name: 'Saturday, October 31, 2026' })).toBeInTheDocument()
 })
 
 test('logs, edits, and deletes an entry from the day sheet', async () => {
@@ -541,7 +556,7 @@ test('shows every track from All, grouped on the day, and remembers the choice',
         (call) =>
           call.method === 'GET' &&
           call.path === '/api/v1/entries' &&
-          call.search.includes('from=2026-11-01') &&
+          call.search.includes('from=2026-10-26') &&
           !call.search.includes('trackId='),
       ),
     ).toBe(true),
@@ -578,7 +593,7 @@ test('opens All from this browser, and a deleted track falls back to the default
   expect(await screen.findByRole('button', { name: 'Track, All' })).toBeInTheDocument()
   await waitFor(() =>
     expect(
-      calls.some((call) => call.path === '/api/v1/entries' && call.search.includes('from=2026-11-01') && !call.search.includes('trackId=')),
+      calls.some((call) => call.path === '/api/v1/entries' && call.search.includes('from=2026-10-26') && !call.search.includes('trackId=')),
     ).toBe(true),
   )
   view.unmount()

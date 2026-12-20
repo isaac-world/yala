@@ -14,6 +14,7 @@ import {
   monthCells,
   monthRange,
   parseIsoDate,
+  visibleRange,
   shiftMonth,
   spanSearchWindows,
 } from './dates.ts'
@@ -35,25 +36,35 @@ test('formatIso and parseIsoDate keep the calendar date', () => {
 test('month grid starts on Monday and covers the whole month', () => {
   const march = monthCells(2026, 3)
   expect(mondayIndex(2026, 3, 1)).toBe(6)
-  expect(march.slice(0, 6).every((cell) => cell === null)).toBe(true)
-  expect(march[6]).toEqual({ iso: '2026-03-01', day: 1 })
-  expect(march.filter((cell) => cell !== null).at(-1)).toEqual({ iso: '2026-03-31', day: 31 })
-  expect(march.at(-1)).toBeNull()
+  expect(march.slice(0, 6)).toEqual([
+    { iso: '2026-02-23', day: 23, inMonth: false },
+    { iso: '2026-02-24', day: 24, inMonth: false },
+    { iso: '2026-02-25', day: 25, inMonth: false },
+    { iso: '2026-02-26', day: 26, inMonth: false },
+    { iso: '2026-02-27', day: 27, inMonth: false },
+    { iso: '2026-02-28', day: 28, inMonth: false },
+  ])
+  expect(march[6]).toEqual({ iso: '2026-03-01', day: 1, inMonth: true })
+  expect(march.filter((cell) => cell.inMonth).at(-1)).toEqual({ iso: '2026-03-31', day: 31, inMonth: true })
+  expect(march.at(-1)).toEqual({ iso: '2026-04-05', day: 5, inMonth: false })
   expect(march.length % 7).toBe(0)
   expect(daysInMonth(2026, 3)).toBe(31)
+  expect(visibleRange(2026, 3)).toEqual({ from: '2026-02-23', to: '2026-04-05' })
 
   const june = monthCells(2026, 6)
   expect(mondayIndex(2026, 6, 1)).toBe(0)
-  expect(june[0]).toEqual({ iso: '2026-06-01', day: 1 })
-  expect(june.filter((cell) => cell === null)).toHaveLength(5)
+  expect(june[0]).toEqual({ iso: '2026-06-01', day: 1, inMonth: true })
+  expect(june.filter((cell) => !cell.inMonth)).toHaveLength(5)
   expect(june).toHaveLength(35)
+  expect(visibleRange(2026, 6)).toEqual({ from: '2026-06-01', to: '2026-07-05' })
 
   const february = monthCells(2024, 2)
   expect(mondayIndex(2024, 2, 1)).toBe(3)
-  expect(february[3]).toEqual({ iso: '2024-02-01', day: 1 })
-  expect(february.filter((cell) => cell !== null)).toHaveLength(29)
+  expect(february[3]).toEqual({ iso: '2024-02-01', day: 1, inMonth: true })
+  expect(february.filter((cell) => cell.inMonth)).toHaveLength(29)
   expect(monthRange(2024, 2)).toEqual({ from: '2024-02-01', to: '2024-02-29' })
   expect(monthRange(2026, 11)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+  expect(visibleRange(2026, 11)).toEqual({ from: '2026-10-26', to: '2026-12-06' })
   expect(daysInMonth(2025, 2)).toBe(28)
 })
 
