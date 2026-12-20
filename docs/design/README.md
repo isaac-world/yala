@@ -95,6 +95,8 @@ Page padding is space-4, and space-8 on a wide screen. A gap inside a block is s
 
 `Dropdown` and `Menu` are the shared popup. The top bar menus use them. A trigger, a menu item, and a menu link show hover, focus-visible, and pressed. Arrow keys, Home, and End move through the items. Escape closes the menu and returns focus to the trigger.
 
+The top bar account control is a round avatar with initials from the email, plus a chevron. Its menu shows the email, Settings, a Dark switch, and Sign out. The switch sets light or dark at once. Settings keeps Light, Dark, and System, and the theme choice. The track control is a select-style button with the current label and a chevron. The bar pads around that button so the border is not flush with the header. Tracks have no color of their own, so the picker shows no color dot. While tracks load, the picker is a skeleton. With no tracks, the picker is absent and the page empty state stays.
+
 A log type is painted with `logTypeColor` in `src/yala-web/src/tracks/palette.ts`. The same swatch is used on a calendar dot, a chip, and a stat. The name stays in ink. See [Contrast](#contrast).
 
 ## Contrast

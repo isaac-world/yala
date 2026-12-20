@@ -7,8 +7,25 @@ import { DropdownTrigger } from '../components/DropdownTrigger.tsx'
 import { MenuItem, MenuLink } from '../components/Menu.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
+import { useAppearance, useResolvedColorMode } from '../theme/appearance.ts'
 import { useTracks } from '../tracks/hooks.ts'
 import { applyTrackToggle, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
+
+function initialsFromEmail(email: string): string {
+  const local = email.trim().split('@')[0] ?? ''
+  const parts = local.split(/[._+-]+/).filter((part) => part.length > 0)
+  if (parts.length >= 2) {
+    return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase()
+  }
+  const letters = (parts[0] ?? '').replace(/[^0-9A-Za-z]/g, '')
+  if (letters.length >= 2) {
+    return letters.slice(0, 2).toUpperCase()
+  }
+  if (letters.length === 1) {
+    return letters.toUpperCase()
+  }
+  return '?'
+}
 
 function Chevron() {
   return (
@@ -51,6 +68,33 @@ function TrackMark({ checked }: { checked: boolean }) {
   return <span className="size-4 shrink-0" aria-hidden="true" />
 }
 
+function DarkSwitch() {
+  const dark = useResolvedColorMode() === 'dark'
+  const setMode = useAppearance((state) => state.setMode)
+
+  return (
+    <MenuItem
+      role="menuitemcheckbox"
+      checked={dark}
+      onClick={() => setMode(dark ? 'light' : 'dark')}
+    >
+      <span className="min-w-0 flex-1 break-words">{copy.settings.dark}</span>
+      <span
+        aria-hidden="true"
+        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-fast ease-emphasis ${
+          dark ? 'bg-accent' : 'bg-surface-3'
+        }`}
+      >
+        <span
+          className={`absolute top-1 size-4 rounded-full bg-surface-1 transition-[inset-inline] duration-fast ease-emphasis ${
+            dark ? 'end-1' : 'start-1'
+          }`}
+        />
+      </span>
+    </MenuItem>
+  )
+}
+
 function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
@@ -60,7 +104,12 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const view = resolveTrackSelection(tracks, choice)
 
   if (tracksQuery.isLoading) {
-    return <Skeleton className="h-4 w-[calc(var(--spacing-6)*4)]" />
+    return (
+      <span role="status" aria-live="polite" aria-busy="true" className="inline-flex min-h-touch items-center">
+        <span className="sr-only">{copy.shell.loadingTracks}</span>
+        <Skeleton className="h-touch w-[calc(var(--spacing-14)*3)] rounded-md" />
+      </span>
+    )
   }
   if (view.mode === 'empty') {
     return null
@@ -89,6 +138,7 @@ function TrackSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           ref={api.ref}
           open={open}
           menuId={api.menuId}
+          variant="select"
           aria-label={`${copy.shell.track}, ${label}`}
           className="w-full"
           onClick={api.toggle}
@@ -134,9 +184,19 @@ function AccountMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
   const logout = useLogout()
   const email = status.data?.email
 
+  if (status.isPending) {
+    return (
+      <span role="status" aria-live="polite" aria-busy="true" className="inline-flex min-h-touch min-w-touch items-center">
+        <span className="sr-only">{copy.auth.loading}</span>
+        <Skeleton className="size-touch rounded-full" />
+      </span>
+    )
+  }
   if (!email) {
     return null
   }
+
+  const initials = initialsFromEmail(email)
 
   return (
     <Dropdown
@@ -147,8 +207,21 @@ function AccountMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       align="end"
       className="shrink-0"
       trigger={(api) => (
-        <DropdownTrigger ref={api.ref} open={open} menuId={api.menuId} className="shrink-0" onClick={api.toggle}>
-          {copy.auth.account}
+        <DropdownTrigger
+          ref={api.ref}
+          open={open}
+          menuId={api.menuId}
+          variant="account"
+          aria-label={copy.auth.account}
+          onClick={api.toggle}
+        >
+          <span
+            aria-hidden="true"
+            className="flex size-touch shrink-0 items-center justify-center rounded-full bg-surface-2 text-label text-ink"
+          >
+            {initials}
+          </span>
+          <Chevron />
         </DropdownTrigger>
       )}
     >
@@ -158,6 +231,7 @@ function AccountMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       <MenuLink to="/settings" onClick={() => onOpenChange(false)}>
         {copy.nav.settings}
       </MenuLink>
+      <DarkSwitch />
       <MenuItem
         onClick={() => {
           onOpenChange(false)
@@ -175,7 +249,7 @@ export function TopBar() {
   const [menu, setMenu] = useState<'track' | 'account' | null>(null)
 
   return (
-    <header className="relative z-10 flex min-h-touch flex-wrap items-center gap-2 border-b border-line bg-surface-1 ps-3 pe-2">
+    <header className="relative z-20 flex min-h-touch flex-wrap items-center gap-2 border-b border-line bg-surface-1 py-2 ps-3 pe-2">
       <div className="flex min-w-[min(100%,max-content)] max-w-full flex-1 flex-wrap items-center gap-3">
         <div className="flex shrink-0 items-center gap-2">
           <BrandMark />
@@ -183,7 +257,9 @@ export function TopBar() {
         </div>
         <TrackSwitcher open={menu === 'track'} onOpenChange={(next) => setMenu(next ? 'track' : null)} />
       </div>
-      <AccountMenu open={menu === 'account'} onOpenChange={(next) => setMenu(next ? 'account' : null)} />
+      <div className="ms-auto shrink-0">
+        <AccountMenu open={menu === 'account'} onOpenChange={(next) => setMenu(next ? 'account' : null)} />
+      </div>
     </header>
   )
 }

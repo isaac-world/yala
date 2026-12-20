@@ -35,6 +35,7 @@ test('menu items show hover and pressed, and the keyboard behaviour stays', asyn
   expect(trigger.className).toContain('hover:bg-surface-2')
   expect(trigger.className).toContain('active:bg-surface-3')
   expect(trigger.className).toContain('focus-visible:outline-accent')
+  expect(trigger.className).toContain('min-h-touch')
 
   fireEvent.click(trigger)
   const menu = screen.getByRole('menu', { name: 'Track' })
