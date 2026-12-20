@@ -22,7 +22,7 @@ The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be c
 
 The day is the hero. Tap a date and a sheet opens. Pick a log type, add an optional note, and an optional Until date, then save. Until is only on that add form. An empty Until logs that day. A filled Until shows how many days before save, both ends included, and logs each of those days. Delete asks for confirmation. An entry in a range can delete that day or every day in the range. How skipped days and the 366-day cap work is in [Requirements](../requirements.md#entries). Where the browser allows it, picking a type sends a short `navigator.vibrate` pulse.
 
-Today is an accent ring. The filled button on the calendar is "Log today". Save is the filled button on the day sheet.
+The month heading uses the display face. Day numbers, weekday letters, and markers use the UI face. Days from the previous and next months fill the leading and trailing cells. Their numbers are muted and still readable, and a tap opens that day. The entries query covers the visible grid, including those neighbour days. Today is an accent ring. Day cells show hover, pressed, and focus-visible states. The filled button on the calendar is "Log today". Save is the filled button on the day sheet.
 
 A log type stores a color key, not a hex: sage, lilac, amber, slate, lake, clay, rose, olive, in that order. Each theme and mode maps the key to a color. The API stores that key. See [ADR 0004](../architecture/adr-0004-log-type-color-keys.md).
 
