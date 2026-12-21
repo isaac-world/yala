@@ -40,9 +40,11 @@ Making a track the default clears the previous default in the same transaction. 
 
 ## Web
 
-The Types tab (`/types`) lists the signed-in user's tracks. From there they can create a track, rename one, make one the default, and reorder with Up and Down. Those controls are buttons, so a keyboard reaches them. The only track has no delete action. Delete asks for confirmation and shows that track's log type count and entry count.
+The Types tab (`/types`) lists the signed-in user's tracks. From 1024px the same screen is two panes: tracks on the left, and the selected track's log types on the right. `/types` selects the first track. Choosing a track updates the URL to `/types/{id}`. A phone shows one pane: the track list, then that track's log types with a back link. With no tracks, the empty state says so.
 
-Open a track at `/types/{id}` to list its log types. Each row shows a swatch, the palette name, the icon, and the entry count. The swatch uses the current theme's `--yala-color-log-*` token for that key, so Quiet Iris and Dusk Plum, in light and dark, paint the same key differently. Create and edit choose a key from sage, lilac, amber, slate, lake, clay, rose, and olive, and an icon of none, one emoji, or one or two letters or digits. Show streaks is on by default. Turn it off for a log type you only want to time since, such as changing a filter. That saves `trackStreaks`. Delete asks for confirmation and shows the entry count. Up and Down reorder the list.
+Each row keeps a "⋯" menu for Rename, Make default, Move up, Move down, and Delete. The menu trigger is at least 44px, has a name, and works with the keyboard. Rename turns the name into a field. Enter saves. Escape cancels. The only track has no delete action. Delete asks for confirmation and shows that track's log type count and entry count. Tracks have no color of their own.
+
+A log type row shows a swatch from `logTypeColor`, the palette name, the icon, and the entry count. The name stays in ink. The swatch uses the current theme's `--yala-color-log-*` token for that key, so Quiet Iris and Dusk Plum, in light and dark, paint the same key differently. Create and edit choose a key from sage, lilac, amber, slate, lake, clay, rose, and olive, and an icon of none, one emoji, or one or two letters or digits. Show streaks is on by default. Turn it off for a log type you only want to time since, such as changing a filter. That saves `trackStreaks`. Delete asks for confirmation and shows the entry count. Loading is a skeleton. A track with no log types says so.
 
 ## curl
 

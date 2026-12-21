@@ -56,9 +56,9 @@ function usePopup(
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onPointer)
     const menu = menuRef.current
-    const current = menu?.querySelector<HTMLElement>('[aria-checked="true"]')
-    const first = menu?.querySelector<HTMLElement>(menuItemSelector)
-    ;(current ?? first)?.focus()
+    const items = menuItems(menu)
+    const current = items.find((item) => item.getAttribute('aria-checked') === 'true')
+    ;(current ?? items[0])?.focus()
 
     return () => {
       document.removeEventListener('focusin', onFocusIn)
@@ -66,6 +66,18 @@ function usePopup(
       document.removeEventListener('pointerdown', onPointer)
     }
   }, [open, menuRef, triggerRef, wrapperRef])
+}
+
+function menuItems(menu: HTMLElement | null) {
+  if (!menu) {
+    return []
+  }
+  return [...menu.querySelectorAll<HTMLElement>(menuItemSelector)].filter((item) => {
+    if (item instanceof HTMLButtonElement && item.disabled) {
+      return false
+    }
+    return item.getAttribute('aria-disabled') !== 'true'
+  })
 }
 
 function moveIndex(key: string, index: number, count: number) {
@@ -88,7 +100,7 @@ function moveIndex(key: string, index: number, count: number) {
 }
 
 function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-  const items = [...event.currentTarget.querySelectorAll<HTMLElement>(menuItemSelector)]
+  const items = menuItems(event.currentTarget)
   const next = moveIndex(event.key, items.indexOf(document.activeElement as HTMLElement), items.length)
   if (next === null) {
     return

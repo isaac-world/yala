@@ -25,6 +25,7 @@ function Harness() {
       <MenuItem role="menuitemcheckbox" checked={false}>
         Beta
       </MenuItem>
+      <MenuItem disabled>Gamma</MenuItem>
     </Dropdown>
   )
 }
@@ -48,6 +49,8 @@ test('menu items show hover and pressed, and the keyboard behaviour stays', asyn
 
   fireEvent.keyDown(menu, { key: 'ArrowDown' })
   expect(beta).toHaveFocus()
+  fireEvent.keyDown(menu, { key: 'ArrowDown' })
+  expect(alpha).toHaveFocus()
   fireEvent.keyDown(menu, { key: 'Home' })
   expect(alpha).toHaveFocus()
   fireEvent.keyDown(menu, { key: 'End' })

@@ -136,7 +136,8 @@ export const copy = {
     save: 'Save',
     cancel: 'Cancel',
     rename: 'Rename',
-    renameTrack: 'Rename track',
+    renameHint: 'Enter saves. Escape cancels.',
+    moreActionsName: (name: string) => `More actions for ${name}`,
     makeDefault: 'Make default',
     defaultTrack: 'Default',
     moveUp: 'Move up',
@@ -175,13 +176,7 @@ export const copy = {
     trackSummary: (logTypes: number, entries: number) =>
       `${countPhrase(logTypes, 'log type', 'log types')} · ${countPhrase(entries, 'entry', 'entries')}`,
     entrySummary: (entries: number) => countPhrase(entries, 'entry', 'entries'),
-    moveUpName: (name: string) => `Move up ${name}`,
-    moveDownName: (name: string) => `Move down ${name}`,
-    deleteName: (name: string) => `Delete ${name}`,
-    renameName: (name: string) => `Rename ${name}`,
-    editName: (name: string) => `Edit ${name}`,
     openTypesName: (name: string) => `Log types for ${name}`,
-    makeDefaultName: (name: string) => `Make default ${name}`,
   },
   settings: {
     title: 'Settings',
