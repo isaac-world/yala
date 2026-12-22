@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { expect, test, vi } from 'vitest'
 
 import { App } from '../App.tsx'
+import { desktopQuery } from '../layout/desktop.ts'
 
 const mine = '11111111-1111-7111-8111-111111111111'
 const healthId = '22222222-2222-7222-8222-222222222222'
@@ -34,6 +35,7 @@ type World = {
   logTypes: Record<string, LogTypeRow[]>
   failTracks: boolean
   rejectCreate: boolean
+  holdTracks: boolean
 }
 
 function json(body: unknown, status = 200) {
@@ -81,6 +83,9 @@ function boot(world: World) {
         return json({ status: 'ok' })
       }
       if (path === '/api/v1/tracks' && method === 'GET') {
+        if (world.holdTracks) {
+          return new Promise(() => {})
+        }
         if (world.failTracks) {
           return json({ message: 'Tracks are unavailable.' }, 500)
         }
@@ -93,6 +98,7 @@ function boot(world: World) {
         const name = (body as { name: string }).name
         const created = track({ id: healthId, name, position: world.tracks.length })
         world.tracks = [...world.tracks, created]
+        world.logTypes[healthId] = world.logTypes[healthId] ?? []
         return json(created, 201)
       }
       if (path === '/api/v1/tracks/order' && method === 'PUT') {
@@ -220,7 +226,35 @@ function renderAt(path: string) {
 }
 
 function worldWith(tracks: TrackRow[], logTypes: Record<string, LogTypeRow[]> = {}): World {
-  return { tracks, logTypes, failTracks: false, rejectCreate: false }
+  return { tracks, logTypes, failTracks: false, rejectCreate: false, holdTracks: false }
+}
+
+function stubDesktop() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === desktopQuery,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }))
+}
+
+function openActions(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: `More actions for ${name}` }))
+}
+
+function chooseAction(trackOrType: string, action: string) {
+  openActions(trackOrType)
+  fireEvent.click(screen.getByRole('menuitem', { name: action }))
+}
+
+function saveInlineName(value: string) {
+  const field = screen.getByLabelText('Name')
+  fireEvent.change(field, { target: { value } })
+  fireEvent.submit(field.closest('form') as HTMLFormElement)
 }
 
 test('lists tracks and hides delete and reorder when there is only one', async () => {
@@ -236,12 +270,15 @@ test('lists tracks and hides delete and reorder when there is only one', async (
   expect(within(row).getByText('Default')).toBeInTheDocument()
   expect(within(row).getByText('1 log type · 0 entries')).toBeInTheDocument()
   expect(within(row).getByRole('link', { name: 'Log types for My Track' })).toHaveAttribute('href', `/types/${mine}`)
-  expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Move up/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'New type' })).not.toBeInTheDocument()
+  openActions('My Track')
+  expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: 'Move up' })).not.toBeInTheDocument()
 })
 
 test('creates, renames, and chooses the default track', async () => {
-  const world = worldWith([track({ id: mine, name: 'My Track', isDefault: true })])
+  const world = worldWith([track({ id: mine, name: 'My Track', isDefault: true })], { [mine]: [] })
   const calls = boot(world)
   renderAt('/types')
 
@@ -254,34 +291,62 @@ test('creates, renames, and chooses the default track', async () => {
   fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: '  Health  ' } })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
-  const created = await screen.findByRole('listitem', { name: 'Health' })
+  await screen.findByRole('listitem', { name: 'Health' })
   expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Health' })
-  expect(within(created).getByRole('button', { name: 'Delete Health' })).toBeInTheDocument()
+  openActions('Health')
+  expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
+  fireEvent.keyDown(screen.getByRole('menu', { name: 'More actions for Health' }), { key: 'Escape' })
 
-  fireEvent.click(within(created).getByRole('button', { name: 'Rename Health' }))
-  const rename = await screen.findByRole('dialog', { name: 'Rename track' })
-  fireEvent.change(within(rename).getByLabelText('Name'), { target: { value: 'Body' } })
-  fireEvent.click(within(rename).getByRole('button', { name: 'Save' }))
+  chooseAction('Health', 'Rename')
+  saveInlineName('Body')
 
   expect(await screen.findByRole('listitem', { name: 'Body' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Make default Body' }))
+  chooseAction('Body', 'Make default')
   const updated = screen.getByRole('listitem', { name: 'Body' })
   expect(await within(updated).findByText('Default')).toBeInTheDocument()
   expect(within(screen.getByRole('listitem', { name: 'My Track' })).queryByText('Default')).not.toBeInTheDocument()
 })
 
-test('reorders tracks from a keyboard-focusable up button', async () => {
+test('cancels an inline track rename with Escape', async () => {
+  const calls = boot(worldWith([track({ id: mine, name: 'My Track', isDefault: true })], { [mine]: [] }))
+  renderAt('/types')
+
+  await screen.findByRole('listitem', { name: 'My Track' })
+  chooseAction('My Track', 'Rename')
+  const field = screen.getByLabelText('Name')
+  fireEvent.change(field, { target: { value: 'Body' } })
+  fireEvent.keyDown(field, { key: 'Escape' })
+
+  expect(await screen.findByRole('listitem', { name: 'My Track' })).toBeInTheDocument()
+  expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'PATCH')).toBe(false)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'More actions for My Track' })).toHaveFocus())
+})
+
+test('reorders tracks from a keyboard-focusable up action', async () => {
   const calls = boot(
-    worldWith([
-      track({ id: mine, name: 'My Track', isDefault: true, position: 0 }),
-      track({ id: healthId, name: 'Health', position: 1, logTypeCount: 2, entryCount: 5 }),
-    ]),
+    worldWith(
+      [
+        track({ id: mine, name: 'My Track', isDefault: true, position: 0 }),
+        track({ id: healthId, name: 'Health', position: 1, logTypeCount: 2, entryCount: 5 }),
+      ],
+      { [mine]: [], [healthId]: [] },
+    ),
   )
   renderAt('/types')
 
-  const up = await screen.findByRole('button', { name: 'Move up Health' })
+  await screen.findByRole('listitem', { name: 'Health' })
+  openActions('My Track')
+  const myMenu = screen.getByRole('menu', { name: 'More actions for My Track' })
+  expect(screen.getByRole('menuitem', { name: 'Move up' })).toBeDisabled()
+  screen.getByRole('menuitem', { name: 'Rename' }).focus()
+  fireEvent.keyDown(myMenu, { key: 'ArrowDown' })
+  expect(screen.getByRole('menuitem', { name: 'Move down' })).toHaveFocus()
+  fireEvent.keyDown(myMenu, { key: 'Escape' })
+
+  openActions('Health')
+  const up = screen.getByRole('menuitem', { name: 'Move up' })
   expect(up.tagName).toBe('BUTTON')
-  expect(screen.getByRole('button', { name: 'Move up My Track' })).toBeDisabled()
   up.focus()
   expect(up).toHaveFocus()
   fireEvent.click(up)
@@ -298,14 +363,18 @@ test('reorders tracks from a keyboard-focusable up button', async () => {
 
 test('confirms a track delete with log type and entry counts', async () => {
   const calls = boot(
-    worldWith([
-      track({ id: mine, name: 'My Track', isDefault: true, position: 0 }),
-      track({ id: healthId, name: 'Health', position: 1, logTypeCount: 2, entryCount: 5 }),
-    ]),
+    worldWith(
+      [
+        track({ id: mine, name: 'My Track', isDefault: true, position: 0 }),
+        track({ id: healthId, name: 'Health', position: 1, logTypeCount: 2, entryCount: 5 }),
+      ],
+      { [mine]: [], [healthId]: [] },
+    ),
   )
   renderAt('/types')
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete Health' }))
+  await screen.findByRole('listitem', { name: 'Health' })
+  chooseAction('Health', 'Delete')
   const dialog = await screen.findByRole('dialog', { name: 'Delete Health?' })
   expect(within(dialog).getByText('This deletes 2 log types and 5 entries. This cannot be undone.')).toBeInTheDocument()
   const cancel = within(dialog).getByRole('button', { name: 'Cancel' })
@@ -314,14 +383,14 @@ test('confirms a track delete with log type and entry counts', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Health' }))
+  chooseAction('Health', 'Delete')
   fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete Health?' })).getByRole('button', { name: 'Delete' }))
   await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Health' })).not.toBeInTheDocument())
   expect(screen.getByRole('listitem', { name: 'My Track' })).toBeInTheDocument()
 })
 
 test('shows the server message when a track cannot be created', async () => {
-  const world = worldWith([track({ id: mine, name: 'My Track', isDefault: true })])
+  const world = worldWith([track({ id: mine, name: 'My Track', isDefault: true })], { [mine]: [] })
   world.rejectCreate = true
   boot(world)
   renderAt('/types')
@@ -336,7 +405,7 @@ test('shows the server message when a track cannot be created', async () => {
 })
 
 test('says what to do when the track list cannot be loaded', async () => {
-  const world = worldWith([track({ id: mine, name: 'My Track', isDefault: true })])
+  const world = worldWith([track({ id: mine, name: 'My Track', isDefault: true })], { [mine]: [] })
   world.failTracks = true
   boot(world)
   renderAt('/types')
@@ -345,6 +414,25 @@ test('says what to do when the track list cannot be loaded', async () => {
   world.failTracks = false
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('listitem', { name: 'My Track' })).toBeInTheDocument()
+})
+
+test('shows a loading skeleton while tracks load', async () => {
+  const world = worldWith([track({ id: mine, name: 'My Track', isDefault: true })], { [mine]: [] })
+  world.holdTracks = true
+  boot(world)
+  renderAt('/types')
+
+  expect(await screen.findByText('Loading')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Tracks' })).toBeInTheDocument()
+})
+
+test('shows an empty track list', async () => {
+  boot(worldWith([]))
+  renderAt('/types')
+
+  expect(await screen.findByRole('heading', { name: 'No tracks yet' })).toBeInTheDocument()
+  expect(screen.getByText('Create a track, then add the log types you want on it.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'New track' })).toBeInTheDocument()
 })
 
 test('lists log types with a token swatch, icon, and entry count', async () => {
@@ -371,14 +459,17 @@ test('lists log types with a token swatch, icon, and entry count', async () => {
 
   expect(await screen.findByRole('heading', { name: 'My Track' })).toBeInTheDocument()
   expect(screen.getByText('Default')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Tracks' })).toHaveAttribute('href', '/types')
   const run = screen.getByRole('listitem', { name: 'Run' })
   expect(within(run).getByText('Sage')).toBeInTheDocument()
   expect(within(run).getByText('4 entries')).toBeInTheDocument()
   expect(run).toHaveTextContent('🏃')
   expect(run.querySelector('[data-color="sage"]')).toHaveAttribute('style', expect.stringContaining('--yala-color-log-sage'))
+  expect(run).toHaveAttribute('style', expect.stringContaining('--yala-color-log-sage'))
   expect(within(screen.getByRole('listitem', { name: 'Meds' })).getByText('1 entry')).toBeInTheDocument()
   expect(screen.getByText('Lilac')).toBeInTheDocument()
   expect(screen.getByText('Rx')).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Tracks' })).not.toBeInTheDocument()
 })
 
 test('creates and edits a log type from the palette and icon choices', async () => {
@@ -414,7 +505,7 @@ test('creates and edits a log type from the palette and icon choices', async () 
     trackStreaks: true,
   })
 
-  fireEvent.click(screen.getByRole('button', { name: 'Edit Run' }))
+  chooseAction('Run', 'Edit')
   const edit = await screen.findByRole('dialog', { name: 'Edit type' })
   expect(within(edit).getByRole('radio', { name: 'Sage' })).toBeChecked()
   fireEvent.change(within(edit).getByLabelText('Name'), { target: { value: 'Jog' } })
@@ -423,6 +514,32 @@ test('creates and edits a log type from the palette and icon choices', async () 
 
   expect(await screen.findByRole('listitem', { name: 'Jog' })).toBeInTheDocument()
   expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ name: 'Jog', color: 'lake', iconKind: 'emoji' })
+})
+
+test('renames a log type inline and cancels with Escape', async () => {
+  const calls = boot(
+    worldWith([track({ id: mine, name: 'My Track', isDefault: true })], {
+      [mine]: [logType({ id: runId, name: 'Run', color: 'sage' })],
+    }),
+  )
+  renderAt(`/types/${mine}`)
+
+  await screen.findByRole('listitem', { name: 'Run' })
+  chooseAction('Run', 'Rename')
+  const field = screen.getByLabelText('Name')
+  fireEvent.change(field, { target: { value: 'Jog' } })
+  fireEvent.keyDown(field, { key: 'Escape' })
+  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'PATCH')).toBe(false)
+
+  chooseAction('Run', 'Rename')
+  saveInlineName('Jog')
+  expect(await screen.findByRole('listitem', { name: 'Jog' })).toBeInTheDocument()
+  expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({
+    name: 'Jog',
+    color: 'sage',
+    iconKind: 'none',
+  })
 })
 
 test('reorders log types and confirms delete with the entry count', async () => {
@@ -436,7 +553,9 @@ test('reorders log types and confirms delete with the entry count', async () => 
   )
   renderAt(`/types/${mine}`)
 
-  const up = await screen.findByRole('button', { name: 'Move up Meds' })
+  await screen.findByRole('listitem', { name: 'Meds' })
+  openActions('Meds')
+  const up = screen.getByRole('menuitem', { name: 'Move up' })
   up.focus()
   expect(up).toHaveFocus()
   fireEvent.click(up)
@@ -446,7 +565,7 @@ test('reorders log types and confirms delete with the entry count', async () => 
   })
   expect(calls.find((call) => call.path.endsWith('/log-types/order'))?.body).toEqual({ logTypeIds: [medsId, runId] })
 
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Run' }))
+  chooseAction('Run', 'Delete')
   const dialog = await screen.findByRole('dialog', { name: 'Delete Run?' })
   expect(within(dialog).getByText('This deletes 4 entries. This cannot be undone.')).toBeInTheDocument()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
@@ -476,7 +595,7 @@ test('saves the show streaks switch', async () => {
     trackStreaks: false,
   })
 
-  fireEvent.click(screen.getByRole('button', { name: 'Edit Filter changed' }))
+  chooseAction('Filter changed', 'Edit')
   const edit = await screen.findByRole('dialog', { name: 'Edit type' })
   const editStreaks = within(edit).getByRole('switch', { name: 'Show streaks' })
   expect(editStreaks).not.toBeChecked()
@@ -501,4 +620,32 @@ test('shows an empty log type list and a missing track', async () => {
   renderAt('/types/missing')
   expect(await screen.findByRole('heading', { name: 'Track not found' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Tracks' })).toHaveAttribute('href', '/types')
+})
+
+test('desktop shows tracks beside the first track and follows the URL', async () => {
+  stubDesktop()
+  boot(
+    worldWith(
+      [
+        track({ id: mine, name: 'My Track', isDefault: true, position: 0 }),
+        track({ id: healthId, name: 'Health', position: 1 }),
+      ],
+      {
+        [mine]: [logType({ id: runId, name: 'Run', color: 'sage', entryCount: 4 })],
+        [healthId]: [logType({ id: medsId, name: 'Meds', color: 'lilac', trackId: healthId, entryCount: 1 })],
+      },
+    ),
+  )
+  renderAt('/types')
+
+  expect(await screen.findByRole('heading', { name: 'Tracks' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'My Track' })).toBeInTheDocument()
+  expect(screen.getByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Tracks' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Log types for My Track' })).toHaveAttribute('aria-current', 'page')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Log types for Health' }))
+  expect(await screen.findByRole('heading', { name: 'Health' })).toBeInTheDocument()
+  expect(screen.getByRole('listitem', { name: 'Meds' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe(`/types/${healthId}`)
 })

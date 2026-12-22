@@ -97,7 +97,11 @@ Page padding is space-4, and space-8 on a wide screen. A gap inside a block is s
 
 The top bar account control is a round avatar with initials from the email, plus a chevron. Its menu shows the email, Settings, a Dark switch, and Sign out. The switch sets light or dark at once. Settings keeps Light, Dark, and System, and the theme choice. The track control is a select-style button with the current label and a chevron. The bar pads around that button so the border is not flush with the header. Tracks have no color of their own, so the picker shows no color dot. While tracks load, the picker is a skeleton. With no tracks, the picker is absent and the page empty state stays.
 
-A log type is painted with `logTypeColor` in `src/yala-web/src/tracks/palette.ts`. The same swatch is used on a calendar dot, a chip, and a stat. The name stays in ink. See [Contrast](#contrast).
+A log type is painted with `logTypeColor` in `src/yala-web/src/tracks/palette.ts`. The same swatch is used on a calendar dot, a chip, a stat, and a Types row. The name stays in ink. See [Contrast](#contrast).
+
+## Types
+
+The Types tab is a compact list. From 1024px it is two panes: tracks on the left, the selected track's log types on the right. `/types` selects the first track. A phone shows one pane at a time, with a back link from a track's log types. Tracks have no color. A log type row uses `logTypeColor` for the swatch and a light tint, and keeps the name in ink. Row actions sit in a "⋯" menu from the shared Dropdown. The trigger stays visible, at least 44px, and named for the row. Rename is inline: Enter saves, Escape cancels. New track and New type are the filled action of their pane. Loading is a skeleton. No tracks yet, and no log types in this track yet, are separate empty states.
 
 ## Contrast
 
