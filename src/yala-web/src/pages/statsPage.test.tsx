@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { App } from '../App.tsx'
 import { formatLastDate } from '../stats/format.ts'
+import { statsLayoutStorageKey } from '../stats/layout.ts'
 import { allTracksChoice, resetTrackSelectionForTests, trackSelectionStorageKey } from '../tracks/selection.ts'
 
 const mine = '11111111-1111-7111-8111-111111111111'
@@ -199,6 +200,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -214,27 +216,32 @@ test('shows counts, days since, and hides streaks when the log type turns them o
   expect(statsCall?.search.get('ref')).toBe('2026-11-01')
   expect(statsCall?.search.get('trackId')).toBe(mine)
 
+  expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText('this month')).toBeInTheDocument()
+
   const run = screen.getByRole('listitem', { name: 'Run' })
-  expect(within(run).getByText('8')).toHaveClass('text-stat-number')
-  expect(within(run).getByText('Today')).toBeInTheDocument()
-  expect(within(run).getByText(`Last logged ${formatLastDate('2026-11-24')}`)).toBeInTheDocument()
-  expect(within(run).getByText('Current streak')).toBeInTheDocument()
-  expect(within(run).getByText('Longest streak')).toBeInTheDocument()
-  expect(within(run).getByText('5')).toBeInTheDocument()
-  expect(within(run).getByText('12')).toBeInTheDocument()
-  expect(run.querySelector('[data-color="sage"]')).toHaveAttribute('style', expect.stringContaining('--yala-color-log-sage'))
+  expect(within(run).getByText('8')).toHaveClass('text-stat-number', 'tabular-nums')
+  expect(within(run).getByText(`${formatLastDate('2026-11-24')} · Today`)).toBeInTheDocument()
+  expect(within(run).getByText('5 / 12')).toBeInTheDocument()
+  expect(within(run).getByText('Current streak 5, longest streak 12')).toBeInTheDocument()
+  expect(run.querySelector('[data-color="sage"]')).toBeNull()
+  expect(within(run).getByRole('heading', { name: 'Run' })).toBeInTheDocument()
 
   const filter = screen.getByRole('listitem', { name: 'Filter changed' })
-  expect(within(filter).getByText('42')).toHaveClass('text-stat-number')
+  expect(within(filter).getByText('42')).toHaveClass('text-stat-number', 'tabular-nums')
   expect(within(filter).getByText('days ago')).toBeInTheDocument()
-  expect(within(filter).getByText(`Last logged ${formatLastDate('2026-10-13')}`)).toBeInTheDocument()
-  expect(within(filter).getByText('1 entry this month')).toBeInTheDocument()
-  expect(within(filter).queryByText('Current streak')).not.toBeInTheDocument()
-  expect(within(filter).queryByText('Longest streak')).not.toBeInTheDocument()
+  expect(within(filter).getByText('42').parentElement).toContainElement(within(filter).getByText('days ago'))
+  expect(within(filter).getByText(`${formatLastDate('2026-10-13')} · 1 entry`)).toBeInTheDocument()
+  expect(within(filter).queryByText(/Current streak/)).not.toBeInTheDocument()
+  expect(within(filter).getByText('No streak')).toBeInTheDocument()
+  expect(within(filter).getByText('—')).toBeInTheDocument()
+  expect(filter.querySelector('[data-color="slate"]')).toHaveAttribute('style', expect.stringContaining('--yala-color-log-slate'))
+  expect(screen.queryByText('1 entry this month')).not.toBeInTheDocument()
 
   const meds = screen.getByRole('listitem', { name: 'Meds' })
   expect(within(meds).getByText('Not logged yet')).toBeInTheDocument()
-  expect(within(meds).getByText('Current streak')).toBeInTheDocument()
+  expect(within(meds).getByText('0 / 0')).toBeInTheDocument()
+  expect(meds.querySelector('[data-color="amber"]')).toHaveAttribute('style', expect.stringContaining('--yala-color-log-amber'))
   expect(screen.queryByRole('heading', { name: 'Nothing logged yet' })).not.toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('radio', { name: 'Year' }))
@@ -246,7 +253,8 @@ test('shows counts, days since, and hides streaks when the log type turns them o
   expect(await screen.findByRole('heading', { name: 'All time' })).toBeInTheDocument()
   await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('30')).toBeInTheDocument())
   expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
-  expect(within(screen.getByRole('listitem', { name: 'Filter changed' })).getByText('2 entries in all')).toBeInTheDocument()
+  expect(screen.getByText('in all')).toBeInTheDocument()
+  expect(within(screen.getByRole('listitem', { name: 'Filter changed' })).getByText(`${formatLastDate('2026-10-13')} · 2 entries`)).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
   const previous = await screen.findByRole('button', { name: 'Previous month' })
@@ -279,6 +287,8 @@ test('groups every track under All and keeps the period controls', async () => {
   expect(within(healthGroup).getByRole('listitem', { name: 'Walk' })).toBeInTheDocument()
   expect(within(mineGroup).getAllByRole('listitem')).toHaveLength(1)
   expect(within(healthGroup).getAllByRole('listitem')).toHaveLength(1)
+  expect(screen.getAllByText('Last')).toHaveLength(1)
+  expect(screen.getAllByText('Streak')).toHaveLength(1)
   expect(screen.queryByRole('region', { name: /total/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Track, All' })).toBeInTheDocument()
   const statsCall = calls.find((call) => call.path === '/api/v1/stats')
@@ -354,7 +364,7 @@ test('points an empty track at the calendar and a track with no types at Types',
   expect(await screen.findByRole('heading', { name: 'Nothing logged yet' })).toBeInTheDocument()
   expect(screen.getByText('Log a day on the calendar. Counts, days since, and streaks will show up here.')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Open the calendar' })).toHaveAttribute('href', '/')
-  expect(screen.queryByText('Current streak')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Current streak/)).not.toBeInTheDocument()
   view.unmount()
 
   boot({
@@ -376,4 +386,50 @@ test('says what to do when stats cannot be loaded', async () => {
   world.failStats = false
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+})
+
+test('switches List and Grid and remembers the choice', async () => {
+  boot(populatedWorld())
+  const view = renderAt('/stats')
+
+  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'false')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Grid view' }))
+  expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true')
+  expect(localStorage.getItem(statsLayoutStorageKey)).toBe('grid')
+  const run = screen.getByRole('listitem', { name: 'Run' })
+  expect(within(run).getByText('8')).toHaveClass('text-stat-number', 'tabular-nums')
+  expect(run.querySelector('[data-color="sage"]')).toBeNull()
+  expect(within(run).getByText(`${formatLastDate('2026-11-24')} · Today · 5 / 12`)).toBeInTheDocument()
+  const filter = screen.getByRole('listitem', { name: 'Filter changed' })
+  expect(within(filter).getByText('42')).toHaveClass('text-stat-number', 'tabular-nums')
+  expect(within(filter).getByText('42').parentElement).toContainElement(within(filter).getByText('days ago'))
+  expect(within(filter).getByText(`${formatLastDate('2026-10-13')} · 1 entry`)).toBeInTheDocument()
+  expect(filter.querySelector('[data-color="slate"]')).not.toBeNull()
+
+  view.unmount()
+  renderAt('/stats')
+  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText(`${formatLastDate('2026-11-24')} · Today · 5 / 12`)).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+  expect(localStorage.getItem(statsLayoutStorageKey)).toBe('list')
+  expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('5 / 12')).toBeInTheDocument()
+})
+
+test('keeps List when layout storage cannot be read', async () => {
+  const read = Storage.prototype.getItem
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
+    if (key === statsLayoutStorageKey) {
+      throw new Error('denied')
+    }
+    return read.call(this, key)
+  })
+  boot(populatedWorld())
+  renderAt('/stats')
+  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
 })
