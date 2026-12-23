@@ -26,7 +26,7 @@ import { resolveTrackSelection, selectionScope, useTrackSelection } from '../tra
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*20)] flex-col gap-3'
 const segmentClass =
-  'flex min-h-touch min-w-0 flex-1 cursor-pointer items-center justify-center rounded-sm px-3 text-label transition-colors duration-fast ease-emphasis hover:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent'
+  'flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-3 text-label transition-colors duration-fast ease-emphasis hover:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent'
 const toggleClass =
   'inline-flex min-h-touch min-w-touch items-center justify-center rounded-sm text-ink transition-colors duration-fast ease-emphasis hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
@@ -94,7 +94,7 @@ export function StatsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <fieldset
           aria-label={copy.stats.period}
-          className="inline-flex min-w-0 max-w-full flex-1 rounded-md border border-line bg-surface-1 p-1 sm:flex-none"
+          className="order-1 inline-flex max-w-full flex-wrap rounded-md border border-line bg-surface-1 p-1"
         >
           {statsPeriods.map((id) => {
             const selectedPeriod = period === id
@@ -111,12 +111,12 @@ export function StatsPage() {
                   onChange={() => setPeriod(id)}
                   className="sr-only"
                 />
-                <span className="min-w-0 break-words">{periodLabels[id]}</span>
+                <span>{periodLabels[id]}</span>
               </label>
             )
           })}
         </fieldset>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="order-3 flex min-w-0 basis-full flex-wrap items-center gap-2 sm:order-2 sm:min-w-min sm:basis-auto sm:flex-1">
           <h1 id={headingId} className="min-w-0 break-words text-h2 text-h-2">
             {heading}
           </h1>
@@ -134,7 +134,7 @@ export function StatsPage() {
         <div
           role="group"
           aria-label={copy.stats.layout}
-          className="ms-auto inline-flex rounded-md border border-line bg-surface-1 p-1"
+          className="order-2 ms-auto inline-flex shrink-0 rounded-md border border-line bg-surface-1 p-1 sm:order-3"
         >
           <button
             type="button"
@@ -254,17 +254,17 @@ function StatCollection({
     )
   }
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col md:grid md:grid-cols-[minmax(min-content,1.4fr)_auto_minmax(min-content,1fr)_auto] md:gap-x-3">
       <div
-        className="hidden min-w-0 grid-cols-[minmax(0,1.4fr)_auto_minmax(0,1fr)_auto] gap-x-3 px-1 pb-1 text-label text-muted md:grid"
+        className="hidden px-1 pb-1 text-label text-muted md:col-span-4 md:grid md:grid-cols-subgrid"
         aria-hidden="true"
       >
         <span />
         <span />
-        <span>{copy.stats.last}</span>
+        <span className="md:ps-3">{copy.stats.last}</span>
         <span className="text-end">{copy.stats.streak}</span>
       </div>
-      <ul aria-labelledby={labelledBy} className="flex min-w-0 flex-col">
+      <ul aria-labelledby={labelledBy} className="flex min-w-0 flex-col md:contents">
         {items.map((item) => (
           <StatListRow key={item.id} item={item} heading={heading} />
         ))}
@@ -283,10 +283,14 @@ function TypeName({
   const headingId = `stat-${item.id}`
   const icon = item.iconKind === 'none' ? null : item.iconValue
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-start gap-2">
       <LogTypeSwatch color={item.color} />
-      <Heading id={headingId} className="flex min-w-0 flex-wrap items-center gap-2 text-h3 text-h-3 text-ink">
-        {icon ? <span aria-hidden="true">{icon}</span> : null}
+      <Heading id={headingId} className="flex min-w-0 flex-1 items-start gap-2 text-h3 text-h-3 text-ink">
+        {icon ? (
+          <span aria-hidden="true" className="shrink-0">
+            {icon}
+          </span>
+        ) : null}
         <span className="min-w-0 break-words">{item.name}</span>
       </Heading>
     </div>
@@ -346,18 +350,20 @@ function StatListRow({ item, heading }: { item: StatsLogType; heading: 'h2' | 'h
   return (
     <li
       aria-labelledby={headingId}
-      className="grid min-h-touch min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line px-1 py-2 md:grid-cols-[minmax(0,1.4fr)_auto_minmax(0,1fr)_auto]"
+      className="flex min-h-touch min-w-0 flex-col gap-1 border-b border-line px-1 py-2 md:col-span-4 md:grid md:grid-cols-subgrid md:items-center"
     >
       <TypeName item={item} heading={heading} />
-      <HeroFigure item={item} />
-      <p className="min-w-0 break-words text-small text-muted md:col-start-3">
-        {last}
-        {mutedCount ? ` · ${mutedCount}` : ''}
-      </p>
-      <p className="text-end text-small tabular-nums text-ink">
-        <span className="sr-only">{streakLabel}</span>
-        <span aria-hidden="true">{streak}</span>
-      </p>
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:contents">
+        <HeroFigure item={item} />
+        <p className="min-w-0 break-words text-small text-muted md:ps-3">
+          {last}
+          {mutedCount ? ` · ${mutedCount}` : ''}
+        </p>
+        <p className="text-end text-small tabular-nums text-ink">
+          <span className="sr-only">{streakLabel}</span>
+          <span aria-hidden="true">{streak}</span>
+        </p>
+      </div>
     </li>
   )
 }
@@ -378,8 +384,10 @@ function StatGridCard({ item, heading }: { item: StatsLogType; heading: 'h2' | '
       aria-labelledby={headingId}
       className="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-surface-1 p-3"
     >
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <TypeName item={item} heading={heading} />
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="min-w-min flex-1">
+          <TypeName item={item} heading={heading} />
+        </div>
         <HeroFigure item={item} />
       </div>
       <p className="min-w-0 break-words text-small text-muted">
