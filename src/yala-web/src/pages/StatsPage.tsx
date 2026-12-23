@@ -25,6 +25,8 @@ import { useTracks } from '../tracks/hooks.ts'
 import { resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*20)] flex-col gap-3'
+const listGridClass =
+  'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 md:grid-cols-[minmax(min-content,1.4fr)_auto_minmax(min-content,1fr)_auto]'
 const segmentClass =
   'flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-3 text-label transition-colors duration-fast ease-emphasis hover:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent'
 const toggleClass =
@@ -199,7 +201,7 @@ export function StatsPage() {
           }
         />
       ) : null}
-      {showCards && grouped ? (
+      {showCards && grouped && layout === 'grid' ? (
         <div className="flex flex-col gap-3">
           {groups.map((group) => (
             <section key={group.trackId} aria-labelledby={`track-${group.trackId}`} className="flex flex-col gap-2">
@@ -207,6 +209,28 @@ export function StatsPage() {
                 {group.trackName}
               </h2>
               <StatCollection items={group.items} layout={layout} heading="h3" labelledBy={headingId} />
+            </section>
+          ))}
+        </div>
+      ) : null}
+      {showCards && grouped && layout === 'list' ? (
+        <div className={listGridClass}>
+          <ListColumnHeader />
+          {groups.map((group) => (
+            <section
+              key={group.trackId}
+              aria-labelledby={`track-${group.trackId}`}
+              className="col-span-3 grid min-w-0 grid-cols-subgrid md:col-span-4"
+            >
+              <h2
+                id={`track-${group.trackId}`}
+                className="col-span-3 min-w-0 break-words pt-2 text-h3 text-h-3 text-ink md:col-span-4"
+              >
+                {group.trackName}
+              </h2>
+              {group.items.map((item) => (
+                <StatListRow key={item.id} item={item} heading="h3" />
+              ))}
             </section>
           ))}
         </div>
@@ -246,7 +270,10 @@ function StatCollection({
 }) {
   if (layout === 'grid') {
     return (
-      <ul aria-labelledby={labelledBy} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul
+        aria-labelledby={labelledBy}
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2"
+      >
         {items.map((item) => (
           <StatGridCard key={item.id} item={item} heading={heading} />
         ))}
@@ -254,17 +281,9 @@ function StatCollection({
     )
   }
   return (
-    <div className="flex min-w-0 flex-col md:grid md:grid-cols-[minmax(min-content,1.4fr)_auto_minmax(min-content,1fr)_auto] md:gap-x-3">
-      <div
-        className="hidden px-1 pb-1 text-label text-muted md:col-span-4 md:grid md:grid-cols-subgrid"
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-        <span className="md:ps-3">{copy.stats.last}</span>
-        <span className="text-end">{copy.stats.streak}</span>
-      </div>
-      <ul aria-labelledby={labelledBy} className="flex min-w-0 flex-col md:contents">
+    <div className={listGridClass}>
+      <ListColumnHeader />
+      <ul aria-labelledby={labelledBy} className="contents">
         {items.map((item) => (
           <StatListRow key={item.id} item={item} heading={heading} />
         ))}
@@ -273,18 +292,35 @@ function StatCollection({
   )
 }
 
+function ListColumnHeader() {
+  return (
+    <div
+      className="hidden px-1 pb-1 text-label text-muted md:col-span-4 md:grid md:grid-cols-subgrid"
+      aria-hidden="true"
+    >
+      <span />
+      <span />
+      <span className="md:ps-3">{copy.stats.last}</span>
+      <span className="text-end">{copy.stats.streak}</span>
+    </div>
+  )
+}
+
 function TypeName({
   item,
   heading: Heading,
+  className,
 }: {
   item: StatsLogType
   heading: 'h2' | 'h3'
+  className?: string
 }) {
   const headingId = `stat-${item.id}`
   const icon = item.iconKind === 'none' ? null : item.iconValue
+  const showSwatch = item.iconKind !== 'emoji'
   return (
-    <div className="flex min-w-0 items-start gap-2">
-      <LogTypeSwatch color={item.color} />
+    <div className={`flex min-w-0 items-start gap-2 ${className ?? ''}`}>
+      {showSwatch ? <LogTypeSwatch color={item.color} /> : null}
       <Heading id={headingId} className="flex min-w-0 flex-1 items-start gap-2 text-h3 text-h-3 text-ink">
         {icon ? (
           <span aria-hidden="true" className="shrink-0">
@@ -301,25 +337,21 @@ function HeroFigure({ item }: { item: StatsLogType }) {
   if (!item.trackStreaks) {
     return <DaysSinceFigure days={item.daysSinceLast} />
   }
-  return (
-    <p className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1">
-      <span className="text-stat-number text-ink">{item.count}</span>
-    </p>
-  )
+  return <p className="text-end text-stat-number tabular-nums text-ink">{item.count}</p>
 }
 
 function DaysSinceFigure({ days }: { days: number | null }) {
   const formatted = formatDaysSince(days)
   if (formatted.kind === 'count') {
     return (
-      <p className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1">
-        <span className="text-stat-number text-ink">{formatted.days}</span>
-        <span className="min-w-0 text-stat-unit text-muted">{formatted.unit}</span>
+      <p className="flex min-w-0 flex-col items-end text-end">
+        <span className="text-stat-number tabular-nums text-ink">{formatted.days}</span>
+        <span className="text-stat-unit text-muted">{formatted.unit}</span>
       </p>
     )
   }
   const text = formatted.kind === 'word' ? formatted.text : copy.stats.notLogged
-  return <p className="text-h3 text-h-3 text-ink">{text}</p>
+  return <p className="min-w-0 break-words text-end text-h3 text-h-3 text-ink">{text}</p>
 }
 
 function detailLine(item: StatsLogType, includeStreak: boolean) {
@@ -350,20 +382,20 @@ function StatListRow({ item, heading }: { item: StatsLogType; heading: 'h2' | 'h
   return (
     <li
       aria-labelledby={headingId}
-      className="flex min-h-touch min-w-0 flex-col gap-1 border-b border-line px-1 py-2 md:col-span-4 md:grid md:grid-cols-subgrid md:items-center"
+      className="col-span-3 grid min-h-touch min-w-0 grid-cols-subgrid items-center gap-y-1 border-b border-line px-1 py-2 md:col-span-4"
     >
-      <TypeName item={item} heading={heading} />
-      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:contents">
+      <TypeName item={item} heading={heading} className="col-span-3 md:col-span-1" />
+      <div className="min-w-0 justify-self-end">
         <HeroFigure item={item} />
-        <p className="min-w-0 break-words text-small text-muted md:ps-3">
-          {last}
-          {mutedCount ? ` · ${mutedCount}` : ''}
-        </p>
-        <p className="text-end text-small tabular-nums text-ink">
-          <span className="sr-only">{streakLabel}</span>
-          <span aria-hidden="true">{streak}</span>
-        </p>
       </div>
+      <p className="min-w-0 break-words text-small text-muted md:ps-3">
+        {last}
+        {mutedCount ? ` · ${mutedCount}` : ''}
+      </p>
+      <p className="text-end text-small tabular-nums text-ink">
+        <span className="sr-only">{streakLabel}</span>
+        <span aria-hidden="true">{streak}</span>
+      </p>
     </li>
   )
 }
@@ -382,13 +414,13 @@ function StatGridCard({ item, heading }: { item: StatsLogType; heading: 'h2' | '
   return (
     <li
       aria-labelledby={headingId}
-      className="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-surface-1 p-3"
+      className="flex h-full min-w-0 flex-col gap-2 rounded-md border border-line bg-surface-1 p-3"
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <div className="min-w-min flex-1">
-          <TypeName item={item} heading={heading} />
+        <TypeName item={item} heading={heading} className="min-w-0 flex-1 basis-40" />
+        <div className="ms-auto shrink-0">
+          <HeroFigure item={item} />
         </div>
-        <HeroFigure item={item} />
       </div>
       <p className="min-w-0 break-words text-small text-muted">
         {streakLabel ? <span className="sr-only">{streakLabel}. </span> : null}
@@ -434,7 +466,7 @@ function StatsSkeleton({ layout }: { layout: StatsLayout }) {
         {copy.stats.loading}
       </p>
       {layout === 'grid' ? (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2" aria-hidden="true">
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-14 w-full" />

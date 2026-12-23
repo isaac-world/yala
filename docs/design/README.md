@@ -26,13 +26,13 @@ The month heading uses the display face. Day numbers, weekday letters, and marke
 
 A log type stores a color key, not a hex: sage, lilac, amber, slate, lake, clay, rose, olive, in that order. Each theme and mode maps the key to a color. The API stores that key. See [ADR 0004](../architecture/adr-0004-log-type-color-keys.md).
 
-On a calendar day, a log type with an emoji is that emoji alone. A log type with no icon, or with letters, is a colored dot alone. The day never shows both. At most three markers, then +N. When the calendar shows every track, or several tracks, the order is track position, then log type position. The color still names the type in stats and in the picker.
+On a calendar day, a log type with an emoji is that emoji alone. A log type with no icon, or with letters, is a colored dot alone. The day never shows both. At most three markers, then +N. When the calendar shows every track, or several tracks, the order is track position, then log type position. The color still names the type in the picker. On Stats, a log type with an emoji shows the emoji and no color swatch. A log type with no icon, or with letters, keeps the swatch.
 
-A stat tile is a big number in the display face, with tabular figures, and a smaller lighter unit beside it.
+A stat tile is a big number in the display face, with tabular figures, and a smaller lighter unit. On Stats, a days-ago unit sits under the number so the figures stay in one column.
 
 ## Stats
 
-The Stats tab uses a compact header: Month, Year, and All time as a segmented control, the period heading and Previous / Next on the same row, and a List / Grid toggle. List is the default. This browser remembers the layout. The page is wider than the calendar column so the list and the grid can breathe. List is dense rows under slim track headings when several tracks are shown. Grid is compact cards, one column on a phone, two on a tablet, and three on desktop. The period scope is shown once. Loading is a skeleton that matches the chosen layout. Empty and error states stay. There is no heatmap.
+The Stats tab uses a compact header: Month, Year, and All time as a segmented control, the period heading and Previous / Next on the same row, and a List / Grid toggle. List is the default. This browser remembers the layout. The page is wider than the calendar column so the list and the grid can breathe. List is dense rows under slim track headings when several tracks are shown, and those rows share one set of columns. Grid is compact cards, one column on a phone, two on a tablet, and three on desktop. When the text is larger, the grid drops columns so a name stays readable. A log type with an emoji shows that emoji and no color swatch. The large figures use tabular numbers, and a days-ago unit sits under the number. The period scope is shown once. Loading is a skeleton that matches the chosen layout. Empty and error states stay. There is no heatmap.
 
 ## Themes
 
@@ -101,7 +101,7 @@ Page padding is space-4, and space-8 on a wide screen. A gap inside a block is s
 
 The top bar account control is a round avatar with initials from the email, plus a chevron. Its menu shows the email, Settings, a Dark switch, and Sign out. The switch sets light or dark at once. Settings keeps Light, Dark, and System, and the theme choice. The track control is a select-style button with the current label and a chevron. The bar pads around that button so the border is not flush with the header. Tracks have no color of their own, so the picker shows no color dot. While tracks load, the picker is a skeleton. With no tracks, the picker is absent and the page empty state stays.
 
-A log type is painted with `logTypeColor` in `src/yala-web/src/tracks/palette.ts`. The same swatch is used on a calendar dot, a chip, a stat, and a Types row. The name stays in ink. See [Contrast](#contrast).
+A log type is painted with `logTypeColor` in `src/yala-web/src/tracks/palette.ts`. The same swatch is used on a calendar dot, a chip, a Types row, and a Stats row when that log type has no emoji. The name stays in ink. See [Contrast](#contrast).
 
 ## Types
 
