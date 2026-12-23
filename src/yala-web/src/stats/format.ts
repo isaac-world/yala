@@ -82,3 +82,30 @@ export function periodHeading(period: StatsPeriod, year: number, month: number):
   }
   return formatMonthLabel(year, month)
 }
+
+export function formatStreakPair(
+  trackStreaks: boolean,
+  current: number | null,
+  longest: number | null,
+): string {
+  if (!trackStreaks || current === null || longest === null) {
+    return copy.stats.streakOff
+  }
+  return copy.stats.streakPair(current, longest)
+}
+
+export function lastLoggedLine(lastDate: string | null, daysSinceLast: number | null): string {
+  const last = formatLastDate(lastDate)
+  const since = daysSinceSentence(daysSinceLast)
+  if (!last) {
+    return copy.stats.notLogged
+  }
+  if (!since) {
+    return last
+  }
+  return `${last} · ${since}`
+}
+
+export function countLine(count: number): string {
+  return `${count} ${entryUnit(count)}`
+}

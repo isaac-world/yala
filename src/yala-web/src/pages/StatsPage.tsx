@@ -7,26 +7,28 @@ import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
 import { ButtonLink } from '../components/ButtonLink.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
+import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import {
+  countLine,
   countScope,
-  dayUnit,
-  daysSinceSentence,
-  entryUnit,
   formatDaysSince,
-  formatLastDate,
+  formatStreakPair,
+  lastLoggedLine,
   periodHeading,
   periodRef,
 } from '../stats/format.ts'
 import { useStats } from '../stats/hooks.ts'
+import { readStatsLayout, writeStatsLayout, type StatsLayout } from '../stats/layout.ts'
 import { useTracks } from '../tracks/hooks.ts'
 import { resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
-import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 
-const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
-const choiceClass =
-  'flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md border px-3 text-body text-ink'
+const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*20)] flex-col gap-3'
+const segmentClass =
+  'flex min-h-touch min-w-0 flex-1 cursor-pointer items-center justify-center rounded-sm px-3 text-label transition-colors duration-fast ease-emphasis hover:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent'
+const toggleClass =
+  'inline-flex min-h-touch min-w-touch items-center justify-center rounded-sm text-ink transition-colors duration-fast ease-emphasis hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 const periodLabels: Record<StatsPeriod, string> = {
   month: copy.stats.month,
@@ -43,6 +45,7 @@ export function StatsPage() {
   const view = resolveTrackSelection(tracks, choice)
   const grouped = view.mode === 'all' || view.mode === 'tracks'
   const [period, setPeriod] = useState<StatsPeriod>('month')
+  const [layout, setLayout] = useState<StatsLayout>(readStatsLayout)
   const [visible, setVisible] = useState(() => {
     const now = localToday()
     return { year: now.year, month: now.month }
@@ -81,49 +84,84 @@ export function StatsPage() {
     )
   }
 
+  function chooseLayout(next: StatsLayout) {
+    setLayout(next)
+    writeStatsLayout(next)
+  }
+
   return (
     <section className={sectionClass} aria-busy={loading}>
-      <fieldset aria-label={copy.stats.period} className="flex flex-wrap gap-2">
-        {statsPeriods.map((id) => {
-          const selectedPeriod = period === id
-          return (
-            <label
-              key={id}
-              className={`${choiceClass} ${selectedPeriod ? 'border-accent bg-surface-2' : 'border-line bg-surface-1'}`}
-            >
-              <input
-                type="radio"
-                name="period"
-                value={id}
-                checked={selectedPeriod}
-                onChange={() => setPeriod(id)}
-                className="size-icon shrink-0 accent-accent"
-              />
-              <span className="min-w-0 break-words">{periodLabels[id]}</span>
-            </label>
-          )
-        })}
-      </fieldset>
-      <div className="flex flex-col gap-3">
-        <h1 id={headingId} className="text-h2 text-h-2">
-          {heading}
-        </h1>
-        {period === 'all' ? null : (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="quiet" size="comfort" aria-label={previousLabel} onClick={() => move(-1)}>
-              {copy.stats.previous}
-            </Button>
-            <Button variant="quiet" size="comfort" aria-label={nextLabel} onClick={() => move(1)}>
-              {copy.stats.next}
-            </Button>
-          </div>
-        )}
+      <div className="flex flex-wrap items-center gap-2">
+        <fieldset
+          aria-label={copy.stats.period}
+          className="inline-flex min-w-0 max-w-full flex-1 rounded-md border border-line bg-surface-1 p-1 sm:flex-none"
+        >
+          {statsPeriods.map((id) => {
+            const selectedPeriod = period === id
+            return (
+              <label
+                key={id}
+                className={`${segmentClass} ${selectedPeriod ? 'bg-surface-3 text-ink' : 'text-muted'}`}
+              >
+                <input
+                  type="radio"
+                  name="period"
+                  value={id}
+                  checked={selectedPeriod}
+                  onChange={() => setPeriod(id)}
+                  className="sr-only"
+                />
+                <span className="min-w-0 break-words">{periodLabels[id]}</span>
+              </label>
+            )
+          })}
+        </fieldset>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h1 id={headingId} className="min-w-0 break-words text-h2 text-h-2">
+            {heading}
+          </h1>
+          {period === 'all' ? null : (
+            <div className="flex flex-wrap gap-1">
+              <Button variant="quiet" aria-label={previousLabel} onClick={() => move(-1)}>
+                {copy.stats.previous}
+              </Button>
+              <Button variant="quiet" aria-label={nextLabel} onClick={() => move(1)}>
+                {copy.stats.next}
+              </Button>
+            </div>
+          )}
+        </div>
+        <div
+          role="group"
+          aria-label={copy.stats.layout}
+          className="ms-auto inline-flex rounded-md border border-line bg-surface-1 p-1"
+        >
+          <button
+            type="button"
+            aria-label={copy.stats.listView}
+            aria-pressed={layout === 'list'}
+            onClick={() => chooseLayout('list')}
+            className={`${toggleClass} ${layout === 'list' ? 'bg-surface-3' : 'text-muted'}`}
+          >
+            <LayoutIcon name="list" />
+          </button>
+          <button
+            type="button"
+            aria-label={copy.stats.gridView}
+            aria-pressed={layout === 'grid'}
+            onClick={() => chooseLayout('grid')}
+            className={`${toggleClass} ${layout === 'grid' ? 'bg-surface-3' : 'text-muted'}`}
+          >
+            <LayoutIcon name="grid" />
+          </button>
+        </div>
       </div>
-      {loading ? <StatsSkeleton /> : null}
+      {showCards ? <p className="text-small text-muted">{countScope(period)}</p> : null}
+      {loading ? <StatsSkeleton layout={layout} /> : null}
       {!loading && loadError ? (
         <>
           <Alert tone="danger">{authErrorMessage(loadError)}</Alert>
-          <Button variant="quiet" size="comfort" onClick={retry}>
+          <Button variant="quiet" onClick={retry}>
             {copy.stats.tryAgain}
           </Button>
         </>
@@ -162,27 +200,19 @@ export function StatsPage() {
         />
       ) : null}
       {showCards && grouped ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           {groups.map((group) => (
-            <section key={group.trackId} aria-labelledby={`track-${group.trackId}`} className="flex flex-col gap-3">
+            <section key={group.trackId} aria-labelledby={`track-${group.trackId}`} className="flex flex-col gap-2">
               <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-h3 text-h-3 text-ink">
                 {group.trackName}
               </h2>
-              <ul aria-labelledby={headingId} className="flex flex-col gap-3">
-                {group.items.map((item) => (
-                  <StatCard key={item.id} item={item} period={period} heading="h3" />
-                ))}
-              </ul>
+              <StatCollection items={group.items} layout={layout} heading="h3" labelledBy={headingId} />
             </section>
           ))}
         </div>
       ) : null}
       {showCards && !grouped ? (
-        <ul aria-labelledby={headingId} className="flex flex-col gap-3">
-          {cards.map((item) => (
-            <StatCard key={item.id} item={item} period={period} heading="h2" />
-          ))}
-        </ul>
+        <StatCollection items={cards} layout={layout} heading="h2" labelledBy={headingId} />
       ) : null}
     </section>
   )
@@ -203,64 +233,73 @@ function groupByTrack(items: readonly StatsLogType[]) {
   return groups
 }
 
-function StatCard({
+function StatCollection({
+  items,
+  layout,
+  heading,
+  labelledBy,
+}: {
+  items: readonly StatsLogType[]
+  layout: StatsLayout
+  heading: 'h2' | 'h3'
+  labelledBy: string
+}) {
+  if (layout === 'grid') {
+    return (
+      <ul aria-labelledby={labelledBy} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => (
+          <StatGridCard key={item.id} item={item} heading={heading} />
+        ))}
+      </ul>
+    )
+  }
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div
+        className="hidden min-w-0 grid-cols-[minmax(0,1.4fr)_auto_minmax(0,1fr)_auto] gap-x-3 px-1 pb-1 text-label text-muted md:grid"
+        aria-hidden="true"
+      >
+        <span />
+        <span />
+        <span>{copy.stats.last}</span>
+        <span className="text-end">{copy.stats.streak}</span>
+      </div>
+      <ul aria-labelledby={labelledBy} className="flex min-w-0 flex-col">
+        {items.map((item) => (
+          <StatListRow key={item.id} item={item} heading={heading} />
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function TypeName({
   item,
-  period,
   heading: Heading,
 }: {
   item: StatsLogType
-  period: StatsPeriod
   heading: 'h2' | 'h3'
 }) {
   const headingId = `stat-${item.id}`
   const icon = item.iconKind === 'none' ? null : item.iconValue
-  const last = formatLastDate(item.lastDate)
-  const since = daysSinceSentence(item.daysSinceLast)
-  const emphasiseSince = !item.trackStreaks
-
   return (
-    <li
-      aria-labelledby={headingId}
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface-1 p-4"
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <LogTypeSwatch color={item.color} />
-        <Heading id={headingId} className="flex min-w-0 flex-wrap items-center gap-2 text-h3 text-h-3">
-          {icon ? <span aria-hidden="true">{icon}</span> : null}
-          <span className="min-w-0 break-words">{item.name}</span>
-        </Heading>
-      </div>
-      {emphasiseSince ? <DaysSinceFigure days={item.daysSinceLast} /> : <CountFigure count={item.count} period={period} />}
-      {item.daysSinceLast === null ? (
-        emphasiseSince ? null : <p className="text-body text-ink">{copy.stats.notLogged}</p>
-      ) : (
-        <>
-          {last ? <p className="text-body text-ink">{`${copy.stats.lastLogged} ${last}`}</p> : null}
-          {emphasiseSince || !since ? null : <p className="text-body text-muted">{since}</p>}
-        </>
-      )}
-      {emphasiseSince ? (
-        <p className="text-body text-muted">
-          {item.count} {entryUnit(item.count)} {countScope(period)}
-        </p>
-      ) : null}
-      {item.trackStreaks ? (
-        <dl className="flex flex-col gap-2">
-          <StreakLine label={copy.stats.currentStreak} value={item.currentStreak} />
-          <StreakLine label={copy.stats.longestStreak} value={item.longestStreak} />
-        </dl>
-      ) : null}
-    </li>
+    <div className="flex min-w-0 items-center gap-2">
+      <LogTypeSwatch color={item.color} />
+      <Heading id={headingId} className="flex min-w-0 flex-wrap items-center gap-2 text-h3 text-h-3 text-ink">
+        {icon ? <span aria-hidden="true">{icon}</span> : null}
+        <span className="min-w-0 break-words">{item.name}</span>
+      </Heading>
+    </div>
   )
 }
 
-function CountFigure({ count, period }: { count: number; period: StatsPeriod }) {
+function HeroFigure({ item }: { item: StatsLogType }) {
+  if (!item.trackStreaks) {
+    return <DaysSinceFigure days={item.daysSinceLast} />
+  }
   return (
-    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span className="text-stat-number text-ink">{count}</span>
-      <span className="min-w-0 text-stat-unit text-muted">
-        {entryUnit(count)} {countScope(period)}
-      </span>
+    <p className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1">
+      <span className="text-stat-number text-ink">{item.count}</span>
     </p>
   )
 }
@@ -269,39 +308,136 @@ function DaysSinceFigure({ days }: { days: number | null }) {
   const formatted = formatDaysSince(days)
   if (formatted.kind === 'count') {
     return (
-      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <p className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1">
         <span className="text-stat-number text-ink">{formatted.days}</span>
         <span className="min-w-0 text-stat-unit text-muted">{formatted.unit}</span>
       </p>
     )
   }
   const text = formatted.kind === 'word' ? formatted.text : copy.stats.notLogged
-  return <p className="text-h2 text-h-2 text-ink">{text}</p>
+  return <p className="text-h3 text-h-3 text-ink">{text}</p>
 }
 
-function StreakLine({ label, value }: { label: string; value: number | null }) {
+function detailLine(item: StatsLogType, includeStreak: boolean) {
+  const last = lastLoggedLine(item.lastDate, item.trackStreaks ? item.daysSinceLast : null)
+  if (!item.trackStreaks) {
+    return `${item.lastDate ? lastLoggedLine(item.lastDate, null) : copy.stats.notLogged} · ${countLine(item.count)}`
+  }
+  if (!includeStreak) {
+    return last
+  }
+  return `${last} · ${formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)}`
+}
+
+function StatListRow({ item, heading }: { item: StatsLogType; heading: 'h2' | 'h3' }) {
+  const headingId = `stat-${item.id}`
+  const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
+  const last = item.trackStreaks
+    ? lastLoggedLine(item.lastDate, item.daysSinceLast)
+    : item.lastDate
+      ? lastLoggedLine(item.lastDate, null)
+      : copy.stats.notLogged
+  const mutedCount = item.trackStreaks ? null : countLine(item.count)
+  const streakLabel =
+    item.trackStreaks && item.currentStreak !== null && item.longestStreak !== null
+      ? copy.stats.streakSummary(item.currentStreak, item.longestStreak)
+      : copy.stats.noStreak
+
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2">
-      <dt className="text-body text-muted">{label}</dt>
-      <dd className="text-h3 text-h-3 text-ink tabular-nums">
-        {value === null ? '—' : value}
-        {value === null ? null : <span className="font-ui text-body text-muted"> {dayUnit(value)}</span>}
-      </dd>
-    </div>
+    <li
+      aria-labelledby={headingId}
+      className="grid min-h-touch min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line px-1 py-2 md:grid-cols-[minmax(0,1.4fr)_auto_minmax(0,1fr)_auto]"
+    >
+      <TypeName item={item} heading={heading} />
+      <HeroFigure item={item} />
+      <p className="min-w-0 break-words text-small text-muted md:col-start-3">
+        {last}
+        {mutedCount ? ` · ${mutedCount}` : ''}
+      </p>
+      <p className="text-end text-small tabular-nums text-ink">
+        <span className="sr-only">{streakLabel}</span>
+        <span aria-hidden="true">{streak}</span>
+      </p>
+    </li>
   )
 }
 
-function StatsSkeleton() {
+function StatGridCard({ item, heading }: { item: StatsLogType; heading: 'h2' | 'h3' }) {
+  const headingId = `stat-${item.id}`
+  const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
+  const second = item.trackStreaks
+    ? `${lastLoggedLine(item.lastDate, item.daysSinceLast)} · ${streak}`
+    : detailLine(item, false)
+  const streakLabel =
+    item.trackStreaks && item.currentStreak !== null && item.longestStreak !== null
+      ? copy.stats.streakSummary(item.currentStreak, item.longestStreak)
+      : null
+
+  return (
+    <li
+      aria-labelledby={headingId}
+      className="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-surface-1 p-3"
+    >
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <TypeName item={item} heading={heading} />
+        <HeroFigure item={item} />
+      </div>
+      <p className="min-w-0 break-words text-small text-muted">
+        {streakLabel ? <span className="sr-only">{streakLabel}. </span> : null}
+        {second}
+      </p>
+    </li>
+  )
+}
+
+function LayoutIcon({ name }: { name: StatsLayout }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.75,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className: 'size-icon',
+    'aria-hidden': true,
+  }
+  if (name === 'list') {
+    return (
+      <svg {...common}>
+        <path d="M8 7h12M8 12h12M8 17h12" />
+        <path d="M4 7h.01M4 12h.01M4 17h.01" />
+      </svg>
+    )
+  }
+  return (
+    <svg {...common}>
+      <rect x="4" y="4" width="7" height="7" rx="1" />
+      <rect x="13" y="4" width="7" height="7" rx="1" />
+      <rect x="4" y="13" width="7" height="7" rx="1" />
+      <rect x="13" y="13" width="7" height="7" rx="1" />
+    </svg>
+  )
+}
+
+function StatsSkeleton({ layout }: { layout: StatsLayout }) {
   return (
     <>
       <p className="sr-only" role="status">
         {copy.stats.loading}
       </p>
-      <div className="flex flex-col gap-3" aria-hidden="true">
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-      </div>
+      {layout === 'grid' ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2" aria-hidden="true">
+          <Skeleton className="h-touch w-full" />
+          <Skeleton className="h-touch w-full" />
+          <Skeleton className="h-touch w-full" />
+        </div>
+      )}
     </>
   )
 }

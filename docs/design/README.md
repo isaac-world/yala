@@ -30,6 +30,10 @@ On a calendar day, a log type with an emoji is that emoji alone. A log type with
 
 A stat tile is a big number in the display face, with tabular figures, and a smaller lighter unit beside it.
 
+## Stats
+
+The Stats tab uses a compact header: Month, Year, and All time as a segmented control, the period heading and Previous / Next on the same row, and a List / Grid toggle. List is the default. This browser remembers the layout. The page is wider than the calendar column so the list and the grid can breathe. List is dense rows under slim track headings when several tracks are shown. Grid is compact cards, one column on a phone, two on a tablet, and three on desktop. The period scope is shown once. Loading is a skeleton that matches the chosen layout. Empty and error states stay. There is no heatmap.
+
 ## Themes
 
 Quiet Iris is the default. Its UI face is Manrope and its display face is Space Grotesk. Dusk Plum uses Atkinson Hyperlegible Next and Bricolage Grotesque. The files are self-hosted. Each family keeps its OFL license beside the files. There is no font CDN.

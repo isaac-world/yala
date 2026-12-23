@@ -1,11 +1,14 @@
 import { expect, test } from 'vitest'
 
 import {
+  countLine,
   countScope,
   daysSinceSentence,
   entryUnit,
   formatDaysSince,
   formatLastDate,
+  formatStreakPair,
+  lastLoggedLine,
   periodHeading,
   periodRef,
 } from './format.ts'
@@ -41,4 +44,15 @@ test('period ref and heading follow the month, year, or all time', () => {
   expect(countScope('month')).toBe('this month')
   expect(countScope('year')).toBe('this year')
   expect(countScope('all')).toBe('in all')
+})
+
+test('compact last logged and streak lines stay short', () => {
+  expect(lastLoggedLine(null, null)).toBe('Not logged yet')
+  expect(lastLoggedLine('2026-11-24', 0)).toBe('Nov 24, 2026 · Today')
+  expect(lastLoggedLine('2026-10-13', 42)).toBe('Oct 13, 2026 · 42 days ago')
+  expect(formatStreakPair(true, 5, 12)).toBe('5 / 12')
+  expect(formatStreakPair(false, null, null)).toBe('—')
+  expect(formatStreakPair(true, null, null)).toBe('—')
+  expect(countLine(1)).toBe('1 entry')
+  expect(countLine(2)).toBe('2 entries')
 })
