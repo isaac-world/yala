@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { App } from '../App.tsx'
 import { addDays, inclusiveDays } from '../calendar/dates.ts'
+import { wideQuery } from '../layout/desktop.ts'
 import { allTracksChoice, resetTrackSelectionForTests, trackSelectionStorageKey } from '../tracks/selection.ts'
 
 const mine = '11111111-1111-7111-8111-111111111111'
@@ -309,6 +310,19 @@ function renderAt(path = '/') {
   return render(<App />)
 }
 
+function stubWide() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === wideQuery,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }))
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 24, 15, 0, 0))
@@ -337,7 +351,7 @@ test('shows a Monday-first month, marks today, and moves between months', async 
   expect(today).toHaveClass('ring-accent')
   expect(screen.getByRole('button', { name: 'Today' })).toBeDisabled()
   await waitFor(() =>
-    expect(calls.some((call) => call.search.includes('from=2026-10-26') && call.search.includes('to=2026-12-06'))).toBe(
+    expect(calls.some((call) => call.search.includes('from=2026-09-28') && call.search.includes('to=2027-01-10'))).toBe(
       true,
     ),
   )
@@ -345,7 +359,7 @@ test('shows a Monday-first month, marks today, and moves between months', async 
   fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
   expect(await screen.findByRole('heading', { name: 'October 2026' })).toBeInTheDocument()
   await waitFor(() =>
-    expect(calls.some((call) => call.search.includes('from=2026-09-28') && call.search.includes('to=2026-11-01'))).toBe(
+    expect(calls.some((call) => call.search.includes('from=2026-08-31') && call.search.includes('to=2026-12-06'))).toBe(
       true,
     ),
   )
@@ -356,6 +370,27 @@ test('shows a Monday-first month, marks today, and moves between months', async 
   expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Today' }))
   expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+})
+
+test('swipes horizontally between months and ignores a vertical swipe', async () => {
+  boot(sampleWorld())
+  renderAt()
+
+  expect(await screen.findByRole('grid', { name: 'November 2026' })).toBeInTheDocument()
+  const surface = document.querySelector('[data-calendar-swipe]')
+  expect(surface).not.toBeNull()
+
+  fireEvent.touchStart(surface!, { touches: [{ clientX: 200, clientY: 120 }] })
+  fireEvent.touchEnd(surface!, { changedTouches: [{ clientX: 120, clientY: 125 }] })
+  expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument()
+
+  fireEvent.touchStart(surface!, { touches: [{ clientX: 120, clientY: 120 }] })
+  fireEvent.touchEnd(surface!, { changedTouches: [{ clientX: 200, clientY: 118 }] })
+  expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+
+  fireEvent.touchStart(surface!, { touches: [{ clientX: 160, clientY: 80 }] })
+  fireEvent.touchEnd(surface!, { changedTouches: [{ clientX: 165, clientY: 200 }] })
+  expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
 })
 
 test('shows one marker per logged log type and a compact overflow', async () => {
@@ -402,6 +437,48 @@ test('opens a neighbour-month day and keeps the empty month note on this month',
   expect(neighbour).toHaveClass('text-muted')
   fireEvent.click(neighbour)
   expect(await screen.findByRole('dialog', { name: 'Saturday, October 31, 2026' })).toBeInTheDocument()
+})
+
+test('shows previous and next months side by side on a wide desktop', async () => {
+  stubWide()
+  const world = sampleWorld()
+  world.entries = [
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa7', logTypeId: runId, date: '2026-10-15' }),
+    entry({ id: todayEntryId, logTypeId: runId, date: '2026-11-24', note: 'easy pace' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa8', logTypeId: sleepId, date: '2026-12-03' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa9', logTypeId: runId, date: '2026-09-30' }),
+  ]
+  const calls = boot(world)
+  renderAt()
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'November 2026' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 2, name: 'October 2026' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: 'November 2026' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: 'December 2026' })).toBeInTheDocument()
+  const october = screen.getByRole('grid', { name: 'October 2026' })
+  const november = screen.getByRole('grid', { name: 'November 2026' })
+  const december = screen.getByRole('grid', { name: 'December 2026' })
+  expect(within(october).getAllByRole('row')).toHaveLength(7)
+  expect(within(november).getAllByRole('row')).toHaveLength(7)
+  expect(within(december).getAllByRole('row')).toHaveLength(7)
+  const octoberLeading = within(october).getByRole('button', { name: /September 28, 2026/ })
+  expect(octoberLeading).toHaveClass('text-muted')
+  expect(within(october).getByRole('button', { name: /September 30, 2026, Run/ })).toHaveClass('text-muted')
+  expect(within(october).getByRole('button', { name: /October 15, 2026, Run/ })).toHaveClass('text-ink')
+  expect(within(november).getByRole('button', { name: /October 31, 2026/ })).toHaveClass('text-muted')
+  expect(within(november).getByRole('button', { name: /November 24, 2026, Today, Run/ })).toHaveAttribute(
+    'aria-current',
+    'date',
+  )
+  expect(within(december).getByRole('button', { name: /December 3, 2026, Sleep/ })).toBeInTheDocument()
+  await waitFor(() =>
+    expect(calls.some((call) => call.search.includes('from=2026-09-28') && call.search.includes('to=2027-01-10'))).toBe(
+      true,
+    ),
+  )
+
+  fireEvent.click(within(october).getByRole('button', { name: /October 15, 2026, Run/ }))
+  expect(await screen.findByRole('dialog', { name: 'Thursday, October 15, 2026' })).toBeInTheDocument()
 })
 
 test('logs, edits, and deletes an entry from the day sheet', async () => {
@@ -572,7 +649,7 @@ test('shows every track from All, grouped on the day, and remembers the choice',
         (call) =>
           call.method === 'GET' &&
           call.path === '/api/v1/entries' &&
-          call.search.includes('from=2026-10-26') &&
+          call.search.includes('from=2026-09-28') &&
           !call.search.includes('trackId='),
       ),
     ).toBe(true),
@@ -609,7 +686,7 @@ test('opens All from this browser, and a deleted track falls back to the default
   expect(await screen.findByRole('button', { name: 'Track, All' })).toBeInTheDocument()
   await waitFor(() =>
     expect(
-      calls.some((call) => call.path === '/api/v1/entries' && call.search.includes('from=2026-10-26') && !call.search.includes('trackId=')),
+      calls.some((call) => call.path === '/api/v1/entries' && call.search.includes('from=2026-09-28') && !call.search.includes('trackId=')),
     ).toBe(true),
   )
   view.unmount()
