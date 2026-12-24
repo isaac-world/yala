@@ -157,18 +157,59 @@ export function visibleRange(year: number, month: number): { from: string; to: s
   return { from: first.iso, to: last.iso }
 }
 
-/** Entries window for the previous, current, and next calendar months. */
+/** Six weeks so three month cards share the same row count on desktop. */
+export const monthGridWeeks = 6
+export const monthGridCells = monthGridWeeks * 7
+
+/** Month cells padded to six weeks (42 days) with muted neighbour fillers. */
+export function monthCellsFixed(year: number, month: number): MonthCell[] {
+  const cells = monthCells(year, month)
+  if (cells.length >= monthGridCells) {
+    return cells
+  }
+  const next = shiftMonth(year, month, 1)
+  const last = cells.at(-1)
+  let nextDay = last && !last.inMonth ? last.day + 1 : 1
+  const filled = cells.slice()
+  while (filled.length < monthGridCells) {
+    filled.push(cellFor(next.year, next.month, nextDay, false))
+    nextDay += 1
+  }
+  return filled
+}
+
+export function visibleRangeFixed(year: number, month: number): { from: string; to: string } {
+  const cells = monthCellsFixed(year, month)
+  const first = cells[0]
+  const last = cells.at(-1)
+  if (!first || !last) {
+    return monthRange(year, month)
+  }
+  return { from: first.iso, to: last.iso }
+}
+
+/**
+ * Entries window for the previous, current, and next month grids,
+ * including six-week leading and trailing filler days.
+ */
 export function trioRange(year: number, month: number): { from: string; to: string } {
   const previous = shiftMonth(year, month, -1)
   const next = shiftMonth(year, month, 1)
   return {
-    from: monthRange(previous.year, previous.month).from,
-    to: monthRange(next.year, next.month).to,
+    from: visibleRangeFixed(previous.year, previous.month).from,
+    to: visibleRangeFixed(next.year, next.month).to,
   }
 }
 
 export function monthRows(year: number, month: number): MonthCell[][] {
-  const cells = monthCells(year, month)
+  return rowsFromCells(monthCells(year, month))
+}
+
+export function monthRowsFixed(year: number, month: number): MonthCell[][] {
+  return rowsFromCells(monthCellsFixed(year, month))
+}
+
+function rowsFromCells(cells: MonthCell[]): MonthCell[][] {
   const rows: MonthCell[][] = []
   for (let index = 0; index < cells.length; index += 7) {
     rows.push(cells.slice(index, index + 7))

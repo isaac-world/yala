@@ -12,9 +12,13 @@ import {
   maxInclusiveDays,
   mondayIndex,
   monthCells,
+  monthCellsFixed,
+  monthGridCells,
   monthRange,
+  monthRowsFixed,
   parseIsoDate,
   visibleRange,
+  visibleRangeFixed,
   shiftMonth,
   spanSearchWindows,
   trioRange,
@@ -119,12 +123,29 @@ test('shiftMonth and addDays cross month and year boundaries', () => {
   expect(addDays('not-a-date', 1)).toBeNull()
 })
 
-test('trioRange covers the previous through next calendar months', () => {
-  expect(trioRange(2026, 11)).toEqual({ from: '2026-10-01', to: '2026-12-31' })
-  expect(trioRange(2026, 1)).toEqual({ from: '2025-12-01', to: '2026-02-28' })
-  expect(trioRange(2024, 2)).toEqual({ from: '2024-01-01', to: '2024-03-31' })
+test('monthCellsFixed pads every month to six weeks', () => {
+  for (const [year, month] of [
+    [2026, 6],
+    [2026, 11],
+    [2024, 2],
+    [2025, 2],
+  ] as const) {
+    const cells = monthCellsFixed(year, month)
+    expect(cells).toHaveLength(monthGridCells)
+    expect(monthRowsFixed(year, month)).toHaveLength(6)
+    expect(cells.filter((cell) => cell.inMonth).length).toBe(daysInMonth(year, month))
+  }
+  expect(visibleRangeFixed(2026, 11)).toEqual({ from: '2026-10-26', to: '2026-12-06' })
+  expect(visibleRangeFixed(2026, 6)).toEqual({ from: '2026-06-01', to: '2026-07-12' })
+})
+
+test('trioRange covers six-week previous through next month grids', () => {
+  expect(trioRange(2026, 11)).toEqual({ from: '2026-09-28', to: '2027-01-10' })
+  expect(trioRange(2026, 1)).toEqual({ from: '2025-12-01', to: '2026-03-08' })
+  expect(trioRange(2024, 2)).toEqual({ from: '2024-01-01', to: '2024-04-07' })
   const window = trioRange(2026, 6)
   expect(inclusiveDayCount(window.from, window.to)).toBeLessThanOrEqual(maxInclusiveDays)
+  expect(inclusiveDayCount(window.from, window.to)).toBeGreaterThan(90)
 })
 
 test('labels use the calendar date rather than a time zone shift', () => {

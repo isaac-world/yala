@@ -9,12 +9,15 @@ import {
   formatIso,
   formatMonthLabel,
   localToday,
+  monthGridWeeks,
   monthRange,
   monthRows,
+  monthRowsFixed,
   shiftMonth,
   trioRange,
   type MonthCell,
 } from '../calendar/dates.ts'
+import { useMonthSwipe } from '../calendar/useMonthSwipe.ts'
 import { markersForDay } from '../calendar/markers.ts'
 import { Alert } from '../components/Alert.tsx'
 import { Button } from '../components/Button.tsx'
@@ -37,8 +40,11 @@ const sectionClass =
   'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4 xl:max-w-none'
 const dayCellClass =
   'flex min-h-day w-full min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 font-ui text-body transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-const trioGridClass =
-  'grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.15fr)_minmax(0,0.9fr)] items-start gap-3'
+const trioGridClass = 'grid grid-cols-3 items-stretch gap-3'
+const cardBaseClass = 'flex h-full min-w-0 flex-col rounded-lg border p-3'
+const sideCardClass = `${cardBaseClass} border-line bg-canvas`
+const centerCardClass = `${cardBaseClass} border-accent bg-surface-1 ring-1 ring-accent`
+const cardTitleClass = 'mb-2 font-display text-h3 text-h-3'
 
 type CalendarLogType = LogType & { trackPosition: number }
 
@@ -92,6 +98,9 @@ export function CalendarPage() {
   const today = localToday()
   const todayIso = formatIso(today)
   const monthId = useId()
+  const previousTitleId = useId()
+  const centerTitleId = useId()
+  const nextTitleId = useId()
   const wide = useWideLayout()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
@@ -152,6 +161,8 @@ export function CalendarPage() {
   const hasTypes = typesReady && logTypes.length > 0
   const showGrid = hasTypes && entriesQuery.data !== undefined && !loading
   const monthLabel = formatMonthLabel(visible.year, visible.month)
+  const previousLabel = formatMonthLabel(previous.year, previous.month)
+  const nextLabel = formatMonthLabel(next.year, next.month)
   const onThisMonth = visible.year === today.year && visible.month === today.month
   const rows = monthRows(visible.year, visible.month)
 
@@ -184,31 +195,54 @@ export function CalendarPage() {
     setSelectedDate(formatIso(now))
   }
 
+  const swipe = useMonthSwipe(move)
+
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
   const noTypes = !loading && !loadError && scope.length > 0 && typesReady && logTypes.length === 0
-  const monthControls = (
-    <div className="flex flex-col gap-3">
-      <h1 id={monthId} className="font-display text-h2 text-h-2">
-        {monthLabel}
-      </h1>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="quiet" size="comfort" aria-label={copy.calendar.previousMonth} onClick={() => move(-1)}>
-          {copy.calendar.previous}
-        </Button>
-        <Button variant="quiet" size="comfort" aria-label={copy.calendar.nextMonth} onClick={() => move(1)}>
-          {copy.calendar.next}
-        </Button>
-        <Button variant="quiet" size="comfort" onClick={jumpToday} disabled={onThisMonth}>
-          {copy.calendar.today}
-        </Button>
-      </div>
+  const navButtons = (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="quiet" size="comfort" aria-label={copy.calendar.previousMonth} onClick={() => move(-1)}>
+        {copy.calendar.previous}
+      </Button>
+      <Button variant="quiet" size="comfort" aria-label={copy.calendar.nextMonth} onClick={() => move(1)}>
+        {copy.calendar.next}
+      </Button>
+      <Button variant="quiet" size="comfort" onClick={jumpToday} disabled={onThisMonth}>
+        {copy.calendar.today}
+      </Button>
     </div>
   )
 
   return (
     <section className={sectionClass} aria-busy={loading}>
-      {wide ? null : monthControls}
-      {showSkeleton ? <MonthSkeleton weeks={rows.length} wide={wide} /> : null}
+      {wide ? (
+        <div className="grid grid-cols-3 items-center gap-3">
+          <div aria-hidden="true" />
+          <div className="justify-self-center">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <h1 id={monthId} className="font-display text-h2 text-h-2">
+                {monthLabel}
+              </h1>
+              {navButtons}
+            </div>
+          </div>
+          <div className="justify-self-end">
+            {showGrid ? (
+              <Button variant="primary" size="comfort" onClick={openToday}>
+                {copy.calendar.logToday}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <h1 id={monthId} className="font-display text-h2 text-h-2">
+            {monthLabel}
+          </h1>
+          {navButtons}
+        </div>
+      )}
+      {showSkeleton ? <MonthSkeleton weeks={wide ? monthGridWeeks : rows.length} wide={wide} /> : null}
       {!loading && loadError ? (
         <>
           <Alert tone="danger">{authErrorMessage(loadError)}</Alert>
@@ -241,25 +275,30 @@ export function CalendarPage() {
       ) : null}
       {showGrid ? (
         <div
-          className={`flex flex-col gap-4 transition-opacity duration-fast ease-emphasis ${
+          data-calendar-swipe
+          className={`flex touch-pan-y flex-col gap-4 transition-opacity duration-fast ease-emphasis ${
             dimmed ? 'opacity-60' : 'opacity-100'
           }`}
+          onTouchStart={swipe.onTouchStart}
+          onTouchEnd={swipe.onTouchEnd}
+          onTouchCancel={swipe.onTouchCancel}
         >
           {wide ? (
-            <div className={trioGridClass}>
-              <MonthGrid
-                year={previous.year}
-                month={previous.month}
-                todayIso={todayIso}
-                selectedDate={selectedDate}
-                byDate={byDate}
-                logTypes={logTypes}
-                hideOutOfMonth
-                quiet
-                onOpen={setSelectedDate}
-              />
-              <div className="flex min-w-0 flex-col gap-4">
-                {monthControls}
+            <>
+              <div className={trioGridClass}>
+                <MonthGrid
+                  year={previous.year}
+                  month={previous.month}
+                  todayIso={todayIso}
+                  selectedDate={selectedDate}
+                  byDate={byDate}
+                  logTypes={logTypes}
+                  fixedRows
+                  card="side"
+                  titleId={previousTitleId}
+                  title={previousLabel}
+                  onOpen={setSelectedDate}
+                />
                 <MonthGrid
                   year={visible.year}
                   month={visible.month}
@@ -267,27 +306,28 @@ export function CalendarPage() {
                   selectedDate={selectedDate}
                   byDate={byDate}
                   logTypes={logTypes}
-                  hideOutOfMonth
-                  labelledBy={monthId}
+                  fixedRows
+                  card="center"
+                  titleId={centerTitleId}
+                  title={monthLabel}
                   onOpen={setSelectedDate}
                 />
-                {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
-                <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
-                  {copy.calendar.logToday}
-                </Button>
+                <MonthGrid
+                  year={next.year}
+                  month={next.month}
+                  todayIso={todayIso}
+                  selectedDate={selectedDate}
+                  byDate={byDate}
+                  logTypes={logTypes}
+                  fixedRows
+                  card="side"
+                  titleId={nextTitleId}
+                  title={nextLabel}
+                  onOpen={setSelectedDate}
+                />
               </div>
-              <MonthGrid
-                year={next.year}
-                month={next.month}
-                todayIso={todayIso}
-                selectedDate={selectedDate}
-                byDate={byDate}
-                logTypes={logTypes}
-                hideOutOfMonth
-                quiet
-                onOpen={setSelectedDate}
-              />
-            </div>
+              {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
+            </>
           ) : (
             <>
               <MonthGrid
@@ -339,20 +379,23 @@ function groupByDate(entries: readonly Entry[]) {
 }
 
 function MonthSkeleton({ weeks, wide }: { weeks: number; wide: boolean }) {
-  const panel = (
-    <div className="flex min-w-0 flex-col gap-1 p-1" aria-hidden="true">
-      <div className="grid grid-cols-7 gap-1">
-        {Array.from({ length: 7 }, (_, index) => (
-          <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
-        ))}
-      </div>
-      {Array.from({ length: weeks }, (_, week) => (
-        <div key={week} className="grid grid-cols-7 gap-1">
-          {Array.from({ length: 7 }, (_, day) => (
-            <Skeleton key={day} className="min-h-day w-full rounded-md" />
+  const panel = (card: 'side' | 'center') => (
+    <div className={card === 'center' ? centerCardClass : sideCardClass} aria-hidden="true">
+      <Skeleton className="mb-2 h-[1.25rem] w-32" />
+      <div className="flex min-w-0 flex-col gap-1 p-1">
+        <div className="grid grid-cols-7 gap-1">
+          {Array.from({ length: 7 }, (_, index) => (
+            <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
           ))}
         </div>
-      ))}
+        {Array.from({ length: weeks }, (_, week) => (
+          <div key={week} className="grid grid-cols-7 gap-1">
+            {Array.from({ length: 7 }, (_, day) => (
+              <Skeleton key={day} className="min-h-day w-full rounded-md" />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
   return (
@@ -360,7 +403,28 @@ function MonthSkeleton({ weeks, wide }: { weeks: number; wide: boolean }) {
       <p className="sr-only" role="status">
         {copy.calendar.loading}
       </p>
-      {wide ? <div className={trioGridClass}>{panel}{panel}{panel}</div> : panel}
+      {wide ? (
+        <div className={trioGridClass}>
+          {panel('side')}
+          {panel('center')}
+          {panel('side')}
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-1 p-1" aria-hidden="true">
+          <div className="grid grid-cols-7 gap-1">
+            {Array.from({ length: 7 }, (_, index) => (
+              <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
+            ))}
+          </div>
+          {Array.from({ length: weeks }, (_, week) => (
+            <div key={week} className="grid grid-cols-7 gap-1">
+              {Array.from({ length: 7 }, (_, day) => (
+                <Skeleton key={day} className="min-h-day w-full rounded-md" />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
     </>
   )
 }
@@ -372,8 +436,10 @@ function MonthGrid({
   selectedDate,
   byDate,
   logTypes,
-  hideOutOfMonth = false,
-  quiet = false,
+  fixedRows = false,
+  card,
+  titleId,
+  title,
   labelledBy,
   onOpen,
 }: {
@@ -383,27 +449,28 @@ function MonthGrid({
   selectedDate: string | null
   byDate: Map<string, Entry[]>
   logTypes: CalendarLogType[]
-  hideOutOfMonth?: boolean
-  quiet?: boolean
+  fixedRows?: boolean
+  card?: 'side' | 'center'
+  titleId?: string
+  title?: string
   labelledBy?: string
   onOpen: (iso: string) => void
 }) {
-  const label = formatMonthLabel(year, month)
-  const rows = monthRows(year, month)
-  const visibleRows = hideOutOfMonth ? rows.filter((row) => row.some((cell) => cell.inMonth)) : rows
-  return (
-    <div
-      className={
-        quiet
-          ? 'min-w-0 rounded-lg border border-line bg-surface-1 p-3 text-muted'
-          : 'min-w-0'
-      }
-    >
-      {quiet ? <h2 className="mb-2 font-display text-h3 text-h-3 text-muted">{label}</h2> : null}
+  const label = title ?? formatMonthLabel(year, month)
+  const rows = fixedRows ? monthRowsFixed(year, month) : monthRows(year, month)
+  const headingClass =
+    card === 'side' ? `${cardTitleClass} text-muted` : `${cardTitleClass} text-ink`
+  const body = (
+    <>
+      {card ? (
+        <h2 id={titleId} className={headingClass}>
+          {label}
+        </h2>
+      ) : null}
       <div
         role="grid"
-        aria-label={labelledBy ? undefined : label}
-        aria-labelledby={labelledBy}
+        aria-label={labelledBy || titleId ? undefined : label}
+        aria-labelledby={labelledBy ?? titleId}
         onKeyDown={onGridKeyDown}
         className="flex flex-col gap-1 p-1"
       >
@@ -416,31 +483,31 @@ function MonthGrid({
             </div>
           ))}
         </div>
-        {visibleRows.map((row, index) => (
+        {rows.map((row, index) => (
           <div key={rowKey(row, index)} role="row" className="grid grid-cols-7 gap-1">
             {row.map((cell) => (
               <div key={cell.iso} role="gridcell" className="min-w-0">
-                {cell.inMonth || !hideOutOfMonth ? (
-                  <DayButton
-                    iso={cell.iso}
-                    day={cell.day}
-                    inMonth={cell.inMonth}
-                    isToday={cell.iso === todayIso}
-                    open={cell.iso === selectedDate}
-                    entries={byDate.get(cell.iso) ?? emptyEntries}
-                    logTypes={logTypes}
-                    onOpen={onOpen}
-                  />
-                ) : (
-                  <div className="min-h-day" aria-hidden="true" />
-                )}
+                <DayButton
+                  iso={cell.iso}
+                  day={cell.day}
+                  inMonth={cell.inMonth}
+                  isToday={cell.iso === todayIso}
+                  open={cell.iso === selectedDate}
+                  entries={byDate.get(cell.iso) ?? emptyEntries}
+                  logTypes={logTypes}
+                  onOpen={onOpen}
+                />
               </div>
             ))}
           </div>
         ))}
       </div>
-    </div>
+    </>
   )
+  if (!card) {
+    return <div className="min-w-0">{body}</div>
+  }
+  return <div className={card === 'center' ? centerCardClass : sideCardClass}>{body}</div>
 }
 
 function DayButton({
