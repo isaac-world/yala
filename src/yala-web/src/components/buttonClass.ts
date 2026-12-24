@@ -1,4 +1,4 @@
-export type ButtonVariant = 'primary' | 'quiet' | 'danger'
+export type ButtonVariant = 'primary' | 'quiet' | 'secondary' | 'danger'
 export type ButtonSize = 'touch' | 'comfort'
 
 const focus =
@@ -14,11 +14,15 @@ export function buttonClassName(variant: ButtonVariant, size: ButtonSize = 'touc
   if (variant === 'danger') {
     return `${shared} bg-danger text-on-accent enabled:hover:bg-danger/90 enabled:active:bg-danger/80 disabled:bg-surface-3 disabled:text-tertiary`
   }
+  if (variant === 'secondary') {
+    return `${shared} border border-line bg-surface-1 text-ink enabled:hover:bg-surface-2 enabled:active:bg-surface-3 disabled:border-line disabled:text-tertiary`
+  }
   return `${shared} bg-transparent text-ink enabled:hover:bg-surface-2 enabled:active:bg-surface-3 disabled:text-tertiary`
 }
 
 export const buttonClass = {
   primary: buttonClassName('primary'),
   quiet: buttonClassName('quiet'),
+  secondary: buttonClassName('secondary'),
   danger: buttonClassName('danger'),
 } as const

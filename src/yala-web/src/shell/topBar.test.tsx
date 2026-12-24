@@ -122,30 +122,56 @@ test('account button is an avatar with initials and a named menu', async () => {
   const menu = screen.getByRole('menu', { name: copy.auth.account })
   expect(within(menu).getByText('ada.lovelace@example.com')).toBeInTheDocument()
   expect(within(menu).getByRole('menuitem', { name: copy.nav.settings })).toHaveAttribute('href', '/settings')
-  expect(within(menu).getByRole('menuitemcheckbox', { name: copy.settings.dark })).toHaveAttribute(
+  expect(within(menu).getByRole('menuitemradio', { name: `${copy.settings.theme}, Quiet Iris` })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  expect(within(menu).getByRole('menuitemradio', { name: `${copy.settings.theme}, Dusk Plum` })).toHaveAttribute(
     'aria-checked',
     'false',
+  )
+  expect(within(menu).getByRole('menuitemradio', { name: `${copy.settings.mode}, ${copy.settings.system}` })).toHaveAttribute(
+    'aria-checked',
+    'true',
   )
   expect(within(menu).getByRole('menuitem', { name: copy.auth.signOut })).toBeInTheDocument()
 })
 
-test('dark switch changes the mode at once and saves it', async () => {
+test('theme and mode choices change appearance at once and save it', async () => {
   stubApp({})
   render(<App />)
 
   fireEvent.click(await screen.findByRole('button', { name: copy.auth.account }))
-  const dark = screen.getByRole('menuitemcheckbox', { name: copy.settings.dark })
-  fireEvent.click(dark)
+  const menu = screen.getByRole('menu', { name: copy.auth.account })
 
+  fireEvent.click(within(menu).getByRole('menuitemradio', { name: `${copy.settings.theme}, Dusk Plum` }))
+  expect(within(menu).getByRole('menuitemradio', { name: `${copy.settings.theme}, Dusk Plum` })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  expect(document.documentElement.dataset.theme).toBe('dusk-plum')
+  expect(JSON.parse(localStorage.getItem(appearanceStorageKey) ?? '{}')).toMatchObject({ theme: 'dusk-plum' })
+
+  const light = within(menu).getByRole('menuitemradio', { name: `${copy.settings.mode}, ${copy.settings.light}` })
+  fireEvent.click(light)
+  expect(light).toHaveAttribute('aria-checked', 'true')
+  expect(document.documentElement.dataset.mode).toBe('light')
+  expect(document.documentElement.dataset.modePreference).toBe('light')
+  expect(JSON.parse(localStorage.getItem(appearanceStorageKey) ?? '{}')).toMatchObject({ mode: 'light' })
+
+  const dark = within(menu).getByRole('menuitemradio', { name: `${copy.settings.mode}, ${copy.settings.dark}` })
+  fireEvent.click(dark)
   expect(dark).toHaveAttribute('aria-checked', 'true')
   expect(document.documentElement.dataset.mode).toBe('dark')
+  expect(document.documentElement.dataset.modePreference).toBe('dark')
   expect(JSON.parse(localStorage.getItem(appearanceStorageKey) ?? '{}')).toMatchObject({ mode: 'dark' })
-  expect(screen.getByRole('menu', { name: copy.auth.account })).toBeInTheDocument()
 
-  fireEvent.click(dark)
-  expect(dark).toHaveAttribute('aria-checked', 'false')
-  expect(document.documentElement.dataset.mode).toBe('light')
-  expect(JSON.parse(localStorage.getItem(appearanceStorageKey) ?? '{}')).toMatchObject({ mode: 'light' })
+  const system = within(menu).getByRole('menuitemradio', { name: `${copy.settings.mode}, ${copy.settings.system}` })
+  fireEvent.click(system)
+  expect(system).toHaveAttribute('aria-checked', 'true')
+  expect(document.documentElement.dataset.modePreference).toBe('system')
+  expect(JSON.parse(localStorage.getItem(appearanceStorageKey) ?? '{}')).toMatchObject({ mode: 'system' })
+  expect(screen.getByRole('menu', { name: copy.auth.account })).toBeInTheDocument()
 })
 
 test('track picker looks like a select and keeps All and checks', async () => {

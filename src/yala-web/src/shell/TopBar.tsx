@@ -7,9 +7,16 @@ import { DropdownTrigger } from '../components/DropdownTrigger.tsx'
 import { MenuItem, MenuLink } from '../components/Menu.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
-import { useAppearance, useResolvedColorMode } from '../theme/appearance.ts'
+import { themes, type Mode } from '../generated/themes.ts'
+import { modeOptions, useAppearance } from '../theme/appearance.ts'
 import { useTracks } from '../tracks/hooks.ts'
 import { applyTrackToggle, resolveTrackSelection, useTrackSelection } from '../tracks/selection.ts'
+
+const modeLabels: Record<Mode, string> = {
+  light: copy.settings.light,
+  dark: copy.settings.dark,
+  system: copy.settings.system,
+}
 
 function initialsFromEmail(email: string): string {
   const local = email.trim().split('@')[0] ?? ''
@@ -68,30 +75,62 @@ function TrackMark({ checked }: { checked: boolean }) {
   return <span className="size-4 shrink-0" aria-hidden="true" />
 }
 
-function DarkSwitch() {
-  const dark = useResolvedColorMode() === 'dark'
+function AppearanceChoice({
+  legend,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string
+  value: string
+  options: { id: string; label: string }[]
+  onChange: (id: string) => void
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <p className="max-w-full break-words ps-3 pe-3 pt-1 text-small text-muted">{legend}</p>
+      <div className="flex min-w-0 flex-wrap gap-1">
+        {options.map((option) => {
+          const checked = value === option.id
+          return (
+            <MenuItem
+              key={option.id}
+              role="menuitemradio"
+              checked={checked}
+              aria-label={`${legend}, ${option.label}`}
+              className="w-auto shrink-0 justify-center px-3"
+              onClick={() => onChange(option.id)}
+            >
+              <span className="whitespace-nowrap">{option.label}</span>
+            </MenuItem>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function AppearanceControls() {
+  const theme = useAppearance((state) => state.theme)
+  const mode = useAppearance((state) => state.mode)
+  const setTheme = useAppearance((state) => state.setTheme)
   const setMode = useAppearance((state) => state.setMode)
 
   return (
-    <MenuItem
-      role="menuitemcheckbox"
-      checked={dark}
-      onClick={() => setMode(dark ? 'light' : 'dark')}
-    >
-      <span className="min-w-0 flex-1 break-words">{copy.settings.dark}</span>
-      <span
-        aria-hidden="true"
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-fast ease-emphasis ${
-          dark ? 'bg-accent' : 'bg-surface-3'
-        }`}
-      >
-        <span
-          className={`absolute top-1 size-4 rounded-full bg-surface-1 transition-[inset-inline] duration-fast ease-emphasis ${
-            dark ? 'end-1' : 'start-1'
-          }`}
-        />
-      </span>
-    </MenuItem>
+    <>
+      <AppearanceChoice
+        legend={copy.settings.theme}
+        value={theme}
+        options={themes.map((item) => ({ id: item.id, label: item.name }))}
+        onChange={setTheme}
+      />
+      <AppearanceChoice
+        legend={copy.settings.mode}
+        value={mode}
+        options={modeOptions.map((id) => ({ id, label: modeLabels[id] }))}
+        onChange={(value) => setMode(value as Mode)}
+      />
+    </>
   )
 }
 
@@ -231,7 +270,7 @@ function AccountMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       <MenuLink to="/settings" onClick={() => onOpenChange(false)}>
         {copy.nav.settings}
       </MenuLink>
-      <DarkSwitch />
+      <AppearanceControls />
       <MenuItem
         onClick={() => {
           onOpenChange(false)
