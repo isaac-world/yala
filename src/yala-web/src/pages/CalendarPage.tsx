@@ -24,6 +24,7 @@ import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useEntries } from '../entries/hooks.ts'
+import { useDelayedLoading } from '../hooks/useDelayedLoading.ts'
 import { useLogTypes, useLogTypesForTracks, useTracks } from '../tracks/hooks.ts'
 import { allTracksChoice, resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
 import { DaySheet } from './DaySheet.tsx'
@@ -116,6 +117,8 @@ export function CalendarPage() {
     ? multiIds.length > 0 && groupedTypeQueries.length === multiIds.length && groupedTypeQueries.every((query) => query.isSuccess)
     : logTypesQuery.isSuccess
   const loading = tracksQuery.isLoading || typesLoading || entriesQuery.isLoading
+  const showSkeleton = useDelayedLoading(loading)
+  const dimmed = entriesQuery.isPlaceholderData
   const loadError = tracksQuery.error ?? (scope.length > 0 ? (typesError ?? entriesQuery.error) : null)
   const hasTypes = typesReady && logTypes.length > 0
   const showGrid = hasTypes && entriesQuery.data !== undefined && !loading
@@ -193,7 +196,7 @@ export function CalendarPage() {
           </Button>
         </div>
       </div>
-      {loading ? <MonthSkeleton weeks={rows.length} /> : null}
+      {showSkeleton ? <MonthSkeleton weeks={rows.length} /> : null}
       {!loading && loadError ? (
         <>
           <Alert tone="danger">{authErrorMessage(loadError)}</Alert>
@@ -225,7 +228,11 @@ export function CalendarPage() {
         />
       ) : null}
       {showGrid ? (
-        <>
+        <div
+          className={`flex flex-col gap-4 transition-opacity duration-fast ease-emphasis ${
+            dimmed ? 'opacity-60' : 'opacity-100'
+          }`}
+        >
           <div role="grid" aria-labelledby={monthId} onKeyDown={onGridKeyDown} className="flex flex-col gap-1 p-1">
             <div role="row" className="grid grid-cols-7 gap-1">
               {copy.calendar.weekdays.map((weekday) => (
@@ -259,7 +266,7 @@ export function CalendarPage() {
           <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
             {copy.calendar.logToday}
           </Button>
-        </>
+        </div>
       ) : null}
       {selectedDate && tracks.length > 0 ? (
         <DaySheet

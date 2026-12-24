@@ -466,8 +466,32 @@ function motionUtilityLines() {
     '  animation: yala-dialog-in var(--yala-motion-base) var(--yala-motion-ease-out);',
     '}',
     '',
+    '@keyframes yala-progress {',
+    '  from { transform: translateX(-100%); }',
+    '  to { transform: translateX(350%); }',
+    '}',
+    '',
+    '@keyframes yala-route-in {',
+    '  from {',
+    '    opacity: 0;',
+    '    transform: translateY(var(--yala-space-1));',
+    '  }',
+    '  to {',
+    '    opacity: 1;',
+    '    transform: none;',
+    '  }',
+    '}',
+    '',
     '@utility animate-skeleton {',
-    '  animation: yala-skeleton var(--yala-motion-slow) var(--yala-motion-ease-out) infinite;',
+    '  animation: yala-skeleton var(--yala-motion-pulse) var(--yala-motion-ease-out) infinite;',
+    '}',
+    '',
+    '@utility animate-progress {',
+    '  animation: yala-progress var(--yala-motion-pulse) var(--yala-motion-ease-out) infinite;',
+    '}',
+    '',
+    '@utility animate-route-in {',
+    '  animation: yala-route-in var(--yala-motion-fast) var(--yala-motion-ease-out);',
     '}',
     '',
     '@utility duration-fast {',
@@ -484,6 +508,18 @@ function motionUtilityLines() {
     '',
     '@utility duration-hero {',
     '  transition-duration: var(--yala-motion-hero);',
+    '}',
+    '',
+    '@utility duration-delay {',
+    '  transition-duration: var(--yala-motion-delay);',
+    '}',
+    '',
+    '@utility duration-linger {',
+    '  transition-duration: var(--yala-motion-linger);',
+    '}',
+    '',
+    '@utility duration-pulse {',
+    '  transition-duration: var(--yala-motion-pulse);',
     '}',
   ]
 }
@@ -503,6 +539,16 @@ export function generateThemesModule(tokens) {
   const logLiterals = model.logTypes
     .map((logType) => `  { id: '${logType.id}', name: '${logType.name}' },`)
     .join('\n')
+  const motionMsLiterals = Object.entries(model.motion)
+    .filter(([, token]) => token.type === 'duration')
+    .map(([name, token]) => {
+      const match = /^(\d+(?:\.\d+)?)ms$/.exec(String(token.value))
+      if (!match) {
+        throw new Error(`Motion duration ${name} must be in ms`)
+      }
+      return `  ${name}: ${Number(match[1])},`
+    })
+    .join('\n')
   return `${lineComments(generatedNote)}
 
 export const appearanceStorageKey = '${appearanceStorageKey}'
@@ -518,6 +564,10 @@ ${logLiterals}
 ] as const
 
 export const dayDotsMax = ${model.size.dayDotsMax.value}
+
+export const motionMs = {
+${motionMsLiterals}
+} as const
 
 export const modes = ['light', 'dark', 'system'] as const
 

@@ -16,6 +16,7 @@ import {
   type Entry,
   type EntryPatch,
 } from '../api/entriesApi.ts'
+import { keepPreviousDataForScope } from '../api/keepScopeData.ts'
 import { logTypesKey, tracksKey, type LogType, type Track } from '../api/tracksApi.ts'
 import { inclusiveDays } from '../calendar/dates.ts'
 import { scopeIncludesTrack, trackIdsFromScope } from '../tracks/selection.ts'
@@ -228,6 +229,7 @@ export function useEntries(scope: string, from: string, to: string, logTypeId?: 
         logTypeId,
       }),
     enabled: scope.length > 0 && from.length > 0 && to.length > 0,
+    placeholderData: keepPreviousDataForScope(scope),
   })
 }
 

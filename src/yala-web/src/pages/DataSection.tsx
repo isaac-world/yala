@@ -154,7 +154,8 @@ export function DataSection() {
             setImported(false)
             exportData.mutate()
           }}
-          disabled={exportData.isPending || importData.isPending}
+          loading={exportData.isPending}
+          disabled={importData.isPending}
         >
           {copy.data.export}
         </Button>
@@ -162,7 +163,8 @@ export function DataSection() {
           variant="quiet"
           size="comfort"
           onClick={openFile}
-          disabled={importData.isPending || exportData.isPending}
+          loading={importData.isPending}
+          disabled={exportData.isPending}
         >
           {copy.data.import}
         </Button>

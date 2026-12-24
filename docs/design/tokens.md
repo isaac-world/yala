@@ -39,7 +39,8 @@ Type tokens do not name a family. `$extensions.yala.fontRole` is `display` or `u
 - `:root` defaults, then `[data-theme="quiet-iris"][data-mode="dark"]` and the same for every other pair
 - variables prefixed `--yala-*` so Tailwind can point at them without a cycle
 - `@theme inline` maps those variables to utilities: `bg-canvas`, `text-ink`, `text-h2`, `p-4`, `rounded-md`, `min-h-touch`, `size-day`
-- motion utilities `duration-fast`, `duration-base`, `duration-slow`, `duration-hero`, and the sheet, dialog, and skeleton animations
+- motion utilities `duration-fast`, `duration-base`, `duration-slow`, `duration-hero`, `duration-delay`, `duration-linger`, `duration-pulse`, and the sheet, dialog, skeleton, and progress animations
+- `motionMs` in `themes.ts` for the same duration values in JavaScript (delays and linger)
 - a `prefers-reduced-motion: reduce` block that sets animation and transition duration to zero
 
 `src/yala-web/src/generated/themes.ts`

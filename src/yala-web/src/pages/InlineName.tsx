@@ -82,7 +82,7 @@ export function InlineName({ value, invalidMessage, pending, error, onSave, onCa
         <p className="sr-only">{copy.types.renameHint}</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="quiet" disabled={pending}>
+        <Button type="submit" variant="quiet" loading={pending}>
           {copy.types.save}
         </Button>
         <Button type="button" variant="quiet" disabled={pending} onClick={onCancel}>

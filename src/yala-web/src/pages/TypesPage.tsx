@@ -12,6 +12,7 @@ import { MenuItem } from '../components/Menu.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { TextLink } from '../components/TextLink.tsx'
 import { copy } from '../copy.ts'
+import { useDelayedLoading } from '../hooks/useDelayedLoading.ts'
 import { useDesktopLayout } from '../layout/desktop.ts'
 import {
   useCreateLogType,
@@ -76,6 +77,8 @@ export function TypesPage() {
   const trackBusy =
     reorderTracks.isPending || updateTrack.isPending || removeTrack.isPending || createTrack.isPending
   const typeBusy = reorderTypes.isPending || updateType.isPending || removeType.isPending || createType.isPending
+  const showTracksSkeleton = useDelayedLoading(tracks.isPending)
+  const showTypesSkeleton = useDelayedLoading(tracks.isPending || logTypes.isPending)
   const canReorderTracks = list.length > 1
   const canDeleteTrack = list.length > 1
 
@@ -156,7 +159,7 @@ export function TypesPage() {
               {copy.types.newTrack}
             </Button>
           </div>
-          {tracks.isPending ? <LoadingRows /> : null}
+          {showTracksSkeleton ? <LoadingRows /> : null}
           {tracks.isError ? (
             <>
               <Alert tone="danger">{authErrorMessage(tracks.error)}</Alert>
@@ -299,7 +302,7 @@ export function TypesPage() {
                     <h1 className="min-w-0 break-words text-h2 text-h-2">{selected.name}</h1>
                   )
                 ) : null}
-                {tracks.isPending ? <Skeleton className="h-8 w-[calc(var(--spacing-10)*4)]" /> : null}
+                {showTracksSkeleton ? <Skeleton className="h-8 w-[calc(var(--spacing-10)*4)]" /> : null}
                 {selected?.isDefault ? <p className="text-body text-ink">{copy.types.defaultTrack}</p> : null}
                 {selected ? (
                   <Button variant="primary" onClick={() => setTypeDialog({ kind: 'create' })}>
@@ -307,7 +310,7 @@ export function TypesPage() {
                   </Button>
                 ) : null}
               </div>
-              {tracks.isPending || logTypes.isPending ? <LoadingRows /> : null}
+              {showTypesSkeleton ? <LoadingRows /> : null}
               {tracks.isError && !showTracks ? (
                 <>
                   <Alert tone="danger">{authErrorMessage(tracks.error)}</Alert>

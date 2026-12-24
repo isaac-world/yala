@@ -1,9 +1,11 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { copy } from '../copy.ts'
 import { NavIcon } from '../components/NavIcon.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
+import { TopProgressBar } from '../components/TopProgressBar.tsx'
+import { routeSegment } from './routeSegment.ts'
 import { TopBar } from './TopBar.tsx'
 
 const links = [
@@ -85,6 +87,9 @@ function Navigation({ labelled }: { labelled: boolean }) {
 }
 
 export function AppShell() {
+  const location = useLocation()
+  const segment = routeSegment(location.pathname)
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-ink lg:flex-row">
       <aside className="hidden w-[calc(var(--spacing-14)*4)] shrink-0 flex-col gap-6 overflow-auto border-e border-line bg-surface-1 p-4 lg:flex lg:h-dvh">
@@ -95,13 +100,19 @@ export function AppShell() {
           <ServerStatus />
         </div>
       </aside>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <TopProgressBar />
         <TopBar />
         <div className="relative z-10 ps-4 pe-4 lg:hidden">
           <ServerStatus />
         </div>
         <main className="min-h-0 flex-1 overflow-auto ps-4 pe-4 py-3 lg:ps-8 lg:pe-8 lg:py-8">
-          <Outlet />
+          <div
+            key={segment}
+            className="animate-route-in"
+          >
+            <Outlet />
+          </div>
         </main>
         <nav aria-label="Primary" className="border-t border-line bg-surface-1 ps-2 pe-2 py-1 lg:hidden">
           <Navigation labelled={false} />
