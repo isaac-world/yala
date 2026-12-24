@@ -17,6 +17,7 @@ import {
   visibleRange,
   shiftMonth,
   spanSearchWindows,
+  trioRange,
 } from './dates.ts'
 
 afterEach(() => {
@@ -116,6 +117,14 @@ test('shiftMonth and addDays cross month and year boundaries', () => {
   expect(addDays('2025-02-28', 1)).toBe('2025-03-01')
   expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
   expect(addDays('not-a-date', 1)).toBeNull()
+})
+
+test('trioRange covers the previous through next calendar months', () => {
+  expect(trioRange(2026, 11)).toEqual({ from: '2026-10-01', to: '2026-12-31' })
+  expect(trioRange(2026, 1)).toEqual({ from: '2025-12-01', to: '2026-02-28' })
+  expect(trioRange(2024, 2)).toEqual({ from: '2024-01-01', to: '2024-03-31' })
+  const window = trioRange(2026, 6)
+  expect(inclusiveDayCount(window.from, window.to)).toBeLessThanOrEqual(maxInclusiveDays)
 })
 
 test('labels use the calendar date rather than a time zone shift', () => {

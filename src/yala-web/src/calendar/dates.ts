@@ -157,6 +157,16 @@ export function visibleRange(year: number, month: number): { from: string; to: s
   return { from: first.iso, to: last.iso }
 }
 
+/** Entries window for the previous, current, and next calendar months. */
+export function trioRange(year: number, month: number): { from: string; to: string } {
+  const previous = shiftMonth(year, month, -1)
+  const next = shiftMonth(year, month, 1)
+  return {
+    from: monthRange(previous.year, previous.month).from,
+    to: monthRange(next.year, next.month).to,
+  }
+}
+
 export function monthRows(year: number, month: number): MonthCell[][] {
   const cells = monthCells(year, month)
   const rows: MonthCell[][] = []

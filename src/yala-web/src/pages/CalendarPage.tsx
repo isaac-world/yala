@@ -12,7 +12,7 @@ import {
   monthRange,
   monthRows,
   shiftMonth,
-  visibleRange,
+  trioRange,
   type MonthCell,
 } from '../calendar/dates.ts'
 import { markersForDay } from '../calendar/markers.ts'
@@ -25,6 +25,7 @@ import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useEntries } from '../entries/hooks.ts'
 import { useDelayedLoading } from '../hooks/useDelayedLoading.ts'
+import { useWideLayout } from '../layout/desktop.ts'
 import { useLogTypes, useLogTypesForTracks, useTracks } from '../tracks/hooks.ts'
 import { allTracksChoice, resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
 import { DaySheet } from './DaySheet.tsx'
@@ -32,9 +33,14 @@ import { DaySheet } from './DaySheet.tsx'
 const emptyEntries: Entry[] = []
 const emptyLogTypes: LogType[] = []
 const noTrackIds: string[] = []
-const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4'
+const sectionClass =
+  'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4 xl:max-w-none'
 const dayCellClass =
   'flex min-h-day w-full min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 font-ui text-body transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+const trioGridClass =
+  'grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.15fr)_minmax(0,0.9fr)] items-start gap-3'
+
+type CalendarLogType = LogType & { trackPosition: number }
 
 function arrowStep(key: string): number | null {
   if (key === 'ArrowLeft') {
@@ -62,10 +68,31 @@ function rowKey(row: MonthCell[], index: number) {
   return row[0]?.iso ?? `week-${index}`
 }
 
+function onGridKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  if (!(event.target instanceof HTMLButtonElement)) {
+    return
+  }
+  const iso = event.target.dataset.date
+  if (!iso) {
+    return
+  }
+  const step = arrowStep(event.key)
+  if (step === null) {
+    return
+  }
+  event.preventDefault()
+  const next = addDays(iso, step)
+  if (!next) {
+    return
+  }
+  event.currentTarget.querySelector<HTMLButtonElement>(`button[data-date="${next}"]`)?.focus()
+}
+
 export function CalendarPage() {
   const today = localToday()
   const todayIso = formatIso(today)
   const monthId = useId()
+  const wide = useWideLayout()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
   const choice = useTrackSelection((state) => state.choice)
@@ -79,8 +106,10 @@ export function CalendarPage() {
     setTrackedId(scope)
     setSelectedDate(null)
   }
+  const previous = shiftMonth(visible.year, visible.month, -1)
+  const next = shiftMonth(visible.year, visible.month, 1)
   const month = monthRange(visible.year, visible.month)
-  const range = visibleRange(visible.year, visible.month)
+  const range = trioRange(visible.year, visible.month)
   const logTypesQuery = useLogTypes(view.mode === 'track' ? view.track.id : '')
   const trackData = tracksQuery.data
   const multiKey = grouped ? scope : ''
@@ -155,48 +184,31 @@ export function CalendarPage() {
     setSelectedDate(formatIso(now))
   }
 
-  function onGridKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!(event.target instanceof HTMLButtonElement)) {
-      return
-    }
-    const iso = event.target.dataset.date
-    if (!iso) {
-      return
-    }
-    const step = arrowStep(event.key)
-    if (step === null) {
-      return
-    }
-    event.preventDefault()
-    const next = addDays(iso, step)
-    if (!next) {
-      return
-    }
-    event.currentTarget.querySelector<HTMLButtonElement>(`button[data-date="${next}"]`)?.focus()
-  }
-
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
   const noTypes = !loading && !loadError && scope.length > 0 && typesReady && logTypes.length === 0
+  const monthControls = (
+    <div className="flex flex-col gap-3">
+      <h1 id={monthId} className="font-display text-h2 text-h-2">
+        {monthLabel}
+      </h1>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="quiet" size="comfort" aria-label={copy.calendar.previousMonth} onClick={() => move(-1)}>
+          {copy.calendar.previous}
+        </Button>
+        <Button variant="quiet" size="comfort" aria-label={copy.calendar.nextMonth} onClick={() => move(1)}>
+          {copy.calendar.next}
+        </Button>
+        <Button variant="quiet" size="comfort" onClick={jumpToday} disabled={onThisMonth}>
+          {copy.calendar.today}
+        </Button>
+      </div>
+    </div>
+  )
 
   return (
     <section className={sectionClass} aria-busy={loading}>
-      <div className="flex flex-col gap-3">
-        <h1 id={monthId} className="font-display text-h2 text-h-2">
-          {monthLabel}
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="quiet" size="comfort" aria-label={copy.calendar.previousMonth} onClick={() => move(-1)}>
-            {copy.calendar.previous}
-          </Button>
-          <Button variant="quiet" size="comfort" aria-label={copy.calendar.nextMonth} onClick={() => move(1)}>
-            {copy.calendar.next}
-          </Button>
-          <Button variant="quiet" size="comfort" onClick={jumpToday} disabled={onThisMonth}>
-            {copy.calendar.today}
-          </Button>
-        </div>
-      </div>
-      {showSkeleton ? <MonthSkeleton weeks={rows.length} /> : null}
+      {wide ? null : monthControls}
+      {showSkeleton ? <MonthSkeleton weeks={rows.length} wide={wide} /> : null}
       {!loading && loadError ? (
         <>
           <Alert tone="danger">{authErrorMessage(loadError)}</Alert>
@@ -233,39 +245,67 @@ export function CalendarPage() {
             dimmed ? 'opacity-60' : 'opacity-100'
           }`}
         >
-          <div role="grid" aria-labelledby={monthId} onKeyDown={onGridKeyDown} className="flex flex-col gap-1 p-1">
-            <div role="row" className="grid grid-cols-7 gap-1">
-              {copy.calendar.weekdays.map((weekday) => (
-                <div key={weekday.name} role="columnheader" className="min-w-0 py-2 text-center font-ui text-small text-muted">
-                  <abbr title={weekday.name} className="no-underline">
-                    {weekday.letter}
-                  </abbr>
-                </div>
-              ))}
-            </div>
-            {rows.map((row, index) => (
-              <div key={rowKey(row, index)} role="row" className="grid grid-cols-7 gap-1">
-                {row.map((cell) => (
-                  <div key={cell.iso} role="gridcell" className="min-w-0">
-                    <DayButton
-                      iso={cell.iso}
-                      day={cell.day}
-                      inMonth={cell.inMonth}
-                      isToday={cell.iso === todayIso}
-                      open={cell.iso === selectedDate}
-                      entries={byDate.get(cell.iso) ?? emptyEntries}
-                      logTypes={logTypes}
-                      onOpen={setSelectedDate}
-                    />
-                  </div>
-                ))}
+          {wide ? (
+            <div className={trioGridClass}>
+              <MonthGrid
+                year={previous.year}
+                month={previous.month}
+                todayIso={todayIso}
+                selectedDate={selectedDate}
+                byDate={byDate}
+                logTypes={logTypes}
+                hideOutOfMonth
+                quiet
+                onOpen={setSelectedDate}
+              />
+              <div className="flex min-w-0 flex-col gap-4">
+                {monthControls}
+                <MonthGrid
+                  year={visible.year}
+                  month={visible.month}
+                  todayIso={todayIso}
+                  selectedDate={selectedDate}
+                  byDate={byDate}
+                  logTypes={logTypes}
+                  hideOutOfMonth
+                  labelledBy={monthId}
+                  onOpen={setSelectedDate}
+                />
+                {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
+                <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
+                  {copy.calendar.logToday}
+                </Button>
               </div>
-            ))}
-          </div>
-          {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
-          <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
-            {copy.calendar.logToday}
-          </Button>
+              <MonthGrid
+                year={next.year}
+                month={next.month}
+                todayIso={todayIso}
+                selectedDate={selectedDate}
+                byDate={byDate}
+                logTypes={logTypes}
+                hideOutOfMonth
+                quiet
+                onOpen={setSelectedDate}
+              />
+            </div>
+          ) : (
+            <>
+              <MonthGrid
+                year={visible.year}
+                month={visible.month}
+                todayIso={todayIso}
+                selectedDate={selectedDate}
+                byDate={byDate}
+                logTypes={logTypes}
+                labelledBy={monthId}
+                onOpen={setSelectedDate}
+              />
+              {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
+              <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
+                {copy.calendar.logToday}
+              </Button>
+            </>
+          )}
         </div>
       ) : null}
       {selectedDate && tracks.length > 0 ? (
@@ -298,27 +338,108 @@ function groupByDate(entries: readonly Entry[]) {
   return map
 }
 
-function MonthSkeleton({ weeks }: { weeks: number }) {
+function MonthSkeleton({ weeks, wide }: { weeks: number; wide: boolean }) {
+  const panel = (
+    <div className="flex min-w-0 flex-col gap-1 p-1" aria-hidden="true">
+      <div className="grid grid-cols-7 gap-1">
+        {Array.from({ length: 7 }, (_, index) => (
+          <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
+        ))}
+      </div>
+      {Array.from({ length: weeks }, (_, week) => (
+        <div key={week} className="grid grid-cols-7 gap-1">
+          {Array.from({ length: 7 }, (_, day) => (
+            <Skeleton key={day} className="min-h-day w-full rounded-md" />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
   return (
     <>
       <p className="sr-only" role="status">
         {copy.calendar.loading}
       </p>
-      <div className="flex flex-col gap-1 p-1" aria-hidden="true">
-        <div className="grid grid-cols-7 gap-1">
-          {Array.from({ length: 7 }, (_, index) => (
-            <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
+      {wide ? <div className={trioGridClass}>{panel}{panel}{panel}</div> : panel}
+    </>
+  )
+}
+
+function MonthGrid({
+  year,
+  month,
+  todayIso,
+  selectedDate,
+  byDate,
+  logTypes,
+  hideOutOfMonth = false,
+  quiet = false,
+  labelledBy,
+  onOpen,
+}: {
+  year: number
+  month: number
+  todayIso: string
+  selectedDate: string | null
+  byDate: Map<string, Entry[]>
+  logTypes: CalendarLogType[]
+  hideOutOfMonth?: boolean
+  quiet?: boolean
+  labelledBy?: string
+  onOpen: (iso: string) => void
+}) {
+  const label = formatMonthLabel(year, month)
+  const rows = monthRows(year, month)
+  const visibleRows = hideOutOfMonth ? rows.filter((row) => row.some((cell) => cell.inMonth)) : rows
+  return (
+    <div
+      className={
+        quiet
+          ? 'min-w-0 rounded-lg border border-line bg-surface-1 p-3 text-muted'
+          : 'min-w-0'
+      }
+    >
+      {quiet ? <h2 className="mb-2 font-display text-h3 text-h-3 text-muted">{label}</h2> : null}
+      <div
+        role="grid"
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
+        onKeyDown={onGridKeyDown}
+        className="flex flex-col gap-1 p-1"
+      >
+        <div role="row" className="grid grid-cols-7 gap-1">
+          {copy.calendar.weekdays.map((weekday) => (
+            <div key={weekday.name} role="columnheader" className="min-w-0 py-2 text-center font-ui text-small text-muted">
+              <abbr title={weekday.name} className="no-underline">
+                {weekday.letter}
+              </abbr>
+            </div>
           ))}
         </div>
-        {Array.from({ length: weeks }, (_, week) => (
-          <div key={week} className="grid grid-cols-7 gap-1">
-            {Array.from({ length: 7 }, (_, day) => (
-              <Skeleton key={day} className="min-h-day w-full rounded-md" />
+        {visibleRows.map((row, index) => (
+          <div key={rowKey(row, index)} role="row" className="grid grid-cols-7 gap-1">
+            {row.map((cell) => (
+              <div key={cell.iso} role="gridcell" className="min-w-0">
+                {cell.inMonth || !hideOutOfMonth ? (
+                  <DayButton
+                    iso={cell.iso}
+                    day={cell.day}
+                    inMonth={cell.inMonth}
+                    isToday={cell.iso === todayIso}
+                    open={cell.iso === selectedDate}
+                    entries={byDate.get(cell.iso) ?? emptyEntries}
+                    logTypes={logTypes}
+                    onOpen={onOpen}
+                  />
+                ) : (
+                  <div className="min-h-day" aria-hidden="true" />
+                )}
+              </div>
             ))}
           </div>
         ))}
       </div>
-    </>
+    </div>
   )
 }
 
@@ -338,7 +459,7 @@ function DayButton({
   isToday: boolean
   open: boolean
   entries: Entry[]
-  logTypes: Array<LogType & { trackPosition: number }>
+  logTypes: CalendarLogType[]
   onOpen: (iso: string) => void
 }) {
   const present = new Set(entries.map((entry) => entry.logTypeId))
