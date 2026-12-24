@@ -2,7 +2,6 @@ import { expect, test } from 'vitest'
 
 import {
   countLine,
-  countScope,
   daysSinceSentence,
   entryUnit,
   formatDaysSince,
@@ -46,9 +45,6 @@ test('period ref and heading follow the month, year, or all time', () => {
   expect(periodHeading('all', 2026, 11)).toBe('All time')
   expect(entryUnit(1)).toBe('entry')
   expect(entryUnit(0)).toBe('entries')
-  expect(countScope('month')).toBe('this month')
-  expect(countScope('year')).toBe('this year')
-  expect(countScope('all')).toBe('in all')
 })
 
 test('compact last logged and streak lines stay short', () => {

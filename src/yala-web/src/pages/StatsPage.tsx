@@ -13,7 +13,6 @@ import { copy } from '../copy.ts'
 import { useDelayedLoading } from '../hooks/useDelayedLoading.ts'
 import {
   countLine,
-  countScope,
   formatDaysSince,
   formatLastDate,
   formatStreakPair,
@@ -205,7 +204,6 @@ export function StatsPage() {
       </div>
       {hasStats ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-small text-muted">{countScope(period)}</p>
           <div className="relative ms-auto min-w-0 flex-1 basis-[calc(var(--spacing-14)*6)] sm:max-w-[calc(var(--spacing-14)*8)]">
             <label htmlFor={filterId} className="sr-only">
               {copy.stats.filterTypes}
