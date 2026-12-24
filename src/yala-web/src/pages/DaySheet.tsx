@@ -67,8 +67,20 @@ function byPosition(tracks: readonly TrackHeading[]) {
 }
 
 const groupHeadingClass = 'min-w-0 break-words font-display text-h3 text-h-3 text-ink'
-const chipGridClass =
-  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(var(--spacing-14)*3)),1fr))] gap-2'
+const chipWrapClass = 'flex flex-wrap gap-2'
+
+function typeMarker(logType: LogType | undefined) {
+  const icon =
+    logType && logType.iconKind !== 'none' && logType.iconValue ? logType.iconValue : null
+  if (icon) {
+    return (
+      <span aria-hidden="true" className="shrink-0 font-ui text-body text-ink">
+        {icon}
+      </span>
+    )
+  }
+  return <LogTypeSwatch color={logType?.color ?? ''} />
+}
 
 function entryGroups(entries: readonly Entry[], tracks: readonly TrackHeading[], grouped: boolean) {
   if (!grouped) {
@@ -122,8 +134,8 @@ export function DaySheet({
         title={formatDayLabel(date)}
         closeLabel={copy.sheet.close}
         onClose={onClose}
-        closeSize="comfort"
-        layout="panel"
+        closeIcon
+        layout="dialog"
       >
         {loading ? <DaySheetSkeleton /> : null}
         {!loading && error ? <Alert tone="danger">{error}</Alert> : null}
@@ -178,7 +190,7 @@ export function DaySheet({
         ) : null}
         {!loading && !error && logTypes.length > 0 && !editing ? (
           <>
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2">
               <h3 className={groupHeadingClass}>{copy.sheet.logged}</h3>
               {entries.length === 0 ? (
                 <div className="flex flex-col gap-1">
@@ -187,7 +199,7 @@ export function DaySheet({
                 </div>
               ) : null}
               {groups.map((group) => (
-                <section key={group.id} className="flex flex-col gap-3">
+                <section key={group.id} className="flex flex-col gap-1">
                   {grouped && group.name ? <h3 className={groupHeadingClass}>{group.name}</h3> : null}
                   <EntryList
                     entries={group.entries}
@@ -304,12 +316,12 @@ function DaySheetSkeleton() {
       <p className="sr-only" role="status">
         {copy.sheet.loading}
       </p>
-      <div className="flex flex-col gap-3" aria-hidden="true">
+      <div className="flex flex-col gap-2" aria-hidden="true">
         <Skeleton className="min-h-touch w-full rounded-md" />
-        <Skeleton className="min-h-14 w-full rounded-lg" />
-        <div className={chipGridClass}>
+        <Skeleton className="min-h-touch w-3/4 rounded-md" />
+        <div className={chipWrapClass}>
           {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="min-h-14 w-full rounded-md" />
+            <Skeleton key={index} className="min-h-touch w-[calc(var(--spacing-14)*3)] rounded-md" />
           ))}
         </div>
       </div>
@@ -335,36 +347,34 @@ function EntryList({
   }
   const seen = new Map<string, number>()
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex flex-col gap-1">
       {entries.map((entry) => {
         const logType = logTypes.find((item) => item.id === entry.logTypeId)
         const name = logType?.name ?? copy.sheet.unknownType
         const index = (seen.get(name) ?? 0) + 1
         seen.set(name, index)
         const duplicates = counts.get(name) ?? 1
-        const icon = logType && logType.iconKind !== 'none' ? logType.iconValue : null
         const provisional = entry.id.startsWith('optimistic-')
         const paint = logTypeColor(logType?.color ?? '')
         return (
           <li
             key={entry.id}
-            className="flex flex-col gap-3 rounded-lg border bg-canvas p-3"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-canvas px-2 py-1"
             style={{ borderColor: paint.chip.borderColor }}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <LogTypeSwatch color={logType?.color ?? ''} />
-              {icon ? (
-                <span aria-hidden="true" className="font-ui text-body text-ink">
-                  {icon}
-                </span>
-              ) : null}
-              <p className="min-w-0 break-words font-ui text-body text-ink">{name}</p>
+            <div className="flex min-w-0 flex-1 items-start gap-2 py-1">
+              {typeMarker(logType)}
+              <div className="min-w-0 flex-1">
+                <p className="min-w-0 break-words font-ui text-body text-ink">{name}</p>
+                {entry.note ? (
+                  <p className="min-w-0 break-words font-ui text-small text-muted">{entry.note}</p>
+                ) : null}
+              </div>
             </div>
-            {entry.note ? <p className="break-words font-ui text-body text-ink">{entry.note}</p> : null}
-            <div className="flex flex-wrap gap-2">
+            <div className="ms-auto flex flex-wrap gap-1">
               <Button
                 variant="quiet"
-                size="comfort"
+                size="touch"
                 aria-label={actionName(copy.sheet.edit, name, entry.note, index, duplicates)}
                 disabled={provisional}
                 onClick={() => onEdit(entry)}
@@ -373,7 +383,7 @@ function EntryList({
               </Button>
               <Button
                 variant="quiet"
-                size="comfort"
+                size="touch"
                 aria-label={actionName(copy.sheet.delete, name, entry.note, index, duplicates)}
                 disabled={provisional}
                 onClick={() => onDelete(entry)}
@@ -484,7 +494,6 @@ function EntryForm({
   const groups = typeGroups(logTypes, tracks)
 
   function typeChip(logType: LogType) {
-    const icon = logType.iconKind === 'none' ? null : logType.iconValue
     const selected = logTypeId === logType.id
     const paint = logTypeColor(logType.color)
     return (
@@ -493,30 +502,29 @@ function EntryForm({
         type="button"
         aria-pressed={selected}
         onClick={() => chooseType(logType.id)}
-        className={`flex min-h-14 min-w-0 items-center gap-2 rounded-md border px-3 text-left font-ui text-body text-ink transition-colors duration-fast ease-emphasis hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        className={`inline-flex min-h-touch max-w-full items-center gap-2 rounded-md border px-3 py-2 text-left font-ui text-body text-ink transition-colors duration-fast ease-emphasis hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           selected ? 'border-accent bg-surface-2 outline-2 outline-offset-2 outline-accent' : ''
         }`}
         style={selected ? undefined : paint.chip}
       >
-        <LogTypeSwatch color={logType.color} />
-        {icon ? <span aria-hidden="true">{icon}</span> : null}
-        <span className="min-w-0 break-words">{logType.name}</span>
+        {typeMarker(logType)}
+        <span className="max-w-full whitespace-nowrap break-words">{logType.name}</span>
       </button>
     )
   }
 
   return (
-    <form className="flex flex-col gap-4" noValidate onSubmit={onSubmitForm}>
-      <fieldset className="flex min-w-0 flex-col gap-3">
-        <legend className="mb-2 font-ui text-body text-ink">{copy.sheet.logType}</legend>
+    <form className="flex flex-col gap-3" noValidate onSubmit={onSubmitForm}>
+      <fieldset className="flex min-w-0 flex-col gap-2">
+        <legend className="mb-1 font-ui text-body text-ink">{copy.sheet.logType}</legend>
         {groups.map((group) =>
           tracks ? (
-            <div key={group.id} role="group" aria-label={group.name} className="flex flex-col gap-2">
+            <div key={group.id} role="group" aria-label={group.name} className="flex flex-col gap-1">
               <h3 className={groupHeadingClass}>{group.name}</h3>
-              <div className={chipGridClass}>{group.logTypes.map(typeChip)}</div>
+              <div className={chipWrapClass}>{group.logTypes.map(typeChip)}</div>
             </div>
           ) : (
-            <div key={group.id} className={chipGridClass}>
+            <div key={group.id} className={chipWrapClass}>
               {group.logTypes.map(typeChip)}
             </div>
           ),
