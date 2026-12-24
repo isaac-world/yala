@@ -69,16 +69,6 @@ export function dayUnit(count: number): string {
   return Math.abs(count) === 1 ? copy.stats.day : copy.stats.days
 }
 
-export function countScope(period: StatsPeriod): string {
-  if (period === 'year') {
-    return copy.stats.thisYear
-  }
-  if (period === 'all') {
-    return copy.stats.inAll
-  }
-  return copy.stats.thisMonth
-}
-
 export function periodRef(period: StatsPeriod, year: number, month: number): string {
   if (period === 'year') {
     return formatIso({ year, month: 1, day: 1 })

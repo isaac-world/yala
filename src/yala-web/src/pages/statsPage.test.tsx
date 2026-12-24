@@ -221,7 +221,7 @@ test('shows counts, last logged, and hides streaks when the log type turns them 
   expect(statsCall?.search.get('trackId')).toBe(mine)
 
   expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByText('this month')).toBeInTheDocument()
+  expect(screen.getByPlaceholderText('Filter types…')).toBeInTheDocument()
   expect(screen.queryByRole('columnheader', { name: /Track/ })).not.toBeInTheDocument()
 
   const run = listRow('Run')
@@ -259,7 +259,6 @@ test('shows counts, last logged, and hides streaks when the log type turns them 
   expect(await screen.findByRole('heading', { name: 'All time' })).toBeInTheDocument()
   await waitFor(() => expect(within(listRow('Run')).getByText('30')).toBeInTheDocument())
   expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
-  expect(screen.getByText('in all')).toBeInTheDocument()
   expect(within(listRow('Filter changed')).getByText('2')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
