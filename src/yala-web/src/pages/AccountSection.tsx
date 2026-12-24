@@ -68,7 +68,13 @@ export function AccountSection() {
           error={newError}
           hint={copy.auth.passwordHint}
         />
-        <Button type="submit" variant="primary" size="comfort" className="w-full" loading={change.isPending}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="comfort"
+          className="w-full self-stretch lg:w-auto lg:self-start"
+          loading={change.isPending}
+        >
           {copy.auth.changePassword}
         </Button>
       </form>

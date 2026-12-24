@@ -12,6 +12,10 @@ type MenuItemProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>
 }
 
+function withDefaultWidth(className: string) {
+  return /\bw-/.test(className) ? className : `w-full ${className}`
+}
+
 export function MenuItem({
   role = 'menuitem',
   checked = false,
@@ -30,11 +34,18 @@ export function MenuItem({
       role={role}
       aria-checked={selectable ? checked : undefined}
       tabIndex={tabIndex}
-      className={`${menuItemClass} ${selected ? 'bg-surface-2 font-medium' : ''} ${className}`}
+      className={`${menuItemClass} ${selected ? 'bg-surface-2 font-medium' : ''} ${withDefaultWidth(className)}`}
     />
   )
 }
 
 export function MenuLink({ className = '', tabIndex = -1, ...props }: LinkProps) {
-  return <Link {...props} role="menuitem" tabIndex={tabIndex} className={`${menuItemClass} ${className}`} />
+  return (
+    <Link
+      {...props}
+      role="menuitem"
+      tabIndex={tabIndex}
+      className={`${menuItemClass} ${withDefaultWidth(className)}`}
+    />
+  )
 }

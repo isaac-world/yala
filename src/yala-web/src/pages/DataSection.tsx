@@ -148,7 +148,7 @@ export function DataSection() {
       {exportData.error ? <Alert tone="danger">{authErrorMessage(exportData.error)}</Alert> : null}
       <div className="flex flex-wrap gap-3">
         <Button
-          variant="quiet"
+          variant="secondary"
           size="comfort"
           onClick={() => {
             setImported(false)
@@ -160,7 +160,7 @@ export function DataSection() {
           {copy.data.export}
         </Button>
         <Button
-          variant="quiet"
+          variant="secondary"
           size="comfort"
           onClick={openFile}
           loading={importData.isPending}
