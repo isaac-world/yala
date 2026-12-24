@@ -50,7 +50,7 @@ export function TrackNameForm({ title, initialName, pending, error, onClose, onS
           hint={copy.types.nameHint}
           error={nameError}
         />
-        <Button type="submit" variant="primary" size="comfort" className="w-full" disabled={pending}>
+        <Button type="submit" variant="primary" size="comfort" className="w-full" loading={pending}>
           {copy.types.save}
         </Button>
       </form>

@@ -55,7 +55,7 @@ export function LoginPage() {
           onChange={setPassword}
           error={passwordError}
         />
-        <Button type="submit" variant="primary" size="comfort" className="w-full" disabled={login.isPending}>
+        <Button type="submit" variant="primary" size="comfort" className="w-full" loading={login.isPending}>
           {copy.auth.signIn}
         </Button>
       </form>

@@ -66,7 +66,7 @@ export function ResetPasswordPage() {
           error={passwordError}
           hint={copy.auth.passwordHint}
         />
-        <Button type="submit" variant="primary" size="comfort" className="w-full" disabled={reset.isPending}>
+        <Button type="submit" variant="primary" size="comfort" className="w-full" loading={reset.isPending}>
           {copy.auth.updatePassword}
         </Button>
       </form>

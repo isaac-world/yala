@@ -53,7 +53,7 @@ export function ForgotPasswordPage() {
           error={emailError}
           required
         />
-        <Button type="submit" variant="primary" size="comfort" className="w-full" disabled={forgot.isPending}>
+        <Button type="submit" variant="primary" size="comfort" className="w-full" loading={forgot.isPending}>
           {copy.auth.sendLink}
         </Button>
       </form>

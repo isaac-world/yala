@@ -243,6 +243,9 @@ TODO: also emit Jetpack Compose (Theme.kt) and SwiftUI (Theme.swift) from these 
   --yala-motion-base: 250ms;
   --yala-motion-slow: 400ms;
   --yala-motion-hero: 500ms;
+  --yala-motion-delay: 180ms;
+  --yala-motion-linger: 300ms;
+  --yala-motion-pulse: 1400ms;
   --yala-motion-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
   --yala-size-touch-min: 2.75rem;
   --yala-size-icon: 1.5rem;
@@ -413,8 +416,32 @@ html[data-mode="dark"] { color-scheme: dark; }
   animation: yala-dialog-in var(--yala-motion-base) var(--yala-motion-ease-out);
 }
 
+@keyframes yala-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(350%); }
+}
+
+@keyframes yala-route-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--yala-space-1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @utility animate-skeleton {
-  animation: yala-skeleton var(--yala-motion-slow) var(--yala-motion-ease-out) infinite;
+  animation: yala-skeleton var(--yala-motion-pulse) var(--yala-motion-ease-out) infinite;
+}
+
+@utility animate-progress {
+  animation: yala-progress var(--yala-motion-pulse) var(--yala-motion-ease-out) infinite;
+}
+
+@utility animate-route-in {
+  animation: yala-route-in var(--yala-motion-fast) var(--yala-motion-ease-out);
 }
 
 @utility duration-fast {
@@ -431,6 +458,18 @@ html[data-mode="dark"] { color-scheme: dark; }
 
 @utility duration-hero {
   transition-duration: var(--yala-motion-hero);
+}
+
+@utility duration-delay {
+  transition-duration: var(--yala-motion-delay);
+}
+
+@utility duration-linger {
+  transition-duration: var(--yala-motion-linger);
+}
+
+@utility duration-pulse {
+  transition-duration: var(--yala-motion-pulse);
 }
 
 @media (prefers-reduced-motion: reduce) {

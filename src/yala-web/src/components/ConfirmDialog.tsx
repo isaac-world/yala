@@ -37,11 +37,11 @@ export function ConfirmDialog({
     <SheetDialog open title={title} closeLabel={cancelLabel} onClose={onClose} focusClose closeSize={size}>
       <p className="text-body text-ink">{body}</p>
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <Button variant="danger" size={size} onClick={onConfirm} disabled={pending}>
+      <Button variant="danger" size={size} onClick={onConfirm} loading={pending}>
         {confirmLabel}
       </Button>
       {alternate ? (
-        <Button variant="danger" size={size} onClick={alternate.onClick} disabled={pending}>
+        <Button variant="danger" size={size} onClick={alternate.onClick} loading={pending}>
           {alternate.label}
         </Button>
       ) : null}

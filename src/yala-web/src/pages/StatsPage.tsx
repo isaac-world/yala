@@ -10,6 +10,7 @@ import { EmptyState } from '../components/EmptyState.tsx'
 import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
+import { useDelayedLoading } from '../hooks/useDelayedLoading.ts'
 import {
   countLine,
   countScope,
@@ -65,12 +66,20 @@ export function StatsPage() {
   const tracksLoading = tracksQuery.isLoading
   const statsLoading = wantsStats && statsQuery.isLoading
   const loading = tracksLoading || statsLoading
+  const showSkeleton = useDelayedLoading(loading)
+  const dimmed = statsQuery.isPlaceholderData
   const loadError = tracksQuery.error ?? (wantsStats ? statsQuery.error : null)
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
   const statsSaysNoTypes = wantsStats && statsQuery.isSuccess && cards.length === 0
   const noTypes = active && !tracksLoading && !tracksQuery.isError && (logTypeCount === 0 || statsSaysNoTypes)
   const noEntries = active && !noTypes && !tracksLoading && !tracksQuery.isError && entryCount === 0
-  const showCards = !loading && !loadError && wantsStats && statsQuery.isSuccess && cards.length > 0
+  const showCards =
+    !loading &&
+    !loadError &&
+    wantsStats &&
+    (statsQuery.isSuccess || statsQuery.isPlaceholderData) &&
+    cards.length > 0
+  const cardsClass = `transition-opacity duration-fast ease-emphasis ${dimmed ? 'opacity-60' : 'opacity-100'}`
   const heading = periodHeading(period, visible.year, visible.month)
   const previousLabel = period === 'year' ? copy.stats.previousYear : copy.stats.previousMonth
   const nextLabel = period === 'year' ? copy.stats.nextYear : copy.stats.nextMonth
@@ -159,7 +168,7 @@ export function StatsPage() {
         </div>
       </div>
       {showCards ? <p className="text-small text-muted">{countScope(period)}</p> : null}
-      {loading ? <StatsSkeleton layout={layout} /> : null}
+      {showSkeleton ? <StatsSkeleton layout={layout} /> : null}
       {!loading && loadError ? (
         <>
           <Alert tone="danger">{authErrorMessage(loadError)}</Alert>
@@ -202,7 +211,7 @@ export function StatsPage() {
         />
       ) : null}
       {showCards && grouped && layout === 'grid' ? (
-        <div className="flex flex-col gap-3">
+        <div className={`flex flex-col gap-3 ${cardsClass}`}>
           {groups.map((group) => (
             <section key={group.trackId} aria-labelledby={`track-${group.trackId}`} className="flex flex-col gap-2">
               <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-h3 text-h-3 text-ink">
@@ -214,7 +223,7 @@ export function StatsPage() {
         </div>
       ) : null}
       {showCards && grouped && layout === 'list' ? (
-        <div className={listGridClass}>
+        <div className={`${listGridClass} ${cardsClass}`}>
           <ListColumnHeader />
           {groups.map((group) => (
             <section
@@ -236,7 +245,9 @@ export function StatsPage() {
         </div>
       ) : null}
       {showCards && !grouped ? (
-        <StatCollection items={cards} layout={layout} heading="h2" labelledBy={headingId} />
+        <div className={cardsClass}>
+          <StatCollection items={cards} layout={layout} heading="h2" labelledBy={headingId} />
+        </div>
       ) : null}
     </section>
   )

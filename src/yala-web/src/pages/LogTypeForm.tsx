@@ -186,7 +186,7 @@ export function LogTypeForm({
             {copy.types.showStreaksHint}
           </p>
         </div>
-        <Button type="submit" variant="primary" size="comfort" className="w-full" disabled={pending}>
+        <Button type="submit" variant="primary" size="comfort" className="w-full" loading={pending}>
           {copy.types.save}
         </Button>
       </form>

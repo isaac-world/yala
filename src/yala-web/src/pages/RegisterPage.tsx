@@ -69,7 +69,7 @@ export function RegisterPage() {
           error={passwordError}
           hint={copy.auth.passwordHint}
         />
-        <Button type="submit" variant="primary" size="comfort" className="w-full" disabled={register.isPending}>
+        <Button type="submit" variant="primary" size="comfort" className="w-full" loading={register.isPending}>
           {copy.auth.createAccount}
         </Button>
       </form>

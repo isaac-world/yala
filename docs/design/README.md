@@ -10,8 +10,8 @@ The direction is Quiet Iris. Dusk Plum is the second theme, so a switch can be c
 - Surfaces are neutral. One accent does the work. A color means a role: accent, success, warning, danger, info, or a log type.
 - Dark mode has its own values. It is not the light palette inverted.
 - Status is a word as well as a color. Today is an accent ring, not a filled day.
-- Motion is short, at most 500ms, and eased. It shows where something came from. `prefers-reduced-motion` turns it off.
-- Loading is a skeleton. The page background is set before JavaScript paints, so there is no white flash.
+- Motion is short, at most 500ms, and eased. It shows where something came from. `prefers-reduced-motion` turns it off. The continuous skeleton and top progress pulse is the exception: it uses `motion.pulse` (1.4s) so the shimmer stays calm; reduce motion still disables it.
+- Loading is a delayed skeleton (and a delayed top progress bar for in-flight fetches and mutations). Fast responses never flash. Paging or changing period keeps the previous data in place, subtly dimmed, when the track scope is the same. Switching track scope does not keep another track's data. The page background is set before JavaScript paints, so there is no white flash. Top-level route changes fade in lightly; nested `/types/:trackId` selection does not.
 - Empty and error copy says what is going on and what to do.
 - Text at 200% reflows. It does not clip.
 - Touch targets are at least 44px and have a visible label.

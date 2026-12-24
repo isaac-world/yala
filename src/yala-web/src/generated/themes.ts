@@ -24,6 +24,16 @@ export const logTypes = [
 
 export const dayDotsMax = 3
 
+export const motionMs = {
+  fast: 150,
+  base: 250,
+  slow: 400,
+  hero: 500,
+  delay: 180,
+  linger: 300,
+  pulse: 1400,
+} as const
+
 export const modes = ['light', 'dark', 'system'] as const
 
 export type ThemeId = (typeof themes)[number]['id']
