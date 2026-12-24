@@ -11,6 +11,7 @@ import {
   lastLoggedLine,
   periodHeading,
   periodRef,
+  relativeAgeText,
 } from './format.ts'
 
 test('formatDaysSince says today, yesterday, or a number of days ago', () => {
@@ -22,6 +23,10 @@ test('formatDaysSince says today, yesterday, or a number of days ago', () => {
   expect(daysSinceSentence(0)).toBe('Today')
   expect(daysSinceSentence(1)).toBe('Yesterday')
   expect(daysSinceSentence(42)).toBe('42 days ago')
+  expect(relativeAgeText(null)).toBeNull()
+  expect(relativeAgeText(0)).toBe('Today')
+  expect(relativeAgeText(1)).toBe('Yesterday')
+  expect(relativeAgeText(11)).toBe('11d ago')
 })
 
 test('formatLastDate keeps the calendar day', () => {

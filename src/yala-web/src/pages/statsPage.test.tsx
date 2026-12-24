@@ -194,6 +194,10 @@ function populatedWorld(): World {
   }
 }
 
+function listRow(name: string) {
+  return screen.getByRole('row', { name })
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 24, 12, 0, 0))
@@ -204,12 +208,12 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test('shows counts, days since, and hides streaks when the log type turns them off', async () => {
+test('shows counts, last logged, and hides streaks when the log type turns them off', async () => {
   const calls = boot(populatedWorld())
   renderAt('/stats')
 
   expect(await screen.findByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
-  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
   const statsCall = calls.find((call) => call.path === '/api/v1/stats')
   expect(statsCall?.search.get('today')).toBe('2026-11-24')
   expect(statsCall?.search.get('period')).toBe('month')
@@ -218,27 +222,29 @@ test('shows counts, days since, and hides streaks when the log type turns them o
 
   expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByText('this month')).toBeInTheDocument()
+  expect(screen.queryByRole('columnheader', { name: /Track/ })).not.toBeInTheDocument()
 
-  const run = screen.getByRole('listitem', { name: 'Run' })
-  expect(within(run).getByText('8')).toHaveClass('text-stat-number', 'tabular-nums')
-  expect(within(run).getByText(`${formatLastDate('2026-11-24')} · Today`)).toBeInTheDocument()
+  const run = listRow('Run')
+  expect(within(run).getByText('8')).toHaveClass('tabular-nums')
+  expect(within(run).getByText('8')).not.toHaveClass('text-stat-number')
+  expect(within(run).getByText(formatLastDate('2026-11-24')!)).toBeInTheDocument()
+  expect(within(run).getByText('Today')).toHaveClass('text-accent', 'font-semibold')
   expect(within(run).getByText('5 / 12')).toBeInTheDocument()
   expect(within(run).getByText('Current streak 5, longest streak 12')).toBeInTheDocument()
   expect(run.querySelector('[data-color="sage"]')).toBeNull()
-  expect(within(run).getByRole('heading', { name: 'Run' })).toBeInTheDocument()
 
-  const filter = screen.getByRole('listitem', { name: 'Filter changed' })
-  expect(within(filter).getByText('42')).toHaveClass('text-stat-number', 'tabular-nums')
-  expect(within(filter).getByText('days ago')).toBeInTheDocument()
-  expect(within(filter).getByText('42').parentElement).toContainElement(within(filter).getByText('days ago'))
-  expect(within(filter).getByText(`${formatLastDate('2026-10-13')} · 1 entry`)).toBeInTheDocument()
+  const filter = listRow('Filter changed')
+  expect(within(filter).getByText('1')).toHaveClass('tabular-nums')
+  expect(within(filter).queryByText('days ago')).not.toBeInTheDocument()
+  expect(within(filter).getByText(formatLastDate('2026-10-13')!)).toBeInTheDocument()
+  expect(within(filter).getByText('42d ago')).toBeInTheDocument()
   expect(within(filter).queryByText(/Current streak/)).not.toBeInTheDocument()
   expect(within(filter).getByText('No streak')).toBeInTheDocument()
   expect(within(filter).getByText('—')).toBeInTheDocument()
   expect(filter.querySelector('[data-color="slate"]')).toHaveAttribute('style', expect.stringContaining('--yala-color-log-slate'))
   expect(screen.queryByText('1 entry this month')).not.toBeInTheDocument()
 
-  const meds = screen.getByRole('listitem', { name: 'Meds' })
+  const meds = listRow('Meds')
   expect(within(meds).getByText('Not logged yet')).toBeInTheDocument()
   expect(within(meds).getByText('0 / 0')).toBeInTheDocument()
   expect(meds.querySelector('[data-color="amber"]')).toHaveAttribute('style', expect.stringContaining('--yala-color-log-amber'))
@@ -246,15 +252,15 @@ test('shows counts, days since, and hides streaks when the log type turns them o
 
   fireEvent.click(screen.getByRole('radio', { name: 'Year' }))
   expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument()
-  await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('20')).toBeInTheDocument())
+  await waitFor(() => expect(within(listRow('Run')).getByText('20')).toBeInTheDocument())
   expect(screen.getByRole('button', { name: 'Previous year' })).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('radio', { name: 'All time' }))
   expect(await screen.findByRole('heading', { name: 'All time' })).toBeInTheDocument()
-  await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('30')).toBeInTheDocument())
+  await waitFor(() => expect(within(listRow('Run')).getByText('30')).toBeInTheDocument())
   expect(screen.queryByRole('button', { name: /Previous/ })).not.toBeInTheDocument()
   expect(screen.getByText('in all')).toBeInTheDocument()
-  expect(within(screen.getByRole('listitem', { name: 'Filter changed' })).getByText(`${formatLastDate('2026-10-13')} · 2 entries`)).toBeInTheDocument()
+  expect(within(listRow('Filter changed')).getByText('2')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
   const previous = await screen.findByRole('button', { name: 'Previous month' })
@@ -272,23 +278,21 @@ test('shows counts, days since, and hides streaks when the log type turns them o
   fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'My Track' }))
   expect(await screen.findByRole('heading', { name: 'No log types yet' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Log types' })).toHaveAttribute('href', `/types/${healthId}`)
-  expect(screen.queryByRole('listitem', { name: 'Run' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('row', { name: 'Run' })).not.toBeInTheDocument()
 })
 
-test('groups every track under All and keeps the period controls', async () => {
+test('groups every track under All with a Track column and keeps the period controls', async () => {
   localStorage.setItem(trackSelectionStorageKey, allTracksChoice)
   resetTrackSelectionForTests()
   const calls = boot(populatedWorld())
   renderAt('/stats')
 
-  const mineGroup = await screen.findByRole('region', { name: 'My Track' })
-  const healthGroup = screen.getByRole('region', { name: 'Health' })
-  expect(within(mineGroup).getByRole('listitem', { name: 'Run' })).toBeInTheDocument()
-  expect(within(healthGroup).getByRole('listitem', { name: 'Walk' })).toBeInTheDocument()
-  expect(within(mineGroup).getAllByRole('listitem')).toHaveLength(1)
-  expect(within(healthGroup).getAllByRole('listitem')).toHaveLength(1)
-  expect(screen.getAllByText('Last')).toHaveLength(1)
-  expect(screen.getAllByText('Streak')).toHaveLength(1)
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
+  expect(listRow('Walk')).toBeInTheDocument()
+  expect(within(listRow('Run')).getByText('My Track')).toBeInTheDocument()
+  expect(within(listRow('Walk')).getByText('Health')).toBeInTheDocument()
+  expect(screen.getByRole('columnheader', { name: /Track/ })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'My Track' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: /total/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Track, All' })).toBeInTheDocument()
   const statsCall = calls.find((call) => call.path === '/api/v1/stats')
@@ -315,15 +319,59 @@ test('shows two checked tracks together and sends both ids', async () => {
   renderAt('/stats')
 
   expect(await screen.findByRole('button', { name: 'Track, 2 tracks' })).toBeInTheDocument()
-  const mineGroup = await screen.findByRole('region', { name: 'My Track' })
-  const healthGroup = screen.getByRole('region', { name: 'Health' })
-  expect(within(mineGroup).getByRole('listitem', { name: 'Run' })).toBeInTheDocument()
-  expect(within(healthGroup).getByRole('listitem', { name: 'Walk' })).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
+  expect(listRow('Walk')).toBeInTheDocument()
+  expect(within(listRow('Run')).getByText('My Track')).toBeInTheDocument()
+  expect(within(listRow('Walk')).getByText('Health')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: /total/i })).not.toBeInTheDocument()
   await waitFor(() => {
     const statsCall = calls.find((call) => call.path === '/api/v1/stats')
     expect(statsCall?.search.getAll('trackId')).toEqual([mine, healthId])
   })
+})
+
+test('filters list and grid rows and clears an empty match', async () => {
+  boot(populatedWorld())
+  renderAt('/stats')
+
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
+  const filter = screen.getByPlaceholderText('Filter types…')
+  fireEvent.change(filter, { target: { value: 'med' } })
+  expect(screen.getByRole('row', { name: 'Meds' })).toBeInTheDocument()
+  expect(screen.queryByRole('row', { name: 'Run' })).not.toBeInTheDocument()
+
+  fireEvent.change(filter, { target: { value: 'zzz' } })
+  expect(screen.getByText('No matching log types')).toBeInTheDocument()
+  fireEvent.click(screen.getAllByRole('button', { name: 'Clear filter' })[0]!)
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
+  expect(filter).toHaveValue('')
+
+  fireEvent.change(filter, { target: { value: 'Filter' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Grid view' }))
+  expect(screen.getByRole('listitem', { name: 'Filter changed' })).toBeInTheDocument()
+  expect(screen.queryByRole('listitem', { name: 'Run' })).not.toBeInTheDocument()
+})
+
+test('sorts list columns from the header buttons', async () => {
+  boot(populatedWorld())
+  renderAt('/stats')
+
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
+  let rows = screen.getAllByRole('row').filter((row) => row.querySelector('th[scope="row"]'))
+  expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['Filter changed', 'Meds', 'Run'])
+
+  fireEvent.click(screen.getByRole('button', { name: /^Type/ }))
+  rows = screen.getAllByRole('row').filter((row) => row.querySelector('th[scope="row"]'))
+  expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['Run', 'Meds', 'Filter changed'])
+  expect(screen.getByRole('columnheader', { name: /^Type/ })).toHaveAttribute('aria-sort', 'descending')
+
+  fireEvent.click(screen.getByRole('button', { name: /^Entries/ }))
+  rows = screen.getAllByRole('row').filter((row) => row.querySelector('th[scope="row"]'))
+  expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['Meds', 'Filter changed', 'Run'])
+
+  fireEvent.click(screen.getByRole('button', { name: /^Last logged/ }))
+  rows = screen.getAllByRole('row').filter((row) => row.querySelector('th[scope="row"]'))
+  expect(rows.at(-1)?.getAttribute('aria-label')).toBe('Meds')
 })
 
 test('sends the local calendar day when UTC has already moved on', async () => {
@@ -385,14 +433,14 @@ test('says what to do when stats cannot be loaded', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Stats are unavailable.')
   world.failStats = false
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
 })
 
 test('switches List and Grid and remembers the choice', async () => {
   boot(populatedWorld())
   const view = renderAt('/stats')
 
-  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'false')
 
@@ -417,7 +465,7 @@ test('switches List and Grid and remembers the choice', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'List view' }))
   expect(localStorage.getItem(statsLayoutStorageKey)).toBe('list')
-  expect(within(screen.getByRole('listitem', { name: 'Run' })).getByText('5 / 12')).toBeInTheDocument()
+  expect(within(listRow('Run')).getByText('5 / 12')).toBeInTheDocument()
 })
 
 test('keeps List when layout storage cannot be read', async () => {
@@ -430,6 +478,19 @@ test('keeps List when layout storage cannot be read', async () => {
   })
   boot(populatedWorld())
   renderAt('/stats')
-  expect(await screen.findByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: 'Run' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('keeps track headers in Grid when several tracks are shown', async () => {
+  localStorage.setItem(trackSelectionStorageKey, allTracksChoice)
+  localStorage.setItem(statsLayoutStorageKey, 'grid')
+  resetTrackSelectionForTests()
+  boot(populatedWorld())
+  renderAt('/stats')
+
+  const mineGroup = await screen.findByRole('region', { name: 'My Track' })
+  const healthGroup = screen.getByRole('region', { name: 'Health' })
+  expect(within(mineGroup).getByRole('listitem', { name: 'Run' })).toBeInTheDocument()
+  expect(within(healthGroup).getByRole('listitem', { name: 'Walk' })).toBeInTheDocument()
 })

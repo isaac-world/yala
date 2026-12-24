@@ -15,23 +15,34 @@ import {
   countLine,
   countScope,
   formatDaysSince,
+  formatLastDate,
   formatStreakPair,
   lastLoggedLine,
   periodHeading,
   periodRef,
+  relativeAgeText,
 } from '../stats/format.ts'
 import { useStats } from '../stats/hooks.ts'
 import { readStatsLayout, writeStatsLayout, type StatsLayout } from '../stats/layout.ts'
+import {
+  defaultStatsSortKey,
+  filterStatsItems,
+  sortStatsItems,
+  type StatsSortDirection,
+  type StatsSortKey,
+} from '../stats/list.ts'
 import { useTracks } from '../tracks/hooks.ts'
 import { resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*20)] flex-col gap-3'
-const listGridClass =
-  'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 md:grid-cols-[minmax(min-content,1.4fr)_auto_minmax(min-content,1fr)_auto]'
 const segmentClass =
   'flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-3 text-label transition-colors duration-fast ease-emphasis hover:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent'
 const toggleClass =
   'inline-flex min-h-touch min-w-touch items-center justify-center rounded-sm text-ink transition-colors duration-fast ease-emphasis hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+const fieldClass =
+  'min-h-touch w-full min-w-0 rounded-md border border-line bg-surface-1 px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+const sortHeaderClass =
+  'inline-flex min-h-touch items-center gap-1 rounded-sm px-1 text-label text-muted transition-colors duration-fast ease-emphasis hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 const periodLabels: Record<StatsPeriod, string> = {
   month: copy.stats.month,
@@ -42,6 +53,8 @@ const periodLabels: Record<StatsPeriod, string> = {
 export function StatsPage() {
   const todayIso = formatIso(localToday())
   const headingId = useId()
+  const filterId = useId()
+  const sortId = useId()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
   const choice = useTrackSelection((state) => state.choice)
@@ -49,6 +62,9 @@ export function StatsPage() {
   const grouped = view.mode === 'all' || view.mode === 'tracks'
   const [period, setPeriod] = useState<StatsPeriod>('month')
   const [layout, setLayout] = useState<StatsLayout>(readStatsLayout)
+  const [filterQuery, setFilterQuery] = useState('')
+  const [sortKey, setSortKey] = useState<StatsSortKey | null>(null)
+  const [sortDirection, setSortDirection] = useState<StatsSortDirection>('asc')
   const [visible, setVisible] = useState(() => {
     const now = localToday()
     return { year: now.year, month: now.month }
@@ -62,7 +78,10 @@ export function StatsPage() {
   const wantsStats = active && logTypeCount > 0 && entryCount > 0
   const statsQuery = useStats(wantsStats ? scope : '', period, ref, todayIso)
   const cards = statsQuery.data?.logTypes ?? []
-  const groups = grouped ? groupByTrack(cards) : []
+  const activeSortKey = effectiveSortKey(sortKey ?? defaultStatsSortKey(grouped), grouped)
+  const filtered = filterStatsItems(cards, filterQuery)
+  const sorted = sortStatsItems(filtered, activeSortKey, sortDirection)
+  const groups = grouped ? groupByTrack(sorted) : []
   const tracksLoading = tracksQuery.isLoading
   const statsLoading = wantsStats && statsQuery.isLoading
   const loading = tracksLoading || statsLoading
@@ -73,12 +92,14 @@ export function StatsPage() {
   const statsSaysNoTypes = wantsStats && statsQuery.isSuccess && cards.length === 0
   const noTypes = active && !tracksLoading && !tracksQuery.isError && (logTypeCount === 0 || statsSaysNoTypes)
   const noEntries = active && !noTypes && !tracksLoading && !tracksQuery.isError && entryCount === 0
-  const showCards =
+  const hasStats =
     !loading &&
     !loadError &&
     wantsStats &&
     (statsQuery.isSuccess || statsQuery.isPlaceholderData) &&
     cards.length > 0
+  const showCards = hasStats && sorted.length > 0
+  const showFilterEmpty = hasStats && sorted.length === 0
   const cardsClass = `transition-opacity duration-fast ease-emphasis ${dimmed ? 'opacity-60' : 'opacity-100'}`
   const heading = periodHeading(period, visible.year, visible.month)
   const previousLabel = period === 'year' ? copy.stats.previousYear : copy.stats.previousMonth
@@ -98,6 +119,21 @@ export function StatsPage() {
   function chooseLayout(next: StatsLayout) {
     setLayout(next)
     writeStatsLayout(next)
+  }
+
+  function chooseSort(next: StatsSortKey) {
+    const key = effectiveSortKey(next, grouped)
+    if (key === activeSortKey) {
+      setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'))
+      return
+    }
+    setSortKey(key)
+    setSortDirection('asc')
+  }
+
+  function setSort(next: StatsSortKey, direction: StatsSortDirection) {
+    setSortKey(effectiveSortKey(next, grouped))
+    setSortDirection(direction)
   }
 
   return (
@@ -167,8 +203,35 @@ export function StatsPage() {
           </button>
         </div>
       </div>
-      {showCards ? <p className="text-small text-muted">{countScope(period)}</p> : null}
-      {showSkeleton ? <StatsSkeleton layout={layout} /> : null}
+      {hasStats ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-small text-muted">{countScope(period)}</p>
+          <div className="relative ms-auto min-w-0 flex-1 basis-[calc(var(--spacing-14)*6)] sm:max-w-[calc(var(--spacing-14)*8)]">
+            <label htmlFor={filterId} className="sr-only">
+              {copy.stats.filterTypes}
+            </label>
+            <input
+              id={filterId}
+              type="search"
+              value={filterQuery}
+              onChange={(event) => setFilterQuery(event.target.value)}
+              placeholder={copy.stats.filterTypes}
+              className={`${fieldClass} ${filterQuery ? 'pe-[calc(var(--spacing-touch)+var(--spacing-1))]' : ''}`}
+            />
+            {filterQuery ? (
+              <Button
+                variant="quiet"
+                aria-label={copy.stats.clearFilter}
+                onClick={() => setFilterQuery('')}
+                className="absolute inset-y-0 end-0 px-3"
+              >
+                ×
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {showSkeleton ? <StatsSkeleton layout={layout} grouped={grouped} /> : null}
       {!loading && loadError ? (
         <>
           <Alert tone="danger">{authErrorMessage(loadError)}</Alert>
@@ -210,6 +273,14 @@ export function StatsPage() {
           }
         />
       ) : null}
+      {showFilterEmpty ? (
+        <div className={`flex flex-wrap items-center gap-2 ${cardsClass}`}>
+          <p className="text-body text-muted">{copy.stats.noMatchingTypes}</p>
+          <Button variant="quiet" onClick={() => setFilterQuery('')}>
+            {copy.stats.clearFilter}
+          </Button>
+        </div>
+      ) : null}
       {showCards && grouped && layout === 'grid' ? (
         <div className={`flex flex-col gap-3 ${cardsClass}`}>
           {groups.map((group) => (
@@ -217,40 +288,39 @@ export function StatsPage() {
               <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-h3 text-h-3 text-ink">
                 {group.trackName}
               </h2>
-              <StatCollection items={group.items} layout={layout} heading="h3" labelledBy={headingId} />
+              <StatCollection items={group.items} heading="h3" labelledBy={headingId} />
             </section>
           ))}
         </div>
       ) : null}
-      {showCards && grouped && layout === 'list' ? (
-        <div className={`${listGridClass} ${cardsClass}`}>
-          <ListColumnHeader />
-          {groups.map((group) => (
-            <section
-              key={group.trackId}
-              aria-labelledby={`track-${group.trackId}`}
-              className="col-span-3 grid min-w-0 grid-cols-subgrid md:col-span-4"
-            >
-              <h2
-                id={`track-${group.trackId}`}
-                className="col-span-3 min-w-0 break-words pt-2 text-h3 text-h-3 text-ink md:col-span-4"
-              >
-                {group.trackName}
-              </h2>
-              {group.items.map((item) => (
-                <StatListRow key={item.id} item={item} heading="h3" />
-              ))}
-            </section>
-          ))}
-        </div>
-      ) : null}
-      {showCards && !grouped ? (
+      {showCards && layout === 'list' ? (
         <div className={cardsClass}>
-          <StatCollection items={cards} layout={layout} heading="h2" labelledBy={headingId} />
+          <StatListTable
+            items={sorted}
+            grouped={grouped}
+            sortKey={activeSortKey}
+            sortDirection={sortDirection}
+            sortId={sortId}
+            labelledBy={headingId}
+            onSort={chooseSort}
+            onSetSort={setSort}
+          />
+        </div>
+      ) : null}
+      {showCards && !grouped && layout === 'grid' ? (
+        <div className={cardsClass}>
+          <StatCollection items={sorted} heading="h2" labelledBy={headingId} />
         </div>
       ) : null}
     </section>
   )
+}
+
+function effectiveSortKey(key: StatsSortKey, grouped: boolean): StatsSortKey {
+  if (key === 'track' && !grouped) {
+    return 'type'
+  }
+  return key
 }
 
 function groupByTrack(items: readonly StatsLogType[]) {
@@ -270,50 +340,207 @@ function groupByTrack(items: readonly StatsLogType[]) {
 
 function StatCollection({
   items,
-  layout,
   heading,
   labelledBy,
 }: {
   items: readonly StatsLogType[]
-  layout: StatsLayout
   heading: 'h2' | 'h3'
   labelledBy: string
 }) {
-  if (layout === 'grid') {
-    return (
-      <ul
-        aria-labelledby={labelledBy}
-        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2"
-      >
-        {items.map((item) => (
-          <StatGridCard key={item.id} item={item} heading={heading} />
-        ))}
-      </ul>
-    )
-  }
   return (
-    <div className={listGridClass}>
-      <ListColumnHeader />
-      <ul aria-labelledby={labelledBy} className="contents">
-        {items.map((item) => (
-          <StatListRow key={item.id} item={item} heading={heading} />
-        ))}
-      </ul>
+    <ul
+      aria-labelledby={labelledBy}
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2"
+    >
+      {items.map((item) => (
+        <StatGridCard key={item.id} item={item} heading={heading} />
+      ))}
+    </ul>
+  )
+}
+
+function StatListTable({
+  items,
+  grouped,
+  sortKey,
+  sortDirection,
+  sortId,
+  labelledBy,
+  onSort,
+  onSetSort,
+}: {
+  items: readonly StatsLogType[]
+  grouped: boolean
+  sortKey: StatsSortKey
+  sortDirection: StatsSortDirection
+  sortId: string
+  labelledBy: string
+  onSort: (key: StatsSortKey) => void
+  onSetSort: (key: StatsSortKey, direction: StatsSortDirection) => void
+}) {
+  const columns = listColumns(grouped)
+
+  return (
+    <div className="overflow-hidden rounded-md border border-line bg-surface-1">
+      <div className="flex min-h-touch items-center gap-2 border-b border-line px-3 py-1 md:hidden">
+        <label htmlFor={sortId} className="shrink-0 text-label text-muted">
+          {copy.stats.sortBy}
+        </label>
+        <select
+          id={sortId}
+          className={fieldClass}
+          value={`${sortKey}:${sortDirection}`}
+          onChange={(event) => {
+            const [key, direction] = event.target.value.split(':') as [StatsSortKey, StatsSortDirection]
+            onSetSort(key, direction)
+          }}
+        >
+          {columns.flatMap((column) => [
+            <option key={`${column.key}-asc`} value={`${column.key}:asc`}>
+              {column.label} ↑
+            </option>,
+            <option key={`${column.key}-desc`} value={`${column.key}:desc`}>
+              {column.label} ↓
+            </option>,
+          ])}
+        </select>
+      </div>
+      <table className="w-full min-w-0 border-collapse text-start" aria-labelledby={labelledBy}>
+        <thead className="hidden md:table-header-group">
+          <tr className="border-b border-line">
+            {columns.map((column) => (
+              <th
+                key={column.key}
+                scope="col"
+                aria-sort={sortKey === column.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
+                className={`px-3 ${column.align === 'end' ? 'text-end' : 'text-start'}`}
+              >
+                <button type="button" className={sortHeaderClass} onClick={() => onSort(column.key)}>
+                  <span>{column.label}</span>
+                  <SortCaret active={sortKey === column.key} direction={sortDirection} />
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <StatListRow key={item.id} item={item} grouped={grouped} />
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
 
-function ListColumnHeader() {
+function listColumns(grouped: boolean): { key: StatsSortKey; label: string; align: 'start' | 'end' }[] {
+  const columns: { key: StatsSortKey; label: string; align: 'start' | 'end' }[] = [
+    { key: 'type', label: copy.stats.columnType, align: 'start' },
+  ]
+  if (grouped) {
+    columns.push({ key: 'track', label: copy.stats.columnTrack, align: 'start' })
+  }
+  columns.push(
+    { key: 'entries', label: copy.stats.columnEntries, align: 'end' },
+    { key: 'last', label: copy.stats.lastLogged, align: 'start' },
+    { key: 'streak', label: copy.stats.streak, align: 'end' },
+  )
+  return columns
+}
+
+function SortCaret({ active, direction }: { active: boolean; direction: StatsSortDirection }) {
+  if (!active) {
+    return <span aria-hidden="true" className="text-tertiary opacity-0">{'↑'}</span>
+  }
   return (
-    <div
-      className="hidden px-1 pb-1 text-label text-muted md:col-span-4 md:grid md:grid-cols-subgrid"
-      aria-hidden="true"
-    >
-      <span />
-      <span />
-      <span className="md:ps-3">{copy.stats.last}</span>
-      <span className="text-end">{copy.stats.streak}</span>
+    <span aria-hidden="true" className="text-ink">
+      {direction === 'asc' ? '↑' : '↓'}
+    </span>
+  )
+}
+
+function TypeCell({ item }: { item: StatsLogType }) {
+  const icon = item.iconKind === 'none' ? null : item.iconValue
+  const showSwatch = item.iconKind !== 'emoji'
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="inline-flex size-icon shrink-0 items-center justify-center" aria-hidden="true">
+        {showSwatch ? <LogTypeSwatch color={item.color} /> : null}
+        {!showSwatch && icon ? <span>{icon}</span> : null}
+      </span>
+      <span className="min-w-0 truncate text-body text-ink">{item.name}</span>
     </div>
+  )
+}
+
+function LastLoggedCell({ item }: { item: StatsLogType }) {
+  const date = formatLastDate(item.lastDate)
+  if (!date) {
+    return <span className="text-small text-muted">{copy.stats.notLogged}</span>
+  }
+  const age = relativeAgeText(item.daysSinceLast)
+  const today = item.daysSinceLast === 0
+  return (
+    <span className="min-w-0 truncate text-small text-muted">
+      <span className="text-ink">{date}</span>
+      {age ? (
+        <>
+          {' · '}
+          <span className={today ? 'font-semibold text-accent' : undefined}>{age}</span>
+        </>
+      ) : null}
+    </span>
+  )
+}
+
+function StatListRow({ item, grouped }: { item: StatsLogType; grouped: boolean }) {
+  const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
+  const streakLabel =
+    item.trackStreaks && item.currentStreak !== null && item.longestStreak !== null
+      ? copy.stats.streakSummary(item.currentStreak, item.longestStreak)
+      : copy.stats.noStreak
+  const mobileGrid = grouped
+    ? 'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:grid-rows-2'
+    : 'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:grid-rows-2'
+
+  return (
+    <tr
+      aria-label={item.name}
+      className={`${mobileGrid} max-md:min-h-touch max-md:items-center max-md:gap-x-2 max-md:gap-y-1 max-md:px-3 max-md:py-2 border-b border-line last:border-b-0 md:table-row md:h-12`}
+    >
+      <th scope="row" className="min-w-0 text-start font-normal max-md:col-start-1 max-md:row-start-1 md:table-cell md:truncate md:px-3">
+        <TypeCell item={item} />
+      </th>
+      {grouped ? (
+        <td className="min-w-0 max-md:col-start-2 max-md:row-start-1 md:table-cell md:truncate md:px-3">
+          <TrackBadge name={item.trackName} />
+        </td>
+      ) : null}
+      <td
+        className={`text-end text-body tabular-nums text-ink max-md:row-start-1 md:table-cell md:px-3 md:text-small ${grouped ? 'max-md:col-start-3' : 'max-md:col-start-2'}`}
+      >
+        {item.count}
+      </td>
+      <td
+        className={`min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-[calc(var(--spacing-icon)+var(--spacing-2))] md:table-cell md:truncate md:px-3 md:ps-3 ${grouped ? 'max-md:col-span-2' : ''}`}
+      >
+        <LastLoggedCell item={item} />
+      </td>
+      <td
+        className={`text-end text-small tabular-nums text-ink max-md:row-start-2 md:table-cell md:px-3 ${grouped ? 'max-md:col-start-3' : 'max-md:col-start-2'}`}
+      >
+        <span className="sr-only">{streakLabel}</span>
+        <span aria-hidden="true">{streak}</span>
+      </td>
+    </tr>
+  )
+}
+
+function TrackBadge({ name }: { name: string }) {
+  return (
+    <span className="inline-block max-w-full truncate rounded-sm bg-surface-2 px-2 py-0.5 text-label text-muted">
+      {name}
+    </span>
   )
 }
 
@@ -376,41 +603,6 @@ function detailLine(item: StatsLogType, includeStreak: boolean) {
   return `${last} · ${formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)}`
 }
 
-function StatListRow({ item, heading }: { item: StatsLogType; heading: 'h2' | 'h3' }) {
-  const headingId = `stat-${item.id}`
-  const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
-  const last = item.trackStreaks
-    ? lastLoggedLine(item.lastDate, item.daysSinceLast)
-    : item.lastDate
-      ? lastLoggedLine(item.lastDate, null)
-      : copy.stats.notLogged
-  const mutedCount = item.trackStreaks ? null : countLine(item.count)
-  const streakLabel =
-    item.trackStreaks && item.currentStreak !== null && item.longestStreak !== null
-      ? copy.stats.streakSummary(item.currentStreak, item.longestStreak)
-      : copy.stats.noStreak
-
-  return (
-    <li
-      aria-labelledby={headingId}
-      className="col-span-3 grid min-h-touch min-w-0 grid-cols-subgrid items-center gap-y-1 border-b border-line px-1 py-2 md:col-span-4"
-    >
-      <TypeName item={item} heading={heading} className="col-span-3 md:col-span-1" />
-      <div className="min-w-0 justify-self-end">
-        <HeroFigure item={item} />
-      </div>
-      <p className="min-w-0 break-words text-small text-muted md:ps-3">
-        {last}
-        {mutedCount ? ` · ${mutedCount}` : ''}
-      </p>
-      <p className="text-end text-small tabular-nums text-ink">
-        <span className="sr-only">{streakLabel}</span>
-        <span aria-hidden="true">{streak}</span>
-      </p>
-    </li>
-  )
-}
-
 function StatGridCard({ item, heading }: { item: StatsLogType; heading: 'h2' | 'h3' }) {
   const headingId = `stat-${item.id}`
   const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
@@ -470,7 +662,7 @@ function LayoutIcon({ name }: { name: StatsLayout }) {
   )
 }
 
-function StatsSkeleton({ layout }: { layout: StatsLayout }) {
+function StatsSkeleton({ layout, grouped }: { layout: StatsLayout; grouped: boolean }) {
   return (
     <>
       <p className="sr-only" role="status">
@@ -483,10 +675,28 @@ function StatsSkeleton({ layout }: { layout: StatsLayout }) {
           <Skeleton className="h-14 w-full" />
         </div>
       ) : (
-        <div className="flex flex-col gap-2" aria-hidden="true">
-          <Skeleton className="h-touch w-full" />
-          <Skeleton className="h-touch w-full" />
-          <Skeleton className="h-touch w-full" />
+        <div className="overflow-hidden rounded-md border border-line bg-surface-1" aria-hidden="true">
+          <div className="hidden h-12 items-center gap-3 border-b border-line px-3 md:flex">
+            <Skeleton className="h-3 w-[calc(var(--spacing-10)*3)]" />
+            {grouped ? <Skeleton className="h-3 w-[calc(var(--spacing-10)*2)]" /> : null}
+            <Skeleton className="ms-auto h-3 w-8" />
+            <Skeleton className="h-3 w-[calc(var(--spacing-10)*4)]" />
+            <Skeleton className="ms-auto h-3 w-8" />
+          </div>
+          <div className="flex min-h-touch flex-col justify-center gap-1 border-b border-line px-3 py-2 md:h-12 md:flex-row md:items-center md:gap-3 md:py-0">
+            <Skeleton className="h-4 w-[calc(var(--spacing-10)*5)]" />
+            {grouped ? <Skeleton className="h-4 w-[calc(var(--spacing-10)*3)]" /> : null}
+            <Skeleton className="h-4 w-6 md:ms-auto" />
+            <Skeleton className="h-4 w-[calc(var(--spacing-10)*6)]" />
+            <Skeleton className="h-4 w-8 md:ms-auto" />
+          </div>
+          <div className="flex min-h-touch flex-col justify-center gap-1 px-3 py-2 md:h-12 md:flex-row md:items-center md:gap-3 md:py-0">
+            <Skeleton className="h-4 w-[calc(var(--spacing-10)*4)]" />
+            {grouped ? <Skeleton className="h-4 w-[calc(var(--spacing-10)*2)]" /> : null}
+            <Skeleton className="h-4 w-6 md:ms-auto" />
+            <Skeleton className="h-4 w-[calc(var(--spacing-10)*5)]" />
+            <Skeleton className="h-4 w-8 md:ms-auto" />
+          </div>
         </div>
       )}
     </>
