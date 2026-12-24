@@ -100,17 +100,14 @@ export function AppShell() {
           <ServerStatus />
         </div>
       </aside>
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <TopProgressBar />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar />
         <div className="relative z-10 ps-4 pe-4 lg:hidden">
           <ServerStatus />
         </div>
-        <main className="min-h-0 flex-1 overflow-auto ps-4 pe-4 py-3 lg:ps-8 lg:pe-8 lg:py-8">
-          <div
-            key={segment}
-            className="animate-route-in"
-          >
+        <main className="relative min-h-0 flex-1 overflow-auto ps-4 pe-4 py-3 lg:ps-8 lg:pe-8 lg:py-8">
+          <TopProgressBar />
+          <div key={segment} className="animate-route-in">
             <Outlet />
           </div>
         </main>
