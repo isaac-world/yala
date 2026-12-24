@@ -4,7 +4,7 @@ Part of the [project instructions](../../AGENTS.md). How Yala is built. Product 
 
 ## Backend
 
-Code rule 1 keeps these layer references (§6.1).
+Code rule 1 keeps these layer references.
 
 - .NET 10. Clean Architecture: Domain, Application, Infrastructure, Api.
 - Minimal API endpoints under `/api/v1`. `GET /health` returns `{ "status": "ok" }`.

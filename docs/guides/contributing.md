@@ -51,7 +51,7 @@ Labels used on issues:
 
 ## Code rules
 
-1. Keep the Clean Architecture references in [§6.1](../architecture/stack.md#backend). Domain never references Infrastructure. Application never references Api.
+1. Keep the Clean Architecture references in [stack.md#backend](../architecture/stack.md#backend). Domain never references Infrastructure. Application never references Api.
 2. No EF Core attributes on domain types. Use configuration classes in Infrastructure.
 3. Records for value objects. Classes for entities.
 4. Use `Result` for business rule failures. Do not throw those as exceptions.
@@ -73,7 +73,7 @@ A feature is done when:
 - [ ] The Reqnroll feature file was written before the implementation, and its scenarios pass
 - [ ] Unit tests pass, and the domain coverage target holds
 - [ ] Integration tests cover a happy path and an error path for each new endpoint
-- [ ] CI is green (backend format, build, and test; web lint, test, and build; Docker image build once the Dockerfile exists)
+- [ ] CI is green (backend format, build, and test; web lint, test, and build; Docker image build)
 - [ ] Docs are updated, including an ADR when the change is architectural
 - [ ] No new compiler warnings
 - [ ] The pull request contains `Closes #N`
