@@ -8,9 +8,9 @@
 
 **Yala** is a small logging app. You tap a day, pick what happened, and optionally add a short note. It shows counts, how many days since the last time, and streaks. It is not a to-do app. There are no tasks, reminders, or due dates.
 
-v1 is the web app plus a self-hosting setup: one container, one SQLite file, one `.env` ([#7](https://github.com/isaac-world/yala/issues/7), [#8](https://github.com/isaac-world/yala/issues/8)). Android ([#9](https://github.com/isaac-world/yala/issues/9)) comes after v1. iOS ([#10](https://github.com/isaac-world/yala/issues/10)) comes after Android. The license is the MIT License. The product name is still open ([#76](https://github.com/isaac-world/yala/issues/76)). Do not close that issue by picking a name. This repository is Yala only. Do not change the Sendify or Lately repositories.
+v1 is the web app plus a self-hosting setup: one container, one SQLite file, one `.env` ([#7](https://github.com/isaac-world/yala/issues/7), [#8](https://github.com/isaac-world/yala/issues/8)). Android ([#9](https://github.com/isaac-world/yala/issues/9)) comes after v1. iOS ([#10](https://github.com/isaac-world/yala/issues/10)) comes after Android. The license is the MIT License. The product name is Yala ([#76](https://github.com/isaac-world/yala/issues/76#issuecomment-8046758970)): domain `yala.day`, package/bundle `day.yala.app`, store title `Yala: Days Since & Daily Log`. This repository is Yala only. Do not change the Sendify or Lately repositories.
 
-What v1 adds, the two roles, and what is out of scope: [Product](docs/product.md). Behaviour: [Requirements](docs/requirements.md). Words used in code: [Domain language](docs/architecture/domain.md). Build order and open questions: [Roadmap](docs/roadmap.md).
+What v1 adds, the two roles, and what is out of scope: [Product](docs/product.md). Behaviour: [Requirements](docs/requirements.md). Words used in code: [Domain language](docs/architecture/domain.md). Build order and decided naming: [Roadmap](docs/roadmap.md).
 
 ## Stack
 
@@ -42,9 +42,13 @@ yala/
 │   ├── Yala.Application.Tests/   # Reqnroll feature files
 │   └── Yala.Api.Tests/           # WebApplicationFactory
 ├── docs/
+│   ├── api/
 │   ├── architecture/
 │   ├── design/
-│   └── guides/
+│   ├── guides/
+│   ├── product.md
+│   ├── requirements.md
+│   └── roadmap.md
 ├── docker-compose.yml       # one service, pulls smrsgv/yala
 ├── docker-compose.build.yml # build this checkout
 ├── .env.example

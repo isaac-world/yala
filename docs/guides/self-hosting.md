@@ -16,7 +16,7 @@ Yala should be cheap to run. No paid hosted database and no extra containers.
 - Idle memory target is about 150 MB. Prefer the smaller ASP.NET runtime image and turn server GC off ([#65](https://github.com/isaac-world/yala/issues/65)).
 - Any reverse proxy can provide HTTPS.
 
-The first-start steps, the proxy examples, and the backup steps are in `docs/guides/self-hosting.md`. They are [Install](#install), [HTTPS](#https), and [Backup and restore](#backup-and-restore). The image is `smrsgv/yala` on Docker Hub ([ADR 0005](../architecture/adr-0005-docker-hub-image.md)).
+The first-start steps, the proxy examples, and the backup steps are in [Install](#install), [HTTPS](#https), and [Backup and restore](#backup-and-restore). The image is `smrsgv/yala` on Docker Hub ([ADR 0005](../architecture/adr-0005-docker-hub-image.md)).
 
 ## Requirements
 

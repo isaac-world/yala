@@ -17,7 +17,7 @@ v1 is the web app plus that self-hosting setup ([#7](https://github.com/isaac-wo
 
 This repository is Yala only. Do not change the Sendify or Lately repositories.
 
-The license is the MIT License. The product name is still open ([#76](https://github.com/isaac-world/yala/issues/76)). Do not close that issue by picking a name.
+The license is the MIT License. The product name is Yala ([#76](https://github.com/isaac-world/yala/issues/76#issuecomment-8046758970)): domain `yala.day`, Android package and iOS bundle ID `day.yala.app`, store title `Yala: Days Since & Daily Log`, App Store subtitle `Pick a day, log what happened`, Google Play short description `Pick a day, log what happened. Days since, streaks & notes. Self-hosted privacy.`
 
 Behaviour for v1 is in [Requirements](requirements.md). The words used in code are in [Domain language](architecture/domain.md). The build order is in [Roadmap](roadmap.md).
 

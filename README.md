@@ -4,7 +4,7 @@ Tap a day, pick what happened, and add an optional short note. Yala shows how ma
 
 It is small on purpose. You host it yourself: one container, one SQLite file, one `.env`.
 
-**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log a day or a stretch of days on a month calendar, manage tracks and log types, see stats, and export or import your data. The final name is still open ([#76](https://github.com/isaac-world/yala/issues/76)).
+**Status:** the v1 web app and the self-hosting setup are on `main`. You can register, sign in, log a day or a stretch of days on a month calendar, manage tracks and log types, see stats, and export or import your data. The product name is **Yala** ([#76](https://github.com/isaac-world/yala/issues/76#issuecomment-8046758970)): domain `yala.day`, Android package and iOS bundle ID `day.yala.app`, store title `Yala: Days Since & Daily Log`, App Store subtitle and Play short description start with `Pick a day, log what happened`. The license is MIT.
 
 ## v1
 
