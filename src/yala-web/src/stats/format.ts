@@ -37,6 +37,19 @@ export function daysSinceSentence(days: number | null): string | null {
   return `${formatted.days} ${formatted.unit}`
 }
 
+export function relativeAgeText(days: number | null): string | null {
+  if (days === null) {
+    return null
+  }
+  if (days === 0) {
+    return copy.stats.today
+  }
+  if (days === 1) {
+    return copy.stats.yesterday
+  }
+  return copy.stats.daysAgoCompact(days)
+}
+
 export function formatLastDate(iso: string | null): string | null {
   if (!iso) {
     return null
