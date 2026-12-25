@@ -452,12 +452,30 @@ test('shows previous and next months side by side on a wide desktop', async () =
   renderAt()
 
   expect(await screen.findByRole('heading', { level: 1, name: 'November 2026' })).toBeInTheDocument()
-  expect(await screen.findByRole('heading', { level: 2, name: 'October 2026' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: 'November 2026' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: 'December 2026' })).toBeInTheDocument()
+  const octoberHeading = await screen.findByRole('heading', { level: 2, name: 'October 2026' })
+  const novemberHeading = screen.getByRole('heading', { level: 2, name: 'November 2026' })
+  const decemberHeading = screen.getByRole('heading', { level: 2, name: 'December 2026' })
+  expect(octoberHeading).toHaveClass('text-body', 'text-muted')
+  expect(novemberHeading).toHaveClass('text-h3', 'text-ink')
+  expect(decemberHeading).toHaveClass('text-body', 'text-muted')
   const october = screen.getByRole('grid', { name: 'October 2026' })
   const november = screen.getByRole('grid', { name: 'November 2026' })
   const december = screen.getByRole('grid', { name: 'December 2026' })
+  const octoberCard = october.parentElement
+  const novemberCard = november.parentElement
+  const decemberCard = december.parentElement
+  const trio = octoberCard?.parentElement
+  expect(trio).toHaveClass('items-center')
+  expect(trio?.className).toContain('0.8fr')
+  expect(trio?.className).toContain('1.1fr')
+  expect(octoberCard).toHaveClass('border-line', 'bg-canvas')
+  expect(novemberCard).toHaveClass('border-accent', 'bg-surface-1', 'ring-accent')
+  expect(decemberCard).toHaveClass('border-line', 'bg-canvas')
+  expect(within(october).getByRole('button', { name: /October 15, 2026, Run/ })).toHaveClass('min-h-touch', 'text-small')
+  expect(within(november).getByRole('button', { name: /November 24, 2026, Today, Run/ })).toHaveClass(
+    'min-h-day',
+    'text-body',
+  )
   expect(within(october).getAllByRole('row')).toHaveLength(7)
   expect(within(november).getAllByRole('row')).toHaveLength(7)
   expect(within(december).getAllByRole('row')).toHaveLength(7)
