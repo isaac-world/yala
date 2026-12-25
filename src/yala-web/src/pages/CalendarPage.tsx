@@ -39,12 +39,20 @@ const noTrackIds: string[] = []
 const sectionClass =
   'mx-auto flex w-full max-w-[calc(var(--spacing-14)*8)] flex-col gap-4 xl:max-w-none'
 const dayCellClass =
-  'flex min-h-day w-full min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 font-ui text-body transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-const trioGridClass = 'grid grid-cols-3 items-stretch gap-3'
-const cardBaseClass = 'flex h-full min-w-0 flex-col rounded-lg border p-3'
-const sideCardClass = `${cardBaseClass} border-line bg-canvas`
-const centerCardClass = `${cardBaseClass} border-accent bg-surface-1 ring-1 ring-accent`
-const cardTitleClass = 'mb-2 font-display text-h3 text-h-3'
+  'flex w-full min-w-0 flex-col items-center justify-center rounded-md font-ui transition-colors duration-fast ease-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+const dayCellCenterClass = `${dayCellClass} min-h-day gap-1 px-1 py-1 text-body`
+const dayCellSideClass = `${dayCellClass} min-h-touch gap-1 px-1 py-0 text-small`
+const trioGridClass =
+  'grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,0.8fr)] items-center gap-3'
+const sideCardClass = 'flex min-w-0 flex-col rounded-lg border border-line bg-canvas p-2 text-muted'
+const centerCardClass =
+  'flex min-w-0 flex-col rounded-lg border border-accent bg-surface-1 p-3 ring-1 ring-accent'
+const sideTitleClass = 'mb-1 font-display text-body text-muted'
+const centerTitleClass = 'mb-2 font-display text-h3 text-h-3 text-ink'
+const sideWeekdayClass = 'min-w-0 py-1 text-center font-ui text-label text-muted'
+const centerWeekdayClass = 'min-w-0 py-2 text-center font-ui text-small text-muted'
+const sideGridClass = 'flex flex-col gap-1 p-0'
+const centerGridClass = 'flex flex-col gap-1 p-1'
 
 type CalendarLogType = LogType & { trackPosition: number }
 
@@ -379,25 +387,31 @@ function groupByDate(entries: readonly Entry[]) {
 }
 
 function MonthSkeleton({ weeks, wide }: { weeks: number; wide: boolean }) {
-  const panel = (card: 'side' | 'center') => (
-    <div className={card === 'center' ? centerCardClass : sideCardClass} aria-hidden="true">
-      <Skeleton className="mb-2 h-[1.25rem] w-32" />
-      <div className="flex min-w-0 flex-col gap-1 p-1">
-        <div className="grid grid-cols-7 gap-1">
-          {Array.from({ length: 7 }, (_, index) => (
-            <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
-          ))}
-        </div>
-        {Array.from({ length: weeks }, (_, week) => (
-          <div key={week} className="grid grid-cols-7 gap-1">
-            {Array.from({ length: 7 }, (_, day) => (
-              <Skeleton key={day} className="min-h-day w-full rounded-md" />
+  const panel = (card: 'side' | 'center') => {
+    const compact = card === 'side'
+    return (
+      <div className={compact ? sideCardClass : centerCardClass} aria-hidden="true">
+        <Skeleton className={`${compact ? 'mb-1' : 'mb-2'} h-[1.25rem] w-32`} />
+        <div className={compact ? sideGridClass : centerGridClass}>
+          <div className="grid grid-cols-7 gap-1">
+            {Array.from({ length: 7 }, (_, index) => (
+              <Skeleton key={`weekday-${index}`} className="mx-auto h-4 w-4" />
             ))}
           </div>
-        ))}
+          {Array.from({ length: weeks }, (_, week) => (
+            <div key={week} className="grid grid-cols-7 gap-1">
+              {Array.from({ length: 7 }, (_, day) => (
+                <Skeleton
+                  key={day}
+                  className={`${compact ? 'min-h-touch' : 'min-h-day'} w-full rounded-md`}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
   return (
     <>
       <p className="sr-only" role="status">
@@ -458,12 +472,11 @@ function MonthGrid({
 }) {
   const label = title ?? formatMonthLabel(year, month)
   const rows = fixedRows ? monthRowsFixed(year, month) : monthRows(year, month)
-  const headingClass =
-    card === 'side' ? `${cardTitleClass} text-muted` : `${cardTitleClass} text-ink`
+  const side = card === 'side'
   const body = (
     <>
       {card ? (
-        <h2 id={titleId} className={headingClass}>
+        <h2 id={titleId} className={side ? sideTitleClass : centerTitleClass}>
           {label}
         </h2>
       ) : null}
@@ -472,11 +485,11 @@ function MonthGrid({
         aria-label={labelledBy || titleId ? undefined : label}
         aria-labelledby={labelledBy ?? titleId}
         onKeyDown={onGridKeyDown}
-        className="flex flex-col gap-1 p-1"
+        className={side ? sideGridClass : centerGridClass}
       >
         <div role="row" className="grid grid-cols-7 gap-1">
           {copy.calendar.weekdays.map((weekday) => (
-            <div key={weekday.name} role="columnheader" className="min-w-0 py-2 text-center font-ui text-small text-muted">
+            <div key={weekday.name} role="columnheader" className={side ? sideWeekdayClass : centerWeekdayClass}>
               <abbr title={weekday.name} className="no-underline">
                 {weekday.letter}
               </abbr>
@@ -495,6 +508,7 @@ function MonthGrid({
                   open={cell.iso === selectedDate}
                   entries={byDate.get(cell.iso) ?? emptyEntries}
                   logTypes={logTypes}
+                  density={side ? 'side' : 'center'}
                   onOpen={onOpen}
                 />
               </div>
@@ -507,7 +521,7 @@ function MonthGrid({
   if (!card) {
     return <div className="min-w-0">{body}</div>
   }
-  return <div className={card === 'center' ? centerCardClass : sideCardClass}>{body}</div>
+  return <div className={side ? sideCardClass : centerCardClass}>{body}</div>
 }
 
 function DayButton({
@@ -518,6 +532,7 @@ function DayButton({
   open,
   entries,
   logTypes,
+  density = 'center',
   onOpen,
 }: {
   iso: string
@@ -527,6 +542,7 @@ function DayButton({
   open: boolean
   entries: Entry[]
   logTypes: CalendarLogType[]
+  density?: 'side' | 'center'
   onOpen: (iso: string) => void
 }) {
   const present = new Set(entries.map((entry) => entry.logTypeId))
@@ -540,6 +556,7 @@ function DayButton({
     ordered,
   )
   const tone = inMonth ? 'text-ink' : 'text-muted'
+  const dayText = density === 'side' ? 'text-small' : 'text-body'
   return (
     <button
       type="button"
@@ -549,11 +566,11 @@ function DayButton({
       aria-expanded={open}
       aria-label={dayLabel(iso, isToday, names)}
       onClick={() => onOpen(iso)}
-      className={`${dayCellClass} ${tone} hover:bg-surface-2 active:bg-surface-3 ${
+      className={`${density === 'side' ? dayCellSideClass : dayCellCenterClass} ${tone} hover:bg-surface-2 active:bg-surface-3 ${
         isToday ? 'ring-2 ring-inset ring-accent' : ''
       } ${open ? 'bg-surface-2' : ''}`}
     >
-      <span className={`font-ui text-body ${isToday ? 'underline decoration-accent underline-offset-2' : ''}`}>{day}</span>
+      <span className={`font-ui ${dayText} ${isToday ? 'underline decoration-accent underline-offset-2' : ''}`}>{day}</span>
       {markers.shown.length > 0 || markers.overflow > 0 ? (
         <span className="flex w-full min-w-0 flex-wrap items-center justify-center gap-1" aria-hidden="true">
           {markers.shown.map((marker) =>
