@@ -444,6 +444,92 @@ html[data-mode="dark"] { color-scheme: dark; }
   animation: yala-route-in var(--yala-motion-fast) var(--yala-motion-ease-out);
 }
 
+@keyframes yala-month-slide-next {
+  from {
+    opacity: 0.35;
+    transform: translateX(var(--yala-space-10));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes yala-month-slide-prev {
+  from {
+    opacity: 0.35;
+    transform: translateX(calc(var(--yala-space-10) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes yala-month-center-next {
+  from {
+    transform: translateX(var(--yala-space-3)) scale(0.96);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes yala-month-center-prev {
+  from {
+    transform: translateX(calc(var(--yala-space-3) * -1)) scale(0.96);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes yala-month-heading-next {
+  from {
+    opacity: 0;
+    transform: translateX(var(--yala-space-3));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes yala-month-heading-prev {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--yala-space-3) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-month-slide-next {
+  animation: yala-month-slide-next var(--yala-motion-base) var(--yala-motion-ease-out);
+}
+
+@utility animate-month-slide-prev {
+  animation: yala-month-slide-prev var(--yala-motion-base) var(--yala-motion-ease-out);
+}
+
+@utility animate-month-center-next {
+  animation: yala-month-center-next var(--yala-motion-base) var(--yala-motion-ease-out);
+}
+
+@utility animate-month-center-prev {
+  animation: yala-month-center-prev var(--yala-motion-base) var(--yala-motion-ease-out);
+}
+
+@utility animate-month-heading-next {
+  animation: yala-month-heading-next var(--yala-motion-base) var(--yala-motion-ease-out);
+}
+
+@utility animate-month-heading-prev {
+  animation: yala-month-heading-prev var(--yala-motion-base) var(--yala-motion-ease-out);
+}
+
 @utility duration-fast {
   transition-duration: var(--yala-motion-fast);
 }

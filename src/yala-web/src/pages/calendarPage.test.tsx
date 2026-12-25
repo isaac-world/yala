@@ -379,6 +379,7 @@ test('swipes horizontally between months and ignores a vertical swipe', async ()
   expect(await screen.findByRole('grid', { name: 'November 2026' })).toBeInTheDocument()
   const surface = document.querySelector('[data-calendar-swipe]')
   expect(surface).not.toBeNull()
+  expect(surface).toHaveClass('overflow-x-clip')
 
   fireEvent.touchStart(surface!, { touches: [{ clientX: 200, clientY: 120 }] })
   fireEvent.touchEnd(surface!, { changedTouches: [{ clientX: 120, clientY: 125 }] })
@@ -391,6 +392,64 @@ test('swipes horizontally between months and ignores a vertical swipe', async ()
   fireEvent.touchStart(surface!, { touches: [{ clientX: 160, clientY: 80 }] })
   fireEvent.touchEnd(surface!, { changedTouches: [{ clientX: 165, clientY: 200 }] })
   expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
+})
+
+test('slides months in the direction of Next, Previous, swipe, and Today', async () => {
+  boot(sampleWorld())
+  renderAt()
+
+  expect(await screen.findByRole('grid', { name: 'November 2026' })).toBeInTheDocument()
+  const surface = document.querySelector('[data-calendar-swipe]')
+  expect(surface).not.toBeNull()
+  expect(surface?.querySelector('.animate-month-slide-next')).toBeNull()
+  expect(surface?.querySelector('.animate-month-slide-prev')).toBeNull()
+  expect(screen.getByRole('heading', { level: 1, name: 'November 2026' }).className).not.toMatch(
+    /animate-month-heading-(next|prev)/,
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'December 2026' })).toHaveClass(
+    'animate-month-heading-next',
+  )
+  expect(surface?.querySelector('.animate-month-slide-next')).not.toBeNull()
+  expect(surface?.querySelector('.animate-month-slide-prev')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'November 2026' })).toHaveClass(
+    'animate-month-heading-prev',
+  )
+  expect(surface?.querySelector('.animate-month-slide-prev')).not.toBeNull()
+  expect(surface?.querySelector('.animate-month-slide-next')).toBeNull()
+
+  fireEvent.touchStart(surface!, { touches: [{ clientX: 200, clientY: 120 }] })
+  fireEvent.touchEnd(surface!, { changedTouches: [{ clientX: 120, clientY: 125 }] })
+  expect(await screen.findByRole('heading', { level: 1, name: 'December 2026' })).toHaveClass(
+    'animate-month-heading-next',
+  )
+  expect(surface?.querySelector('.animate-month-slide-next')).not.toBeNull()
+
+  fireEvent.touchStart(surface!, { touches: [{ clientX: 120, clientY: 120 }] })
+  fireEvent.touchEnd(surface!, { changedTouches: [{ clientX: 200, clientY: 118 }] })
+  expect(await screen.findByRole('heading', { level: 1, name: 'November 2026' })).toHaveClass(
+    'animate-month-heading-prev',
+  )
+  expect(surface?.querySelector('.animate-month-slide-prev')).not.toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'October 2026' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'November 2026' })).toHaveClass(
+    'animate-month-heading-next',
+  )
+  expect(surface?.querySelector('.animate-month-slide-next')).not.toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'December 2026' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'November 2026' })).toHaveClass(
+    'animate-month-heading-prev',
+  )
+  expect(surface?.querySelector('.animate-month-slide-prev')).not.toBeNull()
 })
 
 test('shows one marker per logged log type and a compact overflow', async () => {

@@ -116,6 +116,7 @@ export function CalendarPage() {
   const view = resolveTrackSelection(tracks, choice)
   const grouped = view.mode === 'all' || view.mode === 'tracks'
   const [visible, setVisible] = useState({ year: today.year, month: today.month })
+  const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const scope = selectionScope(view)
   const [trackedId, setTrackedId] = useState(scope)
@@ -187,12 +188,18 @@ export function CalendarPage() {
   }
 
   function move(delta: number) {
+    setSlideDirection(delta > 0 ? 'next' : 'prev')
     setVisible((current) => shiftMonth(current.year, current.month, delta))
     setSelectedDate(null)
   }
 
   function jumpToday() {
     const now = localToday()
+    if (visible.year === now.year && visible.month === now.month) {
+      return
+    }
+    const goingForward = now.year > visible.year || (now.year === visible.year && now.month > visible.month)
+    setSlideDirection(goingForward ? 'next' : 'prev')
     setVisible({ year: now.year, month: now.month })
     setSelectedDate(null)
   }
@@ -204,6 +211,21 @@ export function CalendarPage() {
   }
 
   const swipe = useMonthSwipe(move)
+  const monthKey = `${visible.year}-${visible.month}`
+  const slideClass =
+    slideDirection === 'next' ? 'animate-month-slide-next' : slideDirection === 'prev' ? 'animate-month-slide-prev' : undefined
+  const headingClass =
+    slideDirection === 'next'
+      ? 'animate-month-heading-next'
+      : slideDirection === 'prev'
+        ? 'animate-month-heading-prev'
+        : undefined
+  const centerClass =
+    slideDirection === 'next'
+      ? 'animate-month-center-next'
+      : slideDirection === 'prev'
+        ? 'animate-month-center-prev'
+        : undefined
 
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
   const noTypes = !loading && !loadError && scope.length > 0 && typesReady && logTypes.length === 0
@@ -220,6 +242,11 @@ export function CalendarPage() {
       </Button>
     </div>
   )
+  const monthHeading = (
+    <h1 key={`heading-${monthKey}`} id={monthId} className={`font-display text-h2 text-h-2 ${headingClass ?? ''}`}>
+      {monthLabel}
+    </h1>
+  )
 
   return (
     <section className={sectionClass} aria-busy={loading}>
@@ -228,9 +255,7 @@ export function CalendarPage() {
           <div aria-hidden="true" />
           <div className="justify-self-center">
             <div className="flex flex-col items-center gap-2 text-center">
-              <h1 id={monthId} className="font-display text-h2 text-h-2">
-                {monthLabel}
-              </h1>
+              {monthHeading}
               {navButtons}
             </div>
           </div>
@@ -244,9 +269,7 @@ export function CalendarPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <h1 id={monthId} className="font-display text-h2 text-h-2">
-            {monthLabel}
-          </h1>
+          {monthHeading}
           {navButtons}
         </div>
       )}
@@ -284,15 +307,15 @@ export function CalendarPage() {
       {showGrid ? (
         <div
           data-calendar-swipe
-          className={`flex touch-pan-y flex-col gap-4 transition-opacity duration-fast ease-emphasis ${
+          className={`flex touch-pan-y flex-col gap-4 overflow-x-clip transition-opacity duration-fast ease-emphasis ${
             dimmed ? 'opacity-60' : 'opacity-100'
           }`}
           onTouchStart={swipe.onTouchStart}
           onTouchEnd={swipe.onTouchEnd}
           onTouchCancel={swipe.onTouchCancel}
         >
-          {wide ? (
-            <>
+          <div key={monthKey} className={slideClass}>
+            {wide ? (
               <div className={trioGridClass}>
                 <MonthGrid
                   year={previous.year}
@@ -318,6 +341,7 @@ export function CalendarPage() {
                   card="center"
                   titleId={centerTitleId}
                   title={monthLabel}
+                  enterClass={centerClass}
                   onOpen={setSelectedDate}
                 />
                 <MonthGrid
@@ -334,10 +358,7 @@ export function CalendarPage() {
                   onOpen={setSelectedDate}
                 />
               </div>
-              {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
-            </>
-          ) : (
-            <>
+            ) : (
               <MonthGrid
                 year={visible.year}
                 month={visible.month}
@@ -348,11 +369,13 @@ export function CalendarPage() {
                 labelledBy={monthId}
                 onOpen={setSelectedDate}
               />
-              {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
-              <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
-                {copy.calendar.logToday}
-              </Button>
-            </>
+            )}
+          </div>
+          {monthHasEntries ? null : <p className="font-ui text-body text-muted">{copy.calendar.empty}</p>}
+          {wide ? null : (
+            <Button variant="primary" size="comfort" className="self-start" onClick={openToday}>
+              {copy.calendar.logToday}
+            </Button>
           )}
         </div>
       ) : null}
@@ -455,6 +478,7 @@ function MonthGrid({
   titleId,
   title,
   labelledBy,
+  enterClass,
   onOpen,
 }: {
   year: number
@@ -468,6 +492,7 @@ function MonthGrid({
   titleId?: string
   title?: string
   labelledBy?: string
+  enterClass?: string
   onOpen: (iso: string) => void
 }) {
   const label = title ?? formatMonthLabel(year, month)
@@ -521,7 +546,8 @@ function MonthGrid({
   if (!card) {
     return <div className="min-w-0">{body}</div>
   }
-  return <div className={side ? sideCardClass : centerCardClass}>{body}</div>
+  const cardClass = side ? sideCardClass : centerCardClass
+  return <div className={enterClass ? `${cardClass} ${enterClass}` : cardClass}>{body}</div>
 }
 
 function DayButton({
