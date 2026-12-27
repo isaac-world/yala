@@ -220,6 +220,8 @@ button:focus-visible {
   gap: var(--yala-space-4);
   min-height: 64px;
   padding-block: var(--yala-space-2);
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .brand {
@@ -257,8 +259,9 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--yala-space-1);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: flex-end;
+  min-width: 0;
 }
 
 .nav a {
@@ -809,6 +812,29 @@ button:focus-visible {
 }
 
 @media (max-width: 720px) {
+  .site-header__inner {
+    gap: var(--yala-space-2);
+  }
+
+  .brand {
+    gap: var(--yala-space-2);
+    flex-shrink: 0;
+  }
+
+  .brand__mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .nav {
+    gap: 0;
+  }
+
+  .nav a {
+    padding-inline: var(--yala-space-2);
+    font-size: 13px;
+  }
+
   .nav a[data-nav="self-host"] {
     display: none;
   }
