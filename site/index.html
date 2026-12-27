@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yala — Pick a day, log what happened</title>
+    <meta
+      name="description"
+      content="Yala is a tiny, self-hostable logging and tracking app for events, habits, and “when did I last…?” — not a to-do list."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="/" aria-label="Yala home">
+          <svg class="brand__mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <rect width="100" height="100" rx="24" />
+            <circle class="dot" cx="22" cy="57" r="7" fill-opacity="0.45" />
+            <circle class="dot" cx="43" cy="54" r="10" fill-opacity="0.7" />
+            <circle class="dot" cx="70" cy="49" r="15" />
+          </svg>
+          <span class="brand__wordmark">YALA</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a data-nav="self-host" href="https://github.com/isaac-world/yala#readme">Self-host</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/support/">Support</a>
+          <a href="https://github.com/isaac-world/yala">GitHub</a>
+          <button
+            type="button"
+            class="theme-toggle"
+            data-theme-toggle
+            data-mode-next="light"
+            aria-label="Switch to light mode"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7 7 0 1 0 20 14.5Z" />
+            </svg>
+            <svg class="icon-system" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="14" rx="2" />
+              <path d="M8 21h8M12 18v3" />
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="wrap hero" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="hero__eyebrow">Yala</p>
+          <h1 id="hero-title">Pick a day, log what happened.</h1>
+          <p class="hero__lede">
+            A tiny, self-hostable logging and tracking app for events, habits, and
+            “when did I last…?” — not a to-do list.
+          </p>
+          <div class="cta-row">
+            <a class="button button--primary" href="https://github.com/isaac-world/yala#readme"
+              >Self-host with Docker</a
+            >
+            <a class="button button--quiet" href="https://github.com/isaac-world/yala">GitHub</a>
+          </div>
+        </div>
+
+        <aside class="preview" aria-label="Illustrative preview of Yala’s calendar and stats">
+          <div class="preview__bar">
+            <h2 class="preview__title">March 2026</h2>
+            <span class="preview__chip">My Track</span>
+          </div>
+
+          <div class="calendar">
+            <div class="calendar__weekdays" aria-hidden="true">
+              <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+            </div>
+            <div class="calendar__grid" aria-hidden="true">
+              <div class="day day--muted"><span>23</span></div>
+              <div class="day day--muted"><span>24</span></div>
+              <div class="day day--muted"><span>25</span></div>
+              <div class="day day--muted"><span>26</span></div>
+              <div class="day day--muted"><span>27</span></div>
+              <div class="day day--muted"><span>28</span></div>
+              <div class="day">
+                <span>1</span>
+                <span class="day__dots"><span class="day-dot day-dot--sage"></span></span>
+              </div>
+              <div class="day"><span>2</span></div>
+              <div class="day">
+                <span>3</span>
+                <span class="day__dots"
+                  ><span class="day-dot day-dot--lilac"></span><span class="day-dot day-dot--amber"></span
+                ></span>
+              </div>
+              <div class="day"><span>4</span></div>
+              <div class="day">
+                <span>5</span>
+                <span class="day__dots"><span class="day-dot day-dot--lake"></span></span>
+              </div>
+              <div class="day"><span>6</span></div>
+              <div class="day"><span>7</span></div>
+              <div class="day">
+                <span>8</span>
+                <span class="day__dots"><span class="day-dot day-dot--sage"></span></span>
+              </div>
+              <div class="day"><span>9</span></div>
+              <div class="day">
+                <span>10</span>
+                <span class="day__dots"
+                  ><span class="day-dot day-dot--clay"></span><span class="day-dot day-dot--lilac"></span
+                ></span>
+              </div>
+              <div class="day"><span>11</span></div>
+              <div class="day day--today">
+                <span>12</span>
+                <span class="day__dots"><span class="day-dot day-dot--sage"></span></span>
+              </div>
+              <div class="day"><span>13</span></div>
+              <div class="day"><span>14</span></div>
+              <div class="day"><span>15</span></div>
+              <div class="day"><span>16</span></div>
+              <div class="day"><span>17</span></div>
+              <div class="day"><span>18</span></div>
+              <div class="day"><span>19</span></div>
+              <div class="day"><span>20</span></div>
+              <div class="day"><span>21</span></div>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <p class="stat__value">3</p>
+              <p class="stat__label">days since</p>
+            </div>
+            <div class="stat">
+              <p class="stat__value">42</p>
+              <p class="stat__label">logged</p>
+            </div>
+            <div class="stat">
+              <p class="stat__value">7</p>
+              <p class="stat__label">day streak</p>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="section" aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="section__intro">
+            <h2 id="features-title">Small on purpose</h2>
+            <p>One day, one log, a few clear numbers. Nothing more than you need.</p>
+          </div>
+          <div class="features">
+            <article class="feature">
+              <h3>Calendar-first logging</h3>
+              <p>Tap a day, pick what happened, and add an optional short note. The day is the hero.</p>
+            </article>
+            <article class="feature">
+              <h3>Simple patterns</h3>
+              <p>See days since the last time, how many times you logged something, and your streaks.</p>
+            </article>
+            <article class="feature">
+              <h3>Self-hosted &amp; open source</h3>
+              <p>
+                One container (<code>smrsgv/yala</code>), SQLite in <code>./yala-data</code>, MIT
+                license. You keep the data.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="quickstart-title">
+        <div class="wrap">
+          <div class="section__intro">
+            <h2 id="quickstart-title">Quick start</h2>
+            <p>
+              Pull
+              <a href="https://github.com/isaac-world/yala/blob/main/docker-compose.yml"
+                >docker-compose.yml</a
+              >, add a <code>.env</code>, and bring the stack up.
+            </p>
+          </div>
+          <div class="quickstart">
+            <ol>
+              <li>Copy <code>docker-compose.yml</code> and create a <code>.env</code> with a signing key.</li>
+              <li>Optionally set <code>YALA_DATA_DIR=./yala-data</code> for a bind mount.</li>
+              <li>Run Compose, open the host port, and register the first account.</li>
+            </ol>
+            <pre><code>mkdir -p yala-data
+docker compose pull &amp;&amp; docker compose up -d</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="mobile-title">
+        <div class="wrap">
+          <div class="mobile">
+            <h2 id="mobile-title">Mobile</h2>
+            <p>
+              Native Android and iOS apps (local-first, with optional self-hosted sync) are in
+              progress. No store listings yet.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap site-footer__inner">
+        <p>Yala · MIT License</p>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/privacy/">Privacy</a>
+          <a href="/support/">Support</a>
+          <a href="https://github.com/isaac-world/yala">GitHub</a>
+          <a href="https://github.com/isaac-world/yala/blob/main/LICENSE">MIT License</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
