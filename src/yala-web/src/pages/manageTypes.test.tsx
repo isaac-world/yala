@@ -294,7 +294,11 @@ test('creates, renames, and chooses the default track', async () => {
   await screen.findByRole('listitem', { name: 'Health' })
   expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Health' })
   openActions('Health')
-  expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
+  const deleteTrack = screen.getByRole('menuitem', { name: 'Delete' })
+  expect(deleteTrack).toBeInTheDocument()
+  expect(deleteTrack.className).toContain('text-danger')
+  expect(deleteTrack.className).toContain('hover:bg-danger/10')
+  expect(screen.getByRole('separator')).toBeInTheDocument()
   fireEvent.keyDown(screen.getByRole('menu', { name: 'More actions for Health' }), { key: 'Escape' })
 
   chooseAction('Health', 'Rename')
@@ -555,6 +559,9 @@ test('reorders log types and confirms delete with the entry count', async () => 
 
   await screen.findByRole('listitem', { name: 'Meds' })
   openActions('Meds')
+  const deleteType = screen.getByRole('menuitem', { name: 'Delete' })
+  expect(deleteType.className).toContain('text-danger')
+  expect(screen.getByRole('separator')).toBeInTheDocument()
   const up = screen.getByRole('menuitem', { name: 'Move up' })
   up.focus()
   expect(up).toHaveFocus()
