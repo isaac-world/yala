@@ -173,6 +173,24 @@ function boot(world: World) {
         }
         return json({ ...body, trackId })
       }
+      if (url.pathname === '/api/v1/entries' && method === 'GET') {
+        const logTypeId = url.searchParams.get('logTypeId')
+        if (!logTypeId) {
+          return json([])
+        }
+        return json([
+          {
+            id: `entry-${logTypeId}`,
+            trackId: mine,
+            logTypeId,
+            date: '2026-11-01',
+            note: null,
+            createdAt: '2026-11-01T12:00:00Z',
+            updatedAt: '2026-11-01T12:00:00Z',
+            rangeId: null,
+          },
+        ])
+      }
       throw new Error(`Unhandled ${method} ${url.pathname}`)
     }),
   )
@@ -492,4 +510,25 @@ test('keeps track headers in Grid when several tracks are shown', async () => {
   const healthGroup = screen.getByRole('region', { name: 'Health' })
   expect(within(mineGroup).getByRole('listitem', { name: 'Run' })).toBeInTheDocument()
   expect(within(healthGroup).getByRole('listitem', { name: 'Walk' })).toBeInTheDocument()
+})
+
+test('prefetches log type entries on row hover and opens a fixed-height overview', async () => {
+  const calls = boot(populatedWorld())
+  renderAt('/stats')
+
+  const run = await screen.findByRole('row', { name: 'Run' })
+  fireEvent.pointerEnter(run)
+  await waitFor(() =>
+    expect(
+      calls.some((call) => call.path === '/api/v1/entries' && call.search.get('logTypeId') === runId),
+    ).toBe(true),
+  )
+
+  fireEvent.click(run)
+  expect(await screen.findByRole('heading', { name: 'Run' })).toBeInTheDocument()
+  const dialog = screen.getByRole('dialog')
+  const panel = dialog.firstElementChild
+  expect(panel).toBeInstanceOf(HTMLElement)
+  expect((panel as HTMLElement).className).toMatch(/80dvh/)
+  expect(await screen.findByText('Count')).toBeInTheDocument()
 })
