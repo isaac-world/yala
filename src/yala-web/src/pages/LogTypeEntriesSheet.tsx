@@ -10,7 +10,6 @@ import { SheetDialog } from '../components/SheetDialog.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
 import { useLogTypeEntries } from '../entries/hooks.ts'
-import { useDelayedLoading } from '../hooks/useDelayedLoading.ts'
 import { formatLastDate, periodHeading } from '../stats/format.ts'
 import {
   entriesWithGaps,
@@ -24,6 +23,10 @@ import {
 
 const segmentClass =
   'flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-3 text-label transition-colors duration-fast ease-emphasis hover:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent'
+
+/** Summary strip (2×2 on phone) + gap + three entry rows — keeps open animation height stable. */
+const overviewContentMinClass =
+  'flex min-h-[calc(var(--spacing-14)*2+var(--spacing-2)+var(--spacing-3)+var(--spacing-touch)*3)] flex-col gap-3'
 
 type OverviewScope = 'period' | 'all'
 
@@ -40,7 +43,6 @@ export function LogTypeEntriesSheet({ item, period, year, month, onClose }: LogT
   const [scope, setScope] = useState<OverviewScope>(period === 'all' ? 'all' : 'period')
   const entriesQuery = useLogTypeEntries(item.id)
   const loading = entriesQuery.isLoading
-  const showSkeleton = useDelayedLoading(loading)
   const error = entriesQuery.error
   const allEntries = entriesWithGaps(entriesQuery.data ?? [])
   const bounds: PeriodBounds = scope === 'all' ? { start: null, end: null } : activeBounds
@@ -83,35 +85,37 @@ export function LogTypeEntriesSheet({ item, period, year, month, onClose }: LogT
           </label>
         </fieldset>
       ) : null}
-      {showSkeleton ? <OverviewSkeleton /> : null}
-      {!loading && error ? (
-        <>
-          <Alert tone="danger">{authErrorMessage(error)}</Alert>
-          <Button variant="quiet" onClick={retry}>
-            {copy.stats.overviewTryAgain}
-          </Button>
-        </>
-      ) : null}
-      {!loading && !error ? (
-        <>
-          <SummaryStrip summary={summary} />
-          {visible.length === 0 ? (
-            <EmptyState
-              title={scope === 'all' ? copy.stats.overviewEmptyAllTitle : copy.stats.overviewEmptyTitle}
-              body={scope === 'all' ? copy.stats.overviewEmptyAllBody : copy.stats.overviewEmptyBody}
-              action={
-                showScopeToggle && scope !== 'all' ? (
-                  <Button variant="primary" size="comfort" onClick={() => setScope('all')}>
-                    {copy.stats.showAllTime}
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <EntriesList entries={visible} />
-          )}
-        </>
-      ) : null}
+      <div className={overviewContentMinClass}>
+        {loading ? <OverviewSkeleton /> : null}
+        {!loading && error ? (
+          <>
+            <Alert tone="danger">{authErrorMessage(error)}</Alert>
+            <Button variant="quiet" onClick={retry}>
+              {copy.stats.overviewTryAgain}
+            </Button>
+          </>
+        ) : null}
+        {!loading && !error ? (
+          <>
+            <SummaryStrip summary={summary} />
+            {visible.length === 0 ? (
+              <EmptyState
+                title={scope === 'all' ? copy.stats.overviewEmptyAllTitle : copy.stats.overviewEmptyTitle}
+                body={scope === 'all' ? copy.stats.overviewEmptyAllBody : copy.stats.overviewEmptyBody}
+                action={
+                  showScopeToggle && scope !== 'all' ? (
+                    <Button variant="primary" size="comfort" onClick={() => setScope('all')}>
+                      {copy.stats.showAllTime}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <EntriesList entries={visible} />
+            )}
+          </>
+        ) : null}
+      </div>
     </SheetDialog>
   )
 }
@@ -180,15 +184,15 @@ function OverviewSkeleton() {
         {copy.stats.overviewLoading}
       </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-hidden="true">
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full rounded-md" />
+        <Skeleton className="h-14 w-full rounded-md" />
+        <Skeleton className="h-14 w-full rounded-md" />
+        <Skeleton className="h-14 w-full rounded-md" />
       </div>
-      <div className="flex flex-col gap-2" aria-hidden="true">
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
+      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-md border border-line" aria-hidden="true">
+        <Skeleton className="min-h-touch w-full rounded-none" />
+        <Skeleton className="min-h-touch w-full rounded-none" />
+        <Skeleton className="min-h-touch w-full rounded-none" />
       </div>
     </>
   )
