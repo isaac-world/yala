@@ -34,12 +34,12 @@ public sealed class EntryRepository : IEntryRepository
         Guid userId,
         IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
-        DateOnly from,
-        DateOnly to,
+        DateOnly? from,
+        DateOnly? to,
         CancellationToken cancellationToken)
     {
-        DateOnly start = from;
-        DateOnly end = to;
+        DateOnly? start = from;
+        DateOnly? end = to;
         Guid[]? trackFilter = trackIds is { Count: > 0 } ? trackIds.Distinct().ToArray() : null;
         Guid? typeFilter = logTypeId;
         var query =
@@ -48,8 +48,8 @@ public sealed class EntryRepository : IEntryRepository
             join track in _database.Tracks on logType.TrackId equals track.Id
             where track.UserId == userId
                 && (typeFilter == null || entry.LogTypeId == typeFilter)
-                && entry.Date >= start
-                && entry.Date <= end
+                && (start == null || entry.Date >= start)
+                && (end == null || entry.Date <= end)
             select new { entry, TrackId = track.Id };
         if (trackFilter is not null)
         {
@@ -60,7 +60,7 @@ public sealed class EntryRepository : IEntryRepository
             .Select(row => new EntryListRow { Entry = row.entry, TrackId = row.TrackId })
             .ToListAsync(cancellationToken);
 
-        // SQLite cannot ORDER BY a DateTimeOffset. The range is at most 366 days, so creation order is applied here.
+        // SQLite cannot ORDER BY a DateTimeOffset. Creation order is applied in memory after the query.
         return rows
             .OrderBy(row => row.Entry.Date)
             .ThenBy(row => row.Entry.CreatedAt)

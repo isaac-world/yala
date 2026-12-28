@@ -65,6 +65,14 @@ public sealed class AllTracksSteps
         return List(user, null, logType.Id, from, to, expectSuccess: true);
     }
 
+    [When("I list every entry of {string} across every track")]
+    public Task ListLogTypeHistoryAcrossTracks(string logTypeName)
+    {
+        User user = CurrentUser();
+        LogType logType = LogTypeNamed(user.Id, logTypeName);
+        return List(user, null, logType.Id, null, null, expectSuccess: true);
+    }
+
     [When("I list entries from {string} to {string} across every track for {string}")]
     public Task ListAcrossTracksFor(string from, string to, string email)
     {
@@ -193,14 +201,20 @@ public sealed class AllTracksSteps
         item.TrackName.Should().Be(track.Name);
     }
 
-    private async Task List(User user, IReadOnlyCollection<Guid>? trackIds, Guid? logTypeId, string from, string to, bool expectSuccess)
+    private async Task List(
+        User user,
+        IReadOnlyCollection<Guid>? trackIds,
+        Guid? logTypeId,
+        string? from,
+        string? to,
+        bool expectSuccess)
     {
         _world.LastEntryList = await _world.Entries.ListAsync(
             user.Id,
             trackIds,
             logTypeId,
-            ParseDate(from),
-            ParseDate(to),
+            from is null ? null : ParseDate(from),
+            to is null ? null : ParseDate(to),
             CancellationToken.None);
         if (expectSuccess)
         {

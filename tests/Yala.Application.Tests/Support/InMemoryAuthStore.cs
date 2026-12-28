@@ -208,8 +208,8 @@ public sealed class InMemoryAuthStore :
         Guid userId,
         IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
-        DateOnly from,
-        DateOnly to,
+        DateOnly? from,
+        DateOnly? to,
         CancellationToken cancellationToken)
     {
         HashSet<Guid>? selected = trackIds is { Count: > 0 } ? trackIds.ToHashSet() : null;
@@ -227,8 +227,8 @@ public sealed class InMemoryAuthStore :
         IReadOnlyList<TrackedEntry> entries = _entries
             .Where(entry => logTypeTracks.ContainsKey(entry.LogTypeId)
                 && (logTypeId is null || entry.LogTypeId == logTypeId)
-                && entry.Date >= from
-                && entry.Date <= to)
+                && (from is null || entry.Date >= from)
+                && (to is null || entry.Date <= to))
             .OrderBy(entry => entry.Date)
             .ThenBy(entry => entry.CreatedAt)
             .ThenBy(entry => entry.Id)

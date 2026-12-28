@@ -105,7 +105,7 @@ namespace Yala.Application.Tests.Features.Entries
         
         private static global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages InitializeCucumberMessages()
         {
-            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/Entries/AllTracksView.feature.ndjson", 13);
+            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/Entries/AllTracksView.feature.ndjson", 14);
         }
         
         async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
@@ -324,15 +324,15 @@ namespace Yala.Application.Tests.Features.Entries
             await this.ScenarioCleanupAsync();
         }
         
-        [global::Xunit.SkippableFactAttribute(DisplayName="A start date after the end date is rejected without a track")]
+        [global::Xunit.SkippableFactAttribute(DisplayName="A log type without dates returns that type\'s full history")]
         [global::Xunit.TraitAttribute("FeatureTitle", "All tracks view")]
-        [global::Xunit.TraitAttribute("Description", "A start date after the end date is rejected without a track")]
-        public async global::System.Threading.Tasks.Task AStartDateAfterTheEndDateIsRejectedWithoutATrack()
+        [global::Xunit.TraitAttribute("Description", "A log type without dates returns that type\'s full history")]
+        public async global::System.Threading.Tasks.Task ALogTypeWithoutDatesReturnsThatTypesFullHistory()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             string pickleIndex = "3";
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A start date after the end date is rejected without a track", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A log type without dates returns that type\'s full history", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
 #line 43
@@ -349,9 +349,73 @@ namespace Yala.Application.Tests.Features.Entries
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 45
-    await testRunner.WhenAsync("I try to list entries from \"2026-11-30\" to \"2026-11-01\" across every track", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+    await testRunner.WhenAsync("I add a log type named \"Filter\" with color \"slate\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
 #line 46
+    await testRunner.AndAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 47
+    await testRunner.AndAsync("I log \"Filter\" on \"2024-01-01\" with note \"first\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 48
+    await testRunner.AndAsync("I log \"Run\" on \"2025-06-01\" with note \"other\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 49
+    await testRunner.AndAsync("I log \"Filter\" on \"2026-11-24\" with note \"latest\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 50
+    await testRunner.AndAsync("I list every entry of \"Filter\" across every track", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+                global::Reqnroll.Table table4 = new global::Reqnroll.Table(new string[] {
+                            "date",
+                            "logType",
+                            "note",
+                            "track"});
+                table4.AddRow(new string[] {
+                            "2024-01-01",
+                            "Filter",
+                            "first",
+                            "My Track"});
+                table4.AddRow(new string[] {
+                            "2026-11-24",
+                            "Filter",
+                            "latest",
+                            "My Track"});
+#line 51
+    await testRunner.ThenAsync("the listed entries are:", ((string)(null)), table4, "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A start date after the end date is rejected without a track")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "All tracks view")]
+        [global::Xunit.TraitAttribute("Description", "A start date after the end date is rejected without a track")]
+        public async global::System.Threading.Tasks.Task AStartDateAfterTheEndDateIsRejectedWithoutATrack()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "4";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A start date after the end date is rejected without a track", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 56
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 57
+    await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 58
+    await testRunner.WhenAsync("I try to list entries from \"2026-11-30\" to \"2026-11-01\" across every track", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 59
     await testRunner.ThenAsync("the list is rejected because the date range is invalid", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -365,11 +429,11 @@ namespace Yala.Application.Tests.Features.Entries
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "4";
+            string pickleIndex = "5";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A range longer than 366 days is rejected without a track", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 48
+#line 61
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -379,13 +443,13 @@ namespace Yala.Application.Tests.Features.Entries
             else
             {
                 await this.ScenarioStartAsync();
-#line 49
+#line 62
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 50
+#line 63
     await testRunner.WhenAsync("I try to list entries from \"2024-01-01\" to \"2025-01-01\" across every track", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 51
+#line 64
     await testRunner.ThenAsync("the list is rejected because the date range is too long", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -399,11 +463,11 @@ namespace Yala.Application.Tests.Features.Entries
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "5";
+            string pickleIndex = "6";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Statistics across every track", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 53
+#line 66
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -413,81 +477,81 @@ namespace Yala.Application.Tests.Features.Entries
             else
             {
                 await this.ScenarioStartAsync();
-#line 54
+#line 67
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 55
+#line 68
     await testRunner.WhenAsync("I create a track named \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 56
+#line 69
     await testRunner.AndAsync("I create a track named \"Empty\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table4 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table5 = new global::Reqnroll.Table(new string[] {
                             "name"});
-                table4.AddRow(new string[] {
+                table5.AddRow(new string[] {
                             "Health"});
-                table4.AddRow(new string[] {
+                table5.AddRow(new string[] {
                             "My Track"});
-                table4.AddRow(new string[] {
+                table5.AddRow(new string[] {
                             "Empty"});
-#line 57
-    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table4, "And ");
+#line 70
+    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table5, "And ");
 #line hidden
-#line 62
+#line 75
     await testRunner.AndAsync("I add a log type named \"Walk\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 63
+#line 76
     await testRunner.AndAsync("I add a log type named \"Swim\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 64
+#line 77
     await testRunner.AndAsync("I add a log type named \"Rest\" with no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 65
+#line 78
     await testRunner.AndAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 66
+#line 79
     await testRunner.AndAsync("I log \"Swim\" on \"2026-11-02\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 67
+#line 80
     await testRunner.AndAsync("I log \"Run\" on \"2026-11-03\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 68
+#line 81
     await testRunner.AndAsync("I ask for statistics on \"2026-11-24\" across every track", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 69
+#line 82
     await testRunner.ThenAsync("the statistics have no track", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 70
+#line 83
     await testRunner.AndAsync("the statistics period is \"month\" from \"2026-11-01\" to \"2026-11-30\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table5 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table6 = new global::Reqnroll.Table(new string[] {
                             "name",
                             "track"});
-                table5.AddRow(new string[] {
+                table6.AddRow(new string[] {
                             "Walk",
                             "Health"});
-                table5.AddRow(new string[] {
+                table6.AddRow(new string[] {
                             "Swim",
                             "Health"});
-                table5.AddRow(new string[] {
+                table6.AddRow(new string[] {
                             "Rest",
                             "My Track"});
-                table5.AddRow(new string[] {
+                table6.AddRow(new string[] {
                             "Run",
                             "My Track"});
-#line 71
-    await testRunner.AndAsync("the statistics log types across tracks are:", ((string)(null)), table5, "And ");
+#line 84
+    await testRunner.AndAsync("the statistics log types across tracks are:", ((string)(null)), table6, "And ");
 #line hidden
-#line 77
+#line 90
     await testRunner.AndAsync("\"Walk\" has a count of 0", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 78
+#line 91
     await testRunner.AndAsync("\"Swim\" has a count of 1", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 79
+#line 92
     await testRunner.AndAsync("\"Rest\" has a count of 0", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 80
+#line 93
     await testRunner.AndAsync("\"Run\" has a count of 1", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
@@ -501,11 +565,11 @@ namespace Yala.Application.Tests.Features.Entries
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "6";
+            string pickleIndex = "7";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Statistics for one track stay on that track", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 82
+#line 95
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -515,41 +579,41 @@ namespace Yala.Application.Tests.Features.Entries
             else
             {
                 await this.ScenarioStartAsync();
-#line 83
+#line 96
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 84
+#line 97
     await testRunner.WhenAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 85
+#line 98
     await testRunner.AndAsync("I create a track named \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 86
+#line 99
     await testRunner.AndAsync("I add a log type named \"Swim\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 87
+#line 100
     await testRunner.AndAsync("I log \"Swim\" on \"2026-11-02\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 88
+#line 101
     await testRunner.AndAsync("I log \"Run\" on \"2026-11-03\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 89
+#line 102
     await testRunner.AndAsync("I ask for statistics on \"2026-11-24\" for track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 90
+#line 103
     await testRunner.ThenAsync("the statistics track is \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-                global::Reqnroll.Table table6 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table7 = new global::Reqnroll.Table(new string[] {
                             "name"});
-                table6.AddRow(new string[] {
+                table7.AddRow(new string[] {
                             "Swim"});
-#line 91
-    await testRunner.AndAsync("the statistics log types are:", ((string)(null)), table6, "And ");
+#line 104
+    await testRunner.AndAsync("the statistics log types are:", ((string)(null)), table7, "And ");
 #line hidden
-#line 94
+#line 107
     await testRunner.AndAsync("\"Swim\" belongs to track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 95
+#line 108
     await testRunner.AndAsync("\"Swim\" has a count of 1", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
@@ -563,11 +627,11 @@ namespace Yala.Application.Tests.Features.Entries
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "7";
+            string pickleIndex = "8";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Checked tracks combine and an unchecked track is left out", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 97
+#line 110
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -577,59 +641,59 @@ namespace Yala.Application.Tests.Features.Entries
             else
             {
                 await this.ScenarioStartAsync();
-#line 98
+#line 111
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 99
+#line 112
     await testRunner.WhenAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 100
+#line 113
     await testRunner.AndAsync("I create a track named \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 101
+#line 114
     await testRunner.AndAsync("I add a log type named \"Swim\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 102
+#line 115
     await testRunner.AndAsync("I create a track named \"Home\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 103
+#line 116
     await testRunner.AndAsync("I add a log type named \"Cook\" on track \"Home\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 104
+#line 117
     await testRunner.AndAsync("I log \"Cook\" on \"2026-11-02\" with note \"soup\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 105
+#line 118
     await testRunner.AndAsync("I log \"Swim\" on \"2026-11-02\" with note \"laps\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 106
+#line 119
     await testRunner.AndAsync("I log \"Run\" on \"2026-11-03\" with note \"later\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table7 = new global::Reqnroll.Table(new string[] {
-                            "name"});
-                table7.AddRow(new string[] {
-                            "Health"});
-                table7.AddRow(new string[] {
-                            "My Track"});
-#line 107
-    await testRunner.AndAsync("I list entries from \"2026-11-01\" to \"2026-11-30\" on tracks:", ((string)(null)), table7, "And ");
-#line hidden
                 global::Reqnroll.Table table8 = new global::Reqnroll.Table(new string[] {
+                            "name"});
+                table8.AddRow(new string[] {
+                            "Health"});
+                table8.AddRow(new string[] {
+                            "My Track"});
+#line 120
+    await testRunner.AndAsync("I list entries from \"2026-11-01\" to \"2026-11-30\" on tracks:", ((string)(null)), table8, "And ");
+#line hidden
+                global::Reqnroll.Table table9 = new global::Reqnroll.Table(new string[] {
                             "date",
                             "logType",
                             "note",
                             "track"});
-                table8.AddRow(new string[] {
+                table9.AddRow(new string[] {
                             "2026-11-02",
                             "Swim",
                             "laps",
                             "Health"});
-                table8.AddRow(new string[] {
+                table9.AddRow(new string[] {
                             "2026-11-03",
                             "Run",
                             "later",
                             "My Track"});
-#line 111
-    await testRunner.ThenAsync("the listed entries are:", ((string)(null)), table8, "Then ");
+#line 124
+    await testRunner.ThenAsync("the listed entries are:", ((string)(null)), table9, "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
@@ -642,11 +706,11 @@ namespace Yala.Application.Tests.Features.Entries
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "8";
+            string pickleIndex = "9";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A log type filter stays inside the checked tracks", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 116
+#line 129
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -656,65 +720,65 @@ namespace Yala.Application.Tests.Features.Entries
             else
             {
                 await this.ScenarioStartAsync();
-#line 117
+#line 130
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 118
+#line 131
     await testRunner.WhenAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 119
+#line 132
     await testRunner.AndAsync("I create a track named \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 120
+#line 133
     await testRunner.AndAsync("I add a log type named \"Swim\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 121
+#line 134
     await testRunner.AndAsync("I create a track named \"Home\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 122
+#line 135
     await testRunner.AndAsync("I add a log type named \"Cook\" on track \"Home\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 123
+#line 136
     await testRunner.AndAsync("I log \"Run\" on \"2026-11-02\" with note \"easy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 124
+#line 137
     await testRunner.AndAsync("I log \"Swim\" on \"2026-11-03\" with note \"laps\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 125
+#line 138
     await testRunner.AndAsync("I log \"Cook\" on \"2026-11-04\" with note \"soup\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table9 = new global::Reqnroll.Table(new string[] {
-                            "name"});
-                table9.AddRow(new string[] {
-                            "My Track"});
-                table9.AddRow(new string[] {
-                            "Health"});
-#line 126
-    await testRunner.AndAsync("I list entries of \"Swim\" from \"2026-11-01\" to \"2026-11-30\" on tracks:", ((string)(null)), table9, "And ");
-#line hidden
                 global::Reqnroll.Table table10 = new global::Reqnroll.Table(new string[] {
+                            "name"});
+                table10.AddRow(new string[] {
+                            "My Track"});
+                table10.AddRow(new string[] {
+                            "Health"});
+#line 139
+    await testRunner.AndAsync("I list entries of \"Swim\" from \"2026-11-01\" to \"2026-11-30\" on tracks:", ((string)(null)), table10, "And ");
+#line hidden
+                global::Reqnroll.Table table11 = new global::Reqnroll.Table(new string[] {
                             "date",
                             "logType",
                             "note",
                             "track"});
-                table10.AddRow(new string[] {
+                table11.AddRow(new string[] {
                             "2026-11-03",
                             "Swim",
                             "laps",
                             "Health"});
-#line 130
-    await testRunner.ThenAsync("the listed entries are:", ((string)(null)), table10, "Then ");
+#line 143
+    await testRunner.ThenAsync("the listed entries are:", ((string)(null)), table11, "Then ");
 #line hidden
-                global::Reqnroll.Table table11 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table12 = new global::Reqnroll.Table(new string[] {
                             "name"});
-                table11.AddRow(new string[] {
+                table12.AddRow(new string[] {
                             "My Track"});
-                table11.AddRow(new string[] {
+                table12.AddRow(new string[] {
                             "Health"});
-#line 133
-    await testRunner.WhenAsync("I try to list entries of \"Cook\" from \"2026-11-01\" to \"2026-11-30\" on tracks:", ((string)(null)), table11, "When ");
+#line 146
+    await testRunner.WhenAsync("I try to list entries of \"Cook\" from \"2026-11-01\" to \"2026-11-30\" on tracks:", ((string)(null)), table12, "When ");
 #line hidden
-#line 137
+#line 150
     await testRunner.ThenAsync("the list is rejected because the log type is on another track", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -728,11 +792,11 @@ namespace Yala.Application.Tests.Features.Entries
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "9";
+            string pickleIndex = "10";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Statistics for checked tracks leave the others out", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 139
+#line 152
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -742,95 +806,95 @@ namespace Yala.Application.Tests.Features.Entries
             else
             {
                 await this.ScenarioStartAsync();
-#line 140
+#line 153
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 141
+#line 154
     await testRunner.WhenAsync("I create a track named \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 142
+#line 155
     await testRunner.AndAsync("I create a track named \"Home\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 143
-    await testRunner.AndAsync("I create a track named \"Empty\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-                global::Reqnroll.Table table12 = new global::Reqnroll.Table(new string[] {
-                            "name"});
-                table12.AddRow(new string[] {
-                            "Home"});
-                table12.AddRow(new string[] {
-                            "Health"});
-                table12.AddRow(new string[] {
-                            "My Track"});
-                table12.AddRow(new string[] {
-                            "Empty"});
-#line 144
-    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table12, "And ");
-#line hidden
-#line 150
-    await testRunner.AndAsync("I add a log type named \"Cook\" on track \"Home\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 151
-    await testRunner.AndAsync("I add a log type named \"Walk\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 152
-    await testRunner.AndAsync("I add a log type named \"Swim\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 153
-    await testRunner.AndAsync("I add a log type named \"Rest\" with no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 154
-    await testRunner.AndAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 155
-    await testRunner.AndAsync("I log \"Cook\" on \"2026-11-02\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
 #line 156
-    await testRunner.AndAsync("I log \"Swim\" on \"2026-11-02\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 157
-    await testRunner.AndAsync("I log \"Run\" on \"2026-11-03\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.AndAsync("I create a track named \"Empty\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
                 global::Reqnroll.Table table13 = new global::Reqnroll.Table(new string[] {
                             "name"});
                 table13.AddRow(new string[] {
-                            "My Track"});
+                            "Home"});
                 table13.AddRow(new string[] {
                             "Health"});
-#line 158
-    await testRunner.AndAsync("I ask for statistics on \"2026-11-24\" for tracks:", ((string)(null)), table13, "And ");
-#line hidden
-#line 162
-    await testRunner.ThenAsync("the statistics have no track", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-                global::Reqnroll.Table table14 = new global::Reqnroll.Table(new string[] {
-                            "name",
-                            "track"});
-                table14.AddRow(new string[] {
-                            "Walk",
-                            "Health"});
-                table14.AddRow(new string[] {
-                            "Swim",
-                            "Health"});
-                table14.AddRow(new string[] {
-                            "Rest",
+                table13.AddRow(new string[] {
                             "My Track"});
-                table14.AddRow(new string[] {
-                            "Run",
-                            "My Track"});
+                table13.AddRow(new string[] {
+                            "Empty"});
+#line 157
+    await testRunner.AndAsync("I reorder the tracks to:", ((string)(null)), table13, "And ");
+#line hidden
 #line 163
-    await testRunner.AndAsync("the statistics log types across tracks are:", ((string)(null)), table14, "And ");
+    await testRunner.AndAsync("I add a log type named \"Cook\" on track \"Home\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 164
+    await testRunner.AndAsync("I add a log type named \"Walk\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 165
+    await testRunner.AndAsync("I add a log type named \"Swim\" on track \"Health\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 166
+    await testRunner.AndAsync("I add a log type named \"Rest\" with no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 167
+    await testRunner.AndAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 168
+    await testRunner.AndAsync("I log \"Cook\" on \"2026-11-02\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
 #line 169
-    await testRunner.AndAsync("\"Walk\" has a count of 0", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.AndAsync("I log \"Swim\" on \"2026-11-02\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
 #line 170
+    await testRunner.AndAsync("I log \"Run\" on \"2026-11-03\" with no note", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+                global::Reqnroll.Table table14 = new global::Reqnroll.Table(new string[] {
+                            "name"});
+                table14.AddRow(new string[] {
+                            "My Track"});
+                table14.AddRow(new string[] {
+                            "Health"});
+#line 171
+    await testRunner.AndAsync("I ask for statistics on \"2026-11-24\" for tracks:", ((string)(null)), table14, "And ");
+#line hidden
+#line 175
+    await testRunner.ThenAsync("the statistics have no track", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+                global::Reqnroll.Table table15 = new global::Reqnroll.Table(new string[] {
+                            "name",
+                            "track"});
+                table15.AddRow(new string[] {
+                            "Walk",
+                            "Health"});
+                table15.AddRow(new string[] {
+                            "Swim",
+                            "Health"});
+                table15.AddRow(new string[] {
+                            "Rest",
+                            "My Track"});
+                table15.AddRow(new string[] {
+                            "Run",
+                            "My Track"});
+#line 176
+    await testRunner.AndAsync("the statistics log types across tracks are:", ((string)(null)), table15, "And ");
+#line hidden
+#line 182
+    await testRunner.AndAsync("\"Walk\" has a count of 0", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 183
     await testRunner.AndAsync("\"Swim\" has a count of 1", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 171
+#line 184
     await testRunner.AndAsync("\"Rest\" has a count of 0", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 172
+#line 185
     await testRunner.AndAsync("\"Run\" has a count of 1", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
@@ -844,11 +908,11 @@ namespace Yala.Application.Tests.Features.Entries
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "10";
+            string pickleIndex = "11";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("One user does not see another user\'s entries or statistics", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 174
+#line 187
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -858,65 +922,65 @@ namespace Yala.Application.Tests.Features.Entries
             else
             {
                 await this.ScenarioStartAsync();
-#line 175
+#line 188
     await testRunner.GivenAsync("a user \"ada@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 176
+#line 189
     await testRunner.WhenAsync("I add a log type named \"Run\" with color \"sage\" and no icon", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 177
+#line 190
     await testRunner.AndAsync("I log \"Run\" on \"2026-11-02\" with note \"easy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 178
+#line 191
     await testRunner.AndAsync("a user \"bea@example.com\" with password \"correct-horse\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 179
+#line 192
     await testRunner.AndAsync("I list entries from \"2026-11-01\" to \"2026-11-30\" across every track for \"ada@exam" +
                         "ple.com\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table15 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table16 = new global::Reqnroll.Table(new string[] {
                             "date",
                             "logType",
                             "note",
                             "track"});
-                table15.AddRow(new string[] {
+                table16.AddRow(new string[] {
                             "2026-11-02",
                             "Run",
                             "easy",
                             "My Track"});
-#line 180
-    await testRunner.ThenAsync("the listed entries for \"ada@example.com\" are:", ((string)(null)), table15, "Then ");
+#line 193
+    await testRunner.ThenAsync("the listed entries for \"ada@example.com\" are:", ((string)(null)), table16, "Then ");
 #line hidden
-#line 183
+#line 196
     await testRunner.WhenAsync("I list entries from \"2026-11-01\" to \"2026-11-30\" across every track for \"bea@exam" +
                         "ple.com\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 184
+#line 197
     await testRunner.ThenAsync("the listed entries are empty", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 185
+#line 198
     await testRunner.WhenAsync("I ask for statistics on \"2026-11-24\" across every track for \"bea@example.com\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 186
+#line 199
     await testRunner.ThenAsync("the statistics have no track", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 187
+#line 200
     await testRunner.AndAsync("the statistics log types are empty", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 188
+#line 201
     await testRunner.WhenAsync("I ask for statistics on \"2026-11-24\" across every track for \"ada@example.com\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 189
+#line 202
     await testRunner.ThenAsync("the statistics have no track", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-                global::Reqnroll.Table table16 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table17 = new global::Reqnroll.Table(new string[] {
                             "name"});
-                table16.AddRow(new string[] {
+                table17.AddRow(new string[] {
                             "Run"});
-#line 190
-    await testRunner.AndAsync("the statistics log types are:", ((string)(null)), table16, "And ");
+#line 203
+    await testRunner.AndAsync("the statistics log types are:", ((string)(null)), table17, "And ");
 #line hidden
-#line 193
+#line 206
     await testRunner.AndAsync("\"Run\" belongs to track \"My Track\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }

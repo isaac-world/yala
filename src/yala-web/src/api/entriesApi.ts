@@ -39,8 +39,8 @@ export type EntryPatch = {
 
 export type EntryQuery = {
   trackIds?: readonly string[]
-  from: string
-  to: string
+  from?: string
+  to?: string
   logTypeId?: string
 }
 
@@ -49,6 +49,11 @@ const isoDate = /^\d{4}-\d{2}-\d{2}$/
 export function entriesKey(trackId: string, from: string, to: string, logTypeId?: string) {
   const base = ['entries', trackId, from, to] as const
   return logTypeId ? ([...base, logTypeId] as const) : base
+}
+
+/** Cache key for a log type's full history (no date window). */
+export function logTypeEntriesKey(logTypeId: string) {
+  return ['entries', 'log-type', logTypeId] as const
 }
 
 export function entryKey(id: string) {
@@ -151,12 +156,20 @@ export function listEntries(query: EntryQuery) {
   for (const trackId of query.trackIds ?? []) {
     params.append('trackId', trackId)
   }
-  params.set('from', query.from)
-  params.set('to', query.to)
+  if (query.from) {
+    params.set('from', query.from)
+  }
+  if (query.to) {
+    params.set('to', query.to)
+  }
   if (query.logTypeId) {
     params.set('logTypeId', query.logTypeId)
   }
   return authApi.request<unknown>(`/api/v1/entries?${params.toString()}`).then(readEntryList)
+}
+
+export function listLogTypeEntries(logTypeId: string) {
+  return listEntries({ logTypeId })
 }
 
 export function createEntry(input: EntryWrite) {

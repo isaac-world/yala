@@ -17,12 +17,13 @@ public static class EntryEndpoints
         entries.MapGet("/", ListEntries)
             .AddEndpointFilter<ValidationFilter<ListEntriesRequest>>()
             .WithName("ListEntries")
-            .WithSummary("Entries in an inclusive date range")
+            .WithSummary("Entries in an inclusive date range, or every entry of one log type")
             .WithDescription(
-                "from and to are required. The range is at most 366 days. "
+                "from and to select an inclusive range of at most 366 days. "
+                + "Omit from and to with logTypeId to list that log type's full history. "
                 + "Omit trackId to list every track of the signed-in user. "
                 + "Repeat trackId to combine those checked tracks. One trackId keeps that track. "
-                + "logTypeId is an optional filter. "
+                + "logTypeId is an optional filter when a date range is set. "
                 + "Entries are sorted by date, then by creation time. Each entry includes its trackId.")
             .Produces<IReadOnlyList<EntryResponse>>()
             .Produces<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest)
@@ -112,8 +113,8 @@ public static class EntryEndpoints
             userId.Value,
             request.TrackIds,
             request.LogTypeId,
-            request.From!.Value,
-            request.To!.Value,
+            request.From,
+            request.To,
             cancellationToken);
         if (result.IsFailure)
         {

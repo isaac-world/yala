@@ -77,11 +77,20 @@ public sealed class ListEntriesRequestValidator : AbstractValidator<ListEntriesR
         RuleForEach(request => request.TrackIds)
             .NotEmpty()
             .WithMessage("A track id must be a UUID.");
-        RuleFor(request => request.From)
-            .NotNull()
-            .WithMessage("A start date is required.");
-        RuleFor(request => request.To)
-            .NotNull()
-            .WithMessage("An end date is required.");
+        When(request => request.From is null && request.To is null, () =>
+        {
+            RuleFor(request => request.LogTypeId)
+                .NotEmpty()
+                .WithMessage("A log type is required when from and to are omitted.");
+        });
+        When(request => request.From is not null || request.To is not null, () =>
+        {
+            RuleFor(request => request.From)
+                .NotNull()
+                .WithMessage("A start date is required.");
+            RuleFor(request => request.To)
+                .NotNull()
+                .WithMessage("An end date is required.");
+        });
     }
 }

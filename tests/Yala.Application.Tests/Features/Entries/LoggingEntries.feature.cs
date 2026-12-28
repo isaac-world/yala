@@ -405,28 +405,28 @@ namespace Yala.Application.Tests.Features.Entries
 #line 55
     await testRunner.AndAsync("I list entries from \"2026-11-01\" to \"2026-11-30\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table17 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table18 = new global::Reqnroll.Table(new string[] {
                             "date",
                             "logType",
                             "note"});
-                table17.AddRow(new string[] {
+                table18.AddRow(new string[] {
                             "2026-11-01",
                             "Rest",
                             "first"});
-                table17.AddRow(new string[] {
+                table18.AddRow(new string[] {
                             "2026-11-02",
                             "Rest",
                             "morning"});
-                table17.AddRow(new string[] {
+                table18.AddRow(new string[] {
                             "2026-11-02",
                             "Run",
                             "evening"});
-                table17.AddRow(new string[] {
+                table18.AddRow(new string[] {
                             "2026-11-30",
                             "Run",
                             "last"});
 #line 56
-    await testRunner.ThenAsync("the listed entries are:", ((string)(null)), table17, "Then ");
+    await testRunner.ThenAsync("the listed entries are:", ((string)(null)), table18, "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

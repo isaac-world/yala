@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -31,13 +30,11 @@ public sealed record ListEntriesRequest(
     [property: FromQuery(Name = "trackId")]
     [property: Description("Tracks to list. Repeat it to combine those tracks. Omit it to list every track of the signed-in user. One value keeps that track.")] Guid[]? TrackIds,
     [property: FromQuery(Name = "logTypeId")]
-    [property: Description("Optional log type. It must belong to the signed-in user, and to trackId when that is set.")] Guid? LogTypeId,
+    [property: Description("Optional log type. It must belong to the signed-in user, and to trackId when that is set. Required when from and to are omitted.")] Guid? LogTypeId,
     [property: FromQuery(Name = "from")]
-    [property: Required]
-    [property: Description("Inclusive start date, YYYY-MM-DD. Required.")] DateOnly? From,
+    [property: Description("Inclusive start date, YYYY-MM-DD. Required with to, unless logTypeId is set and both dates are omitted for that type's full history.")] DateOnly? From,
     [property: FromQuery(Name = "to")]
-    [property: Required]
-    [property: Description("Inclusive end date, YYYY-MM-DD. Required. The range is at most 366 days.")] DateOnly? To);
+    [property: Description("Inclusive end date, YYYY-MM-DD. Required with from, unless logTypeId is set and both dates are omitted. When both dates are set, the range is at most 366 days.")] DateOnly? To);
 
 [JsonConverter(typeof(UpdateEntryRequestJsonConverter))]
 public sealed record UpdateEntryRequest

@@ -32,14 +32,17 @@ public sealed class EntryService : IEntryService
         Guid userId,
         IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
-        DateOnly from,
-        DateOnly to,
+        DateOnly? from,
+        DateOnly? to,
         CancellationToken cancellationToken)
     {
-        Result range = EntryRange.Validate(from, to);
-        if (range.IsFailure)
+        if (from is DateOnly start && to is DateOnly end)
         {
-            return Result<IReadOnlyList<EntryDetails>>.Failure(range.Error);
+            Result range = EntryRange.Validate(start, end);
+            if (range.IsFailure)
+            {
+                return Result<IReadOnlyList<EntryDetails>>.Failure(range.Error);
+            }
         }
 
         Result<Selection> selection = await TrackSelection.ResolveAsync(_tracks, userId, trackIds, cancellationToken);

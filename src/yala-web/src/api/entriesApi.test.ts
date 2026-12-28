@@ -95,6 +95,7 @@ test('entry requests use the signed-in client', async () => {
   await listEntries({ trackIds: [mine], from: '2026-11-01', to: '2026-11-30', logTypeId: run })
   await listEntries({ from: '2026-11-01', to: '2026-11-30' })
   await listEntries({ trackIds: [mine, other], from: '2026-11-01', to: '2026-11-30' })
+  await listEntries({ logTypeId: run })
   await createEntry({ logTypeId: run, date: '2026-11-02', note: '  easy pace  ' })
   await getEntry(entryId)
   await updateEntry(entryId, { note: null, date: '2026-11-05' })
@@ -104,14 +105,15 @@ test('entry requests use the signed-in client', async () => {
     `GET /api/v1/entries?trackId=${mine}&from=2026-11-01&to=2026-11-30&logTypeId=${run}`,
     'GET /api/v1/entries?from=2026-11-01&to=2026-11-30',
     `GET /api/v1/entries?trackId=${mine}&trackId=${other}&from=2026-11-01&to=2026-11-30`,
+    `GET /api/v1/entries?logTypeId=${run}`,
     'POST /api/v1/entries',
     `GET /api/v1/entries/${entryId}`,
     `PATCH /api/v1/entries/${entryId}`,
     `DELETE /api/v1/entries/${entryId}`,
   ])
   expect(calls.every((call) => call.authorization === 'Bearer access-1')).toBe(true)
-  expect(calls[3]?.body).toEqual({ logTypeId: run, date: '2026-11-02', note: 'easy pace' })
-  expect(calls[5]?.body).toEqual({ date: '2026-11-05', note: null })
+  expect(calls[4]?.body).toEqual({ logTypeId: run, date: '2026-11-02', note: 'easy pace' })
+  expect(calls[6]?.body).toEqual({ date: '2026-11-05', note: null })
 })
 
 test('range create and range delete use the range routes', async () => {

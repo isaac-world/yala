@@ -16,14 +16,15 @@ public interface IEntryRepository
 
     /// <summary>
     /// Entries in the inclusive range, ordered by date, then creation time.
+    /// When <paramref name="from"/> and <paramref name="to"/> are null, every matching entry is included.
     /// When <paramref name="trackIds"/> is null, every track of the user is included.
     /// </summary>
     Task<IReadOnlyList<TrackedEntry>> ListAsync(
         Guid userId,
         IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
-        DateOnly from,
-        DateOnly to,
+        DateOnly? from,
+        DateOnly? to,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -57,13 +58,15 @@ public interface IEntryService
     /// <summary>
     /// When <paramref name="trackIds"/> is null or empty, every track is included.
     /// One id stays that track. Several ids are only those tracks.
+    /// When <paramref name="from"/> and <paramref name="to"/> are null, every matching entry is included
+    /// (used with a log type for that type's full history).
     /// </summary>
     Task<Result<IReadOnlyList<EntryDetails>>> ListAsync(
         Guid userId,
         IReadOnlyCollection<Guid>? trackIds,
         Guid? logTypeId,
-        DateOnly from,
-        DateOnly to,
+        DateOnly? from,
+        DateOnly? to,
         CancellationToken cancellationToken);
 
     Task<Result<EntryDetails>> GetAsync(Guid userId, Guid entryId, CancellationToken cancellationToken);
