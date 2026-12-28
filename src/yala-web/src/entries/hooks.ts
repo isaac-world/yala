@@ -246,6 +246,17 @@ export function useLogTypeEntries(logTypeId: string) {
   })
 }
 
+/** Warm the same cache `useLogTypeEntries` reads — for Stats hover / focus / pointerdown. */
+export function prefetchLogTypeEntries(queryClient: QueryClient, logTypeId: string) {
+  if (logTypeId.length === 0) {
+    return Promise.resolve()
+  }
+  return queryClient.prefetchQuery({
+    queryKey: logTypeEntriesKey(logTypeId),
+    queryFn: () => listLogTypeEntries(logTypeId),
+  })
+}
+
 export function useEntry(id: string) {
   return useQuery({
     queryKey: entryKey(id),

@@ -1,4 +1,5 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 
 import { statsPeriods, type StatsLogType, type StatsPeriod } from '../api/statsApi.ts'
 import { authErrorMessage } from '../auth/hooks.ts'
@@ -10,6 +11,7 @@ import { EmptyState } from '../components/EmptyState.tsx'
 import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { copy } from '../copy.ts'
+import { prefetchLogTypeEntries } from '../entries/hooks.ts'
 import { useDelayedLoading } from '../hooks/useDelayedLoading.ts'
 import {
   countLine,
@@ -44,6 +46,9 @@ const fieldClass =
 const sortHeaderClass =
   'inline-flex min-h-touch items-center gap-1 rounded-sm px-1 text-label text-muted transition-colors duration-fast ease-emphasis hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
+/** Keep idle prefetch modest so Stats does not fan out one request per type. */
+const idlePrefetchLimit = 6
+
 const periodLabels: Record<StatsPeriod, string> = {
   month: copy.stats.month,
   year: copy.stats.year,
@@ -55,6 +60,7 @@ export function StatsPage() {
   const headingId = useId()
   const filterId = useId()
   const sortId = useId()
+  const queryClient = useQueryClient()
   const tracksQuery = useTracks()
   const tracks = tracksQuery.data ?? []
   const choice = useTrackSelection((state) => state.choice)
@@ -105,6 +111,34 @@ export function StatsPage() {
   const heading = periodHeading(period, visible.year, visible.month)
   const previousLabel = period === 'year' ? copy.stats.previousYear : copy.stats.previousMonth
   const nextLabel = period === 'year' ? copy.stats.nextYear : copy.stats.nextMonth
+  const idlePrefetchIds = showCards
+    ? sorted
+        .slice(0, idlePrefetchLimit)
+        .map((item) => item.id)
+        .join(',')
+    : ''
+
+  useEffect(() => {
+    if (!idlePrefetchIds) {
+      return
+    }
+    const ids = idlePrefetchIds.split(',')
+    const run = () => {
+      for (const id of ids) {
+        void prefetchLogTypeEntries(queryClient, id)
+      }
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(run, { timeout: 1500 })
+      return () => window.cancelIdleCallback(handle)
+    }
+    const timer = window.setTimeout(run, 200)
+    return () => window.clearTimeout(timer)
+  }, [idlePrefetchIds, queryClient])
+
+  function warmOverview(logTypeId: string) {
+    void prefetchLogTypeEntries(queryClient, logTypeId)
+  }
 
   function retry() {
     void tracksQuery.refetch()
@@ -288,7 +322,13 @@ export function StatsPage() {
               <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-h3 text-h-3 text-ink">
                 {group.trackName}
               </h2>
-              <StatCollection items={group.items} heading="h3" labelledBy={headingId} onOpen={setOverview} />
+              <StatCollection
+                items={group.items}
+                heading="h3"
+                labelledBy={headingId}
+                onOpen={setOverview}
+                onWarm={warmOverview}
+              />
             </section>
           ))}
         </div>
@@ -305,12 +345,13 @@ export function StatsPage() {
             onSort={chooseSort}
             onSetSort={setSort}
             onOpen={setOverview}
+            onWarm={warmOverview}
           />
         </div>
       ) : null}
       {showCards && !grouped && layout === 'grid' ? (
         <div className={cardsClass}>
-          <StatCollection items={sorted} heading="h2" labelledBy={headingId} onOpen={setOverview} />
+          <StatCollection items={sorted} heading="h2" labelledBy={headingId} onOpen={setOverview} onWarm={warmOverview} />
         </div>
       ) : null}
       {overview ? (
@@ -360,11 +401,13 @@ function StatCollection({
   heading,
   labelledBy,
   onOpen,
+  onWarm,
 }: {
   items: readonly StatsLogType[]
   heading: 'h2' | 'h3'
   labelledBy: string
   onOpen: (item: StatsLogType) => void
+  onWarm: (logTypeId: string) => void
 }) {
   return (
     <ul
@@ -372,7 +415,13 @@ function StatCollection({
       className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2"
     >
       {items.map((item) => (
-        <StatGridCard key={item.id} item={item} heading={heading} onOpen={() => onOpen(item)} />
+        <StatGridCard
+          key={item.id}
+          item={item}
+          heading={heading}
+          onOpen={() => onOpen(item)}
+          onWarm={() => onWarm(item.id)}
+        />
       ))}
     </ul>
   )
@@ -388,6 +437,7 @@ function StatListTable({
   onSort,
   onSetSort,
   onOpen,
+  onWarm,
 }: {
   items: readonly StatsLogType[]
   grouped: boolean
@@ -398,6 +448,7 @@ function StatListTable({
   onSort: (key: StatsSortKey) => void
   onSetSort: (key: StatsSortKey, direction: StatsSortDirection) => void
   onOpen: (item: StatsLogType) => void
+  onWarm: (logTypeId: string) => void
 }) {
   const columns = listColumns(grouped)
 
@@ -446,7 +497,13 @@ function StatListTable({
         </thead>
         <tbody>
           {items.map((item) => (
-            <StatListRow key={item.id} item={item} grouped={grouped} onOpen={() => onOpen(item)} />
+            <StatListRow
+              key={item.id}
+              item={item}
+              grouped={grouped}
+              onOpen={() => onOpen(item)}
+              onWarm={() => onWarm(item.id)}
+            />
           ))}
         </tbody>
       </table>
@@ -518,10 +575,12 @@ function StatListRow({
   item,
   grouped,
   onOpen,
+  onWarm,
 }: {
   item: StatsLogType
   grouped: boolean
   onOpen: () => void
+  onWarm: () => void
 }) {
   const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
   const streakLabel =
@@ -539,6 +598,9 @@ function StatListRow({
       title={copy.stats.openTypeOverview(item.name)}
       onClick={onOpen}
       onKeyDown={(event) => activateOnKey(event, onOpen)}
+      onPointerEnter={onWarm}
+      onFocus={onWarm}
+      onPointerDown={onWarm}
       className={`${mobileGrid} max-md:min-h-touch max-md:items-center max-md:gap-x-2 max-md:gap-y-1 max-md:px-3 max-md:py-2 border-b border-line last:border-b-0 cursor-pointer transition-colors duration-fast ease-emphasis hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent md:table-row md:h-12`}
     >
       <th scope="row" className="min-w-0 text-start font-normal max-md:col-start-1 max-md:row-start-1 md:table-cell md:truncate md:px-3">
@@ -640,10 +702,12 @@ function StatGridCard({
   item,
   heading,
   onOpen,
+  onWarm,
 }: {
   item: StatsLogType
   heading: 'h2' | 'h3'
   onOpen: () => void
+  onWarm: () => void
 }) {
   const headingId = `stat-${item.id}`
   const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
@@ -662,6 +726,9 @@ function StatGridCard({
       title={copy.stats.openTypeOverview(item.name)}
       onClick={onOpen}
       onKeyDown={(event) => activateOnKey(event, onOpen)}
+      onPointerEnter={onWarm}
+      onFocus={onWarm}
+      onPointerDown={onWarm}
       className="flex h-full min-w-0 cursor-pointer flex-col gap-2 rounded-md border border-line bg-surface-1 p-3 transition-colors duration-fast ease-emphasis hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">

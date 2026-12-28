@@ -24,10 +24,6 @@ import {
 const segmentClass =
   'flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-3 text-label transition-colors duration-fast ease-emphasis hover:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent'
 
-/** Summary strip (2×2 on phone) + gap + three entry rows — keeps open animation height stable. */
-const overviewContentMinClass =
-  'flex min-h-[calc(var(--spacing-14)*2+var(--spacing-2)+var(--spacing-3)+var(--spacing-touch)*3)] flex-col gap-3'
-
 type OverviewScope = 'period' | 'all'
 
 type LogTypeEntriesSheetProps = {
@@ -57,10 +53,23 @@ export function LogTypeEntriesSheet({ item, period, year, month, onClose }: LogT
   }
 
   return (
-    <SheetDialog open title={item.name} closeLabel={copy.sheet.close} onClose={onClose} closeIcon layout="dialog">
-      <TypeHeader item={item} />
+    <SheetDialog
+      open
+      title={item.name}
+      closeLabel={copy.sheet.close}
+      onClose={onClose}
+      closeIcon
+      layout="dialog"
+      fixedHeight
+    >
+      <div className="shrink-0">
+        <TypeHeader item={item} />
+      </div>
       {showScopeToggle ? (
-        <fieldset aria-label={copy.stats.overviewScope} className="inline-flex max-w-full flex-wrap rounded-md border border-line bg-surface-1 p-1">
+        <fieldset
+          aria-label={copy.stats.overviewScope}
+          className="inline-flex max-w-full shrink-0 flex-wrap rounded-md border border-line bg-surface-1 p-1"
+        >
           <label className={`${segmentClass} ${scope === 'period' ? 'bg-surface-3 text-ink' : 'text-muted'}`}>
             <input
               type="radio"
@@ -85,34 +94,38 @@ export function LogTypeEntriesSheet({ item, period, year, month, onClose }: LogT
           </label>
         </fieldset>
       ) : null}
-      <div className={overviewContentMinClass}>
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
         {loading ? <OverviewSkeleton /> : null}
         {!loading && error ? (
-          <>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
             <Alert tone="danger">{authErrorMessage(error)}</Alert>
             <Button variant="quiet" onClick={retry}>
               {copy.stats.overviewTryAgain}
             </Button>
-          </>
+          </div>
         ) : null}
         {!loading && !error ? (
           <>
-            <SummaryStrip summary={summary} />
-            {visible.length === 0 ? (
-              <EmptyState
-                title={scope === 'all' ? copy.stats.overviewEmptyAllTitle : copy.stats.overviewEmptyTitle}
-                body={scope === 'all' ? copy.stats.overviewEmptyAllBody : copy.stats.overviewEmptyBody}
-                action={
-                  showScopeToggle && scope !== 'all' ? (
-                    <Button variant="primary" size="comfort" onClick={() => setScope('all')}>
-                      {copy.stats.showAllTime}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ) : (
-              <EntriesList entries={visible} />
-            )}
+            <div className="shrink-0">
+              <SummaryStrip summary={summary} />
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto">
+              {visible.length === 0 ? (
+                <EmptyState
+                  title={scope === 'all' ? copy.stats.overviewEmptyAllTitle : copy.stats.overviewEmptyTitle}
+                  body={scope === 'all' ? copy.stats.overviewEmptyAllBody : copy.stats.overviewEmptyBody}
+                  action={
+                    showScopeToggle && scope !== 'all' ? (
+                      <Button variant="primary" size="comfort" onClick={() => setScope('all')}>
+                        {copy.stats.showAllTime}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <EntriesList entries={visible} />
+              )}
+            </div>
           </>
         ) : null}
       </div>
@@ -183,18 +196,21 @@ function OverviewSkeleton() {
       <p className="sr-only" role="status">
         {copy.stats.overviewLoading}
       </p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-hidden="true">
+      <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-4" aria-hidden="true">
         <Skeleton className="h-14 w-full rounded-md" />
         <Skeleton className="h-14 w-full rounded-md" />
         <Skeleton className="h-14 w-full rounded-md" />
         <Skeleton className="h-14 w-full rounded-md" />
       </div>
-      <div className="flex flex-col divide-y divide-line overflow-hidden rounded-md border border-line" aria-hidden="true">
-        <Skeleton className="min-h-touch w-full rounded-none" />
-        <Skeleton className="min-h-touch w-full rounded-none" />
-        <Skeleton className="min-h-touch w-full rounded-none" />
+      <div
+        className="flex min-h-0 flex-1 flex-col divide-y divide-line overflow-hidden rounded-md border border-line"
+        aria-hidden="true"
+      >
+        <Skeleton className="min-h-touch w-full shrink-0 rounded-none" />
+        <Skeleton className="min-h-touch w-full shrink-0 rounded-none" />
+        <Skeleton className="min-h-touch w-full shrink-0 rounded-none" />
+        <Skeleton className="min-h-0 w-full flex-1 rounded-none" />
       </div>
     </>
   )
 }
-

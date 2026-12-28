@@ -134,9 +134,41 @@ test('shows the overview skeleton immediately while entries load', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Loading entries')
   expect(screen.getByRole('heading', { name: 'Filter changed' })).toBeInTheDocument()
   expect(screen.queryByText('Count')).not.toBeInTheDocument()
+  expect(panel().className).toMatch(/80dvh/)
 
   finish?.(json([entry({ id: 'nov', date: '2026-11-01', note: 'fresh' })]))
   expect(await screen.findByText('Count')).toBeInTheDocument()
   expect(screen.getByText('fresh')).toBeInTheDocument()
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(panel().className).toMatch(/80dvh/)
 })
+
+test('keeps a fixed panel height class after toggling to all time', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      json([
+        entry({ id: 'oct', date: '2026-10-13', note: 'before' }),
+        entry({ id: 'nov', date: '2026-11-01', note: 'fresh' }),
+      ]),
+    ),
+  )
+
+  renderSheet('month')
+  await screen.findByText('Count')
+  const heightClass = panel().className
+  expect(heightClass).toMatch(/80dvh/)
+
+  fireEvent.click(screen.getByRole('radio', { name: 'All time' }))
+  expect(await screen.findByText('before')).toBeInTheDocument()
+  expect(panel().className).toBe(heightClass)
+})
+
+function panel() {
+  const dialog = screen.getByRole('dialog')
+  const frame = dialog.firstElementChild
+  if (!(frame instanceof HTMLElement)) {
+    throw new Error('missing overview panel')
+  }
+  return frame
+}
