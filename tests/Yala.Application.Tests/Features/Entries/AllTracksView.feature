@@ -40,6 +40,19 @@ Feature: All tracks view
       | date       | logType | note | track  |
       | 2026-11-03 | Swim    | laps | Health |
 
+  Scenario: A log type without dates returns that type's full history
+    Given a user "ada@example.com" with password "correct-horse"
+    When I add a log type named "Filter" with color "slate" and no icon
+    And I add a log type named "Run" with color "sage" and no icon
+    And I log "Filter" on "2024-01-01" with note "first"
+    And I log "Run" on "2025-06-01" with note "other"
+    And I log "Filter" on "2026-11-24" with note "latest"
+    And I list every entry of "Filter" across every track
+    Then the listed entries are:
+      | date       | logType | note   | track    |
+      | 2024-01-01 | Filter  | first  | My Track |
+      | 2026-11-24 | Filter  | latest | My Track |
+
   Scenario: A start date after the end date is rejected without a track
     Given a user "ada@example.com" with password "correct-horse"
     When I try to list entries from "2026-11-30" to "2026-11-01" across every track

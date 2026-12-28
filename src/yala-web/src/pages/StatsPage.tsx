@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type KeyboardEvent } from 'react'
 
 import { statsPeriods, type StatsLogType, type StatsPeriod } from '../api/statsApi.ts'
 import { authErrorMessage } from '../auth/hooks.ts'
@@ -32,6 +32,7 @@ import {
 } from '../stats/list.ts'
 import { useTracks } from '../tracks/hooks.ts'
 import { resolveTrackSelection, selectionScope, useTrackSelection } from '../tracks/selection.ts'
+import { LogTypeEntriesSheet } from './LogTypeEntriesSheet.tsx'
 
 const sectionClass = 'mx-auto flex w-full max-w-[calc(var(--spacing-14)*20)] flex-col gap-3'
 const segmentClass =
@@ -68,6 +69,7 @@ export function StatsPage() {
     const now = localToday()
     return { year: now.year, month: now.month }
   })
+  const [overview, setOverview] = useState<StatsLogType | null>(null)
   const scope = selectionScope(view)
   const counted = view.mode === 'all' ? tracks : view.mode === 'tracks' ? view.tracks : view.mode === 'track' ? [view.track] : []
   const logTypeCount = counted.reduce((sum, track) => sum + track.logTypeCount, 0)
@@ -286,7 +288,7 @@ export function StatsPage() {
               <h2 id={`track-${group.trackId}`} className="min-w-0 break-words text-h3 text-h-3 text-ink">
                 {group.trackName}
               </h2>
-              <StatCollection items={group.items} heading="h3" labelledBy={headingId} />
+              <StatCollection items={group.items} heading="h3" labelledBy={headingId} onOpen={setOverview} />
             </section>
           ))}
         </div>
@@ -302,16 +304,33 @@ export function StatsPage() {
             labelledBy={headingId}
             onSort={chooseSort}
             onSetSort={setSort}
+            onOpen={setOverview}
           />
         </div>
       ) : null}
       {showCards && !grouped && layout === 'grid' ? (
         <div className={cardsClass}>
-          <StatCollection items={sorted} heading="h2" labelledBy={headingId} />
+          <StatCollection items={sorted} heading="h2" labelledBy={headingId} onOpen={setOverview} />
         </div>
+      ) : null}
+      {overview ? (
+        <LogTypeEntriesSheet
+          item={overview}
+          period={period}
+          year={visible.year}
+          month={visible.month}
+          onClose={() => setOverview(null)}
+        />
       ) : null}
     </section>
   )
+}
+
+function activateOnKey(event: KeyboardEvent<HTMLElement>, open: () => void) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    open()
+  }
 }
 
 function effectiveSortKey(key: StatsSortKey, grouped: boolean): StatsSortKey {
@@ -340,10 +359,12 @@ function StatCollection({
   items,
   heading,
   labelledBy,
+  onOpen,
 }: {
   items: readonly StatsLogType[]
   heading: 'h2' | 'h3'
   labelledBy: string
+  onOpen: (item: StatsLogType) => void
 }) {
   return (
     <ul
@@ -351,7 +372,7 @@ function StatCollection({
       className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2"
     >
       {items.map((item) => (
-        <StatGridCard key={item.id} item={item} heading={heading} />
+        <StatGridCard key={item.id} item={item} heading={heading} onOpen={() => onOpen(item)} />
       ))}
     </ul>
   )
@@ -366,6 +387,7 @@ function StatListTable({
   labelledBy,
   onSort,
   onSetSort,
+  onOpen,
 }: {
   items: readonly StatsLogType[]
   grouped: boolean
@@ -375,6 +397,7 @@ function StatListTable({
   labelledBy: string
   onSort: (key: StatsSortKey) => void
   onSetSort: (key: StatsSortKey, direction: StatsSortDirection) => void
+  onOpen: (item: StatsLogType) => void
 }) {
   const columns = listColumns(grouped)
 
@@ -423,7 +446,7 @@ function StatListTable({
         </thead>
         <tbody>
           {items.map((item) => (
-            <StatListRow key={item.id} item={item} grouped={grouped} />
+            <StatListRow key={item.id} item={item} grouped={grouped} onOpen={() => onOpen(item)} />
           ))}
         </tbody>
       </table>
@@ -491,7 +514,15 @@ function LastLoggedCell({ item }: { item: StatsLogType }) {
   )
 }
 
-function StatListRow({ item, grouped }: { item: StatsLogType; grouped: boolean }) {
+function StatListRow({
+  item,
+  grouped,
+  onOpen,
+}: {
+  item: StatsLogType
+  grouped: boolean
+  onOpen: () => void
+}) {
   const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
   const streakLabel =
     item.trackStreaks && item.currentStreak !== null && item.longestStreak !== null
@@ -503,8 +534,12 @@ function StatListRow({ item, grouped }: { item: StatsLogType; grouped: boolean }
 
   return (
     <tr
+      tabIndex={0}
       aria-label={item.name}
-      className={`${mobileGrid} max-md:min-h-touch max-md:items-center max-md:gap-x-2 max-md:gap-y-1 max-md:px-3 max-md:py-2 border-b border-line last:border-b-0 md:table-row md:h-12`}
+      title={copy.stats.openTypeOverview(item.name)}
+      onClick={onOpen}
+      onKeyDown={(event) => activateOnKey(event, onOpen)}
+      className={`${mobileGrid} max-md:min-h-touch max-md:items-center max-md:gap-x-2 max-md:gap-y-1 max-md:px-3 max-md:py-2 border-b border-line last:border-b-0 cursor-pointer transition-colors duration-fast ease-emphasis hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent md:table-row md:h-12`}
     >
       <th scope="row" className="min-w-0 text-start font-normal max-md:col-start-1 max-md:row-start-1 md:table-cell md:truncate md:px-3">
         <TypeCell item={item} />
@@ -601,7 +636,15 @@ function detailLine(item: StatsLogType, includeStreak: boolean) {
   return `${last} · ${formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)}`
 }
 
-function StatGridCard({ item, heading }: { item: StatsLogType; heading: 'h2' | 'h3' }) {
+function StatGridCard({
+  item,
+  heading,
+  onOpen,
+}: {
+  item: StatsLogType
+  heading: 'h2' | 'h3'
+  onOpen: () => void
+}) {
   const headingId = `stat-${item.id}`
   const streak = formatStreakPair(item.trackStreaks, item.currentStreak, item.longestStreak)
   const second = item.trackStreaks
@@ -614,8 +657,12 @@ function StatGridCard({ item, heading }: { item: StatsLogType; heading: 'h2' | '
 
   return (
     <li
+      tabIndex={0}
       aria-labelledby={headingId}
-      className="flex h-full min-w-0 flex-col gap-2 rounded-md border border-line bg-surface-1 p-3"
+      title={copy.stats.openTypeOverview(item.name)}
+      onClick={onOpen}
+      onKeyDown={(event) => activateOnKey(event, onOpen)}
+      className="flex h-full min-w-0 cursor-pointer flex-col gap-2 rounded-md border border-line bg-surface-1 p-3 transition-colors duration-fast ease-emphasis hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <TypeName item={item} heading={heading} className="min-w-0 flex-1 basis-40" />

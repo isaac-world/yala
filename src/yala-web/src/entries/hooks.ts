@@ -11,6 +11,8 @@ import {
   entryKey,
   getEntry,
   listEntries,
+  listLogTypeEntries,
+  logTypeEntriesKey,
   noteOrNull,
   updateEntry,
   type Entry,
@@ -186,6 +188,9 @@ function refresh(queryClient: QueryClient, trackId: string, entryId?: string) {
       return (kind === 'entries' || kind === 'stats') && typeof scope === 'string' && scopeIncludesTrack(scope, trackId)
     },
   })
+  void queryClient.invalidateQueries({
+    predicate: (query) => query.queryKey[0] === 'entries' && query.queryKey[1] === 'log-type',
+  })
   void queryClient.invalidateQueries({ queryKey: tracksKey })
   void queryClient.invalidateQueries({ queryKey: logTypesKey(trackId) })
   if (entryId) {
@@ -230,6 +235,14 @@ export function useEntries(scope: string, from: string, to: string, logTypeId?: 
       }),
     enabled: scope.length > 0 && from.length > 0 && to.length > 0,
     placeholderData: keepPreviousDataForScope(scope),
+  })
+}
+
+export function useLogTypeEntries(logTypeId: string) {
+  return useQuery({
+    queryKey: logTypeEntriesKey(logTypeId),
+    queryFn: () => listLogTypeEntries(logTypeId),
+    enabled: logTypeId.length > 0,
   })
 }
 

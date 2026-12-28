@@ -92,6 +92,45 @@ public sealed class EntryEndpointTests
             .Should().Be(HttpStatusCode.BadRequest);
         (await api.Client.GetAsync("/api/v1/entries?from=2026-11-01")).StatusCode
             .Should().Be(HttpStatusCode.BadRequest);
+        (await api.Client.GetAsync("/api/v1/entries")).StatusCode
+            .Should().Be(HttpStatusCode.BadRequest);
+        (await api.Client.GetAsync($"/api/v1/entries?trackId={trackId}")).StatusCode
+            .Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ListEntries_LogTypeWithoutDates_ReturnsFullHistoryBeyond366Days()
+    {
+        await using AuthTest api = new();
+        await SignInAsync(api, "ada@example.com");
+        Guid trackId = await DefaultTrackIdAsync(api);
+        Guid filter = await CreateLogTypeAsync(api, trackId, "Filter");
+        Guid run = await CreateLogTypeAsync(api, trackId, "Run");
+        await CreateEntryAsync(api, filter, "2024-01-01", "first");
+        await CreateEntryAsync(api, run, "2025-06-01", "other");
+        await CreateEntryAsync(api, filter, "2026-11-24", "latest");
+
+        using HttpResponseMessage response = await api.Client.GetAsync($"/api/v1/entries?logTypeId={filter}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        JsonElement body = await AuthTest.ReadAsync(response);
+        Notes(body).Should().Equal("first", "latest");
+        body.GetArrayLength().Should().Be(2);
+        body[0].GetProperty("date").GetString().Should().Be("2024-01-01");
+        body[1].GetProperty("date").GetString().Should().Be("2026-11-24");
+    }
+
+    [Fact]
+    public async Task ListEntries_LogTypeWithoutDates_UnknownType_Returns404()
+    {
+        await using AuthTest api = new();
+        await SignInAsync(api, "ada@example.com");
+        Guid missing = Guid.CreateVersion7();
+
+        using HttpResponseMessage response = await api.Client.GetAsync($"/api/v1/entries?logTypeId={missing}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AuthTest.ReadAsync(response)).GetProperty("error").GetString().Should().Be("log_type_not_found");
     }
 
     [Fact]
@@ -605,14 +644,15 @@ public sealed class EntryEndpointTests
         document.Should().Contain("\"note\"");
         document.Should().Contain("Omit it to list every track of the signed-in user.");
         document.Should().Contain("Repeat it to combine those tracks.");
+        document.Should().Contain("Omit from and to with logTypeId");
 
         using JsonDocument parsed = JsonDocument.Parse(document);
         JsonElement list = parsed.RootElement.GetProperty("paths").GetProperty("/api/v1/entries").GetProperty("get");
         JsonElement trackId = QueryParameter(list, "trackId");
         IsRequired(trackId).Should().BeFalse();
         trackId.GetProperty("schema").GetProperty("type").GetString().Should().Be("array");
-        IsRequired(QueryParameter(list, "from")).Should().BeTrue();
-        IsRequired(QueryParameter(list, "to")).Should().BeTrue();
+        IsRequired(QueryParameter(list, "from")).Should().BeFalse();
+        IsRequired(QueryParameter(list, "to")).Should().BeFalse();
         IsRequired(QueryParameter(list, "logTypeId")).Should().BeFalse();
     }
 

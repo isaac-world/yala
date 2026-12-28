@@ -12,7 +12,7 @@ All of these require a bearer access token.
 
 | Method and path | Body or query | Success |
 | --- | --- | --- |
-| `GET /api/v1/entries?trackId=&logTypeId=&from=&to=` | `from` and `to` are required. `trackId` may be repeated. `logTypeId` is optional | The entries in that inclusive range, by date, then by creation |
+| `GET /api/v1/entries?trackId=&logTypeId=&from=&to=` | `from` and `to` select an inclusive range (at most 366 days). Omit both with `logTypeId` for that type's full history. `trackId` may be repeated. `logTypeId` is optional when a date range is set | The entries in that inclusive range (or the log type's full history), by date, then by creation |
 | `POST /api/v1/entries` | `{ "logTypeId", "date", "note"? }` | `201` and the new entry |
 | `POST /api/v1/entries/range` | `{ "logTypeId", "date", "endDate", "note"? }` | `201` when at least one day is created, `200` when every day is skipped |
 | `GET /api/v1/entries/{id}` | | One entry |
@@ -24,7 +24,7 @@ A response is `{ id, trackId, logTypeId, date, note, createdAt, updatedAt, range
 
 On PATCH, a field that is left out stays as it is. `note` set to null or blank clears the note. The log type can change only to another log type on the same track. Sending `date` or `logTypeId` clears that entry's `rangeId`. A note-only edit keeps it. There is no edit-the-whole-range route.
 
-`from` and `to` are inclusive. `from` after `to` is rejected. A range longer than 366 days is rejected, so a month or a leap year fits and an open-ended history does not. The cap is the same when `trackId` is omitted.
+`from` and `to` are inclusive when both are set. `from` after `to` is rejected. A range longer than 366 days is rejected, so a month or a leap year fits and an open-ended history does not. The cap is the same when `trackId` is omitted. Omit `from` and `to` together with `logTypeId` to list every entry of that log type (used by the Stats per-type overview). Omitting the dates without a log type is rejected.
 
 `trackId` selects tracks. Omit it to list every track of the signed-in user. Send one `trackId` to keep that track. Repeat `trackId` to combine those checked tracks and leave the others out. Repeating the same id still means that one track. The order is still date, then creation time. Create, update, and delete are unchanged: a new entry still sends `logTypeId`. `logTypeId` on the list is optional. When any `trackId` is set, that log type must belong to one of those tracks. When `trackId` is omitted, the log type only has to belong to the signed-in user. A `trackId` that is not the signed-in user's rejects the whole list with 404 `track_not_found`.
 
@@ -57,6 +57,9 @@ Replace the token and the ids. The API in local development listens on `http://l
 
 ```bash
 curl -s "http://localhost:5080/api/v1/entries?trackId=$TRACK_ID&from=2026-11-01&to=2026-11-30" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+
+curl -s "http://localhost:5080/api/v1/entries?logTypeId=$LOG_TYPE_ID" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 
 curl -s "http://localhost:5080/api/v1/entries?from=2026-11-01&to=2026-11-30" \
