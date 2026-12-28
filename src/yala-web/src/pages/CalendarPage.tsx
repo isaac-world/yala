@@ -82,6 +82,22 @@ function rowKey(row: MonthCell[], index: number) {
   return row[0]?.iso ?? `week-${index}`
 }
 
+function ChevronLeft() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-icon shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ChevronRight() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-icon shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function onGridKeyDown(event: KeyboardEvent<HTMLDivElement>) {
   if (!(event.target instanceof HTMLButtonElement)) {
     return
@@ -229,16 +245,29 @@ export function CalendarPage() {
 
   const noTracks = tracksQuery.isSuccess && tracks.length === 0
   const noTypes = !loading && !loadError && scope.length > 0 && typesReady && logTypes.length === 0
+  const navIconClass = 'min-w-touch justify-center px-0 text-muted hover:text-ink'
   const navButtons = (
-    <div className="flex flex-wrap gap-2">
-      <Button variant="quiet" size="comfort" aria-label={copy.calendar.previousMonth} onClick={() => move(-1)}>
-        {copy.calendar.previous}
-      </Button>
-      <Button variant="quiet" size="comfort" aria-label={copy.calendar.nextMonth} onClick={() => move(1)}>
-        {copy.calendar.next}
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="quiet"
+        size="touch"
+        aria-label={copy.calendar.previousMonth}
+        className={navIconClass}
+        onClick={() => move(-1)}
+      >
+        <ChevronLeft />
       </Button>
       <Button variant="quiet" size="comfort" onClick={jumpToday} disabled={onThisMonth}>
         {copy.calendar.today}
+      </Button>
+      <Button
+        variant="quiet"
+        size="touch"
+        aria-label={copy.calendar.nextMonth}
+        className={navIconClass}
+        onClick={() => move(1)}
+      >
+        <ChevronRight />
       </Button>
     </div>
   )
@@ -571,14 +600,16 @@ function DayButton({
   density?: 'side' | 'center'
   onOpen: (iso: string) => void
 }) {
-  const present = new Set(entries.map((entry) => entry.logTypeId))
+  // Side calendars only mark their own month; center/phone keep out-of-month markers.
+  const markEntries = density === 'side' && !inMonth ? emptyEntries : entries
+  const present = new Set(markEntries.map((entry) => entry.logTypeId))
   const ordered = logTypes.slice().sort((left, right) => {
     const trackDelta = left.trackPosition - right.trackPosition
     return trackDelta !== 0 ? trackDelta : left.position - right.position
   })
   const names = ordered.filter((logType) => present.has(logType.id)).map((logType) => logType.name)
   const markers = markersForDay(
-    entries.map((entry) => entry.logTypeId),
+    markEntries.map((entry) => entry.logTypeId),
     ordered,
   )
   const tone = inMonth ? 'text-ink' : 'text-muted'

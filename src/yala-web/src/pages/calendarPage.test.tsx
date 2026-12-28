@@ -349,14 +349,23 @@ test('shows a Monday-first month, marks today, and moves between months', async 
   const today = within(grid).getByRole('button', { name: /November 24, 2026, Today/ })
   expect(today).toHaveAttribute('aria-current', 'date')
   expect(today).toHaveClass('ring-accent')
-  expect(screen.getByRole('button', { name: 'Today' })).toBeDisabled()
+  const previous = screen.getByRole('button', { name: 'Previous month' })
+  const next = screen.getByRole('button', { name: 'Next month' })
+  const jumpToday = screen.getByRole('button', { name: 'Today' })
+  expect(jumpToday).toBeDisabled()
+  expect(previous.compareDocumentPosition(jumpToday) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(jumpToday.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(previous.querySelector('svg')).not.toBeNull()
+  expect(next.querySelector('svg')).not.toBeNull()
+  expect(previous).toHaveClass('text-muted', 'min-w-touch')
+  expect(next).toHaveClass('text-muted', 'min-w-touch')
   await waitFor(() =>
     expect(calls.some((call) => call.search.includes('from=2026-09-28') && call.search.includes('to=2027-01-10'))).toBe(
       true,
     ),
   )
 
-  fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+  fireEvent.click(previous)
   expect(await screen.findByRole('heading', { name: 'October 2026' })).toBeInTheDocument()
   await waitFor(() =>
     expect(calls.some((call) => call.search.includes('from=2026-08-31') && call.search.includes('to=2026-12-06'))).toBe(
@@ -506,6 +515,7 @@ test('shows previous and next months side by side on a wide desktop', async () =
     entry({ id: todayEntryId, logTypeId: runId, date: '2026-11-24', note: 'easy pace' }),
     entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa8', logTypeId: sleepId, date: '2026-12-03' }),
     entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaa9', logTypeId: runId, date: '2026-09-30' }),
+    entry({ id: 'aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaa10', logTypeId: runId, date: '2026-11-01' }),
   ]
   const calls = boot(world)
   renderAt()
@@ -540,7 +550,8 @@ test('shows previous and next months side by side on a wide desktop', async () =
   expect(within(december).getAllByRole('row')).toHaveLength(7)
   const octoberLeading = within(october).getByRole('button', { name: /September 28, 2026/ })
   expect(octoberLeading).toHaveClass('text-muted')
-  expect(within(october).getByRole('button', { name: /September 30, 2026, Run/ })).toHaveClass('text-muted')
+  // Side calendars hide markers on adjacent-month days (including the center month).
+  expect(within(october).getByRole('button', { name: /September 30, 2026$/ })).toHaveClass('text-muted')
   expect(within(october).getByRole('button', { name: /October 15, 2026, Run/ })).toHaveClass('text-ink')
   expect(within(november).getByRole('button', { name: /October 31, 2026/ })).toHaveClass('text-muted')
   expect(within(november).getByRole('button', { name: /November 24, 2026, Today, Run/ })).toHaveAttribute(
@@ -548,6 +559,9 @@ test('shows previous and next months side by side on a wide desktop', async () =
     'date',
   )
   expect(within(december).getByRole('button', { name: /December 3, 2026, Sleep/ })).toBeInTheDocument()
+  // November 1 appears in the October side grid; a center-month entry must not mark it there.
+  expect(within(october).getByRole('button', { name: /November 1, 2026$/ })).toHaveClass('text-muted')
+  expect(within(november).getByRole('button', { name: /November 1, 2026, Run/ })).toHaveClass('text-ink')
   await waitFor(() =>
     expect(calls.some((call) => call.search.includes('from=2026-09-28') && call.search.includes('to=2027-01-10'))).toBe(
       true,

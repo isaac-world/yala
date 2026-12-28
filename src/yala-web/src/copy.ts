@@ -29,8 +29,6 @@ export const copy = {
     empty: 'Nothing logged this month.',
     logToday: 'Log today',
     today: 'Today',
-    previous: 'Previous',
-    next: 'Next',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
     loading: 'Loading',
