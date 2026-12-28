@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { LogTypeSwatch } from '../components/LogTypeSwatch.tsx'
 import { MenuItem } from '../components/Menu.tsx'
+import { menuDividerClass } from '../components/menuStyles.ts'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { TextLink } from '../components/TextLink.tsx'
 import { copy } from '../copy.ts'
@@ -263,15 +264,19 @@ export function TypesPage() {
                           </>
                         ) : null}
                         {canDeleteTrack ? (
-                          <MenuItem
-                            onClick={() => {
-                              pendingFocus.current = `track-actions-${track.id}`
-                              setMenu(null)
-                              setTrackDialog({ kind: 'delete', track })
-                            }}
-                          >
-                            {copy.types.delete}
-                          </MenuItem>
+                          <>
+                            <div role="separator" className={menuDividerClass} />
+                            <MenuItem
+                              tone="danger"
+                              onClick={() => {
+                                pendingFocus.current = `track-actions-${track.id}`
+                                setMenu(null)
+                                setTrackDialog({ kind: 'delete', track })
+                              }}
+                            >
+                              {copy.types.delete}
+                            </MenuItem>
+                          </>
                         ) : null}
                       </RowMenu>
                     )}
@@ -429,7 +434,9 @@ export function TypesPage() {
                                 </MenuItem>
                               </>
                             ) : null}
+                            <div role="separator" className={menuDividerClass} />
                             <MenuItem
+                              tone="danger"
                               onClick={() => {
                                 pendingFocus.current = `type-actions-${logType.id}`
                                 setMenu(null)

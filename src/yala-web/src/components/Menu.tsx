@@ -2,13 +2,15 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 import type { LinkProps } from 'react-router'
 import { Link } from 'react-router'
 
-import { menuItemClass } from './menuStyles.ts'
+import { menuItemClass, menuItemDangerClass } from './menuStyles.ts'
 
 type MenuRole = 'menuitem' | 'menuitemcheckbox' | 'menuitemradio'
+type MenuItemTone = 'default' | 'danger'
 
 type MenuItemProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   role?: MenuRole
   checked?: boolean
+  tone?: MenuItemTone
   ref?: Ref<HTMLButtonElement>
 }
 
@@ -19,6 +21,7 @@ function withDefaultWidth(className: string) {
 export function MenuItem({
   role = 'menuitem',
   checked = false,
+  tone = 'default',
   className = '',
   tabIndex = -1,
   ref,
@@ -26,6 +29,7 @@ export function MenuItem({
 }: MenuItemProps) {
   const selectable = role !== 'menuitem'
   const selected = selectable && checked
+  const base = tone === 'danger' ? menuItemDangerClass : menuItemClass
   return (
     <button
       {...props}
@@ -34,7 +38,7 @@ export function MenuItem({
       role={role}
       aria-checked={selectable ? checked : undefined}
       tabIndex={tabIndex}
-      className={`${menuItemClass} ${selected ? 'bg-surface-2 font-medium' : ''} ${withDefaultWidth(className)}`}
+      className={`${base} ${selected ? 'bg-surface-2 font-medium' : ''} ${withDefaultWidth(className)}`}
     />
   )
 }
