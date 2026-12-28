@@ -116,3 +116,27 @@ test('all-time stats hide the period toggle', async () => {
   expect(await screen.findByText('First entry')).toBeInTheDocument()
   expect(screen.queryByRole('radio', { name: 'All time' })).not.toBeInTheDocument()
 })
+
+test('shows the overview skeleton immediately while entries load', async () => {
+  let finish: ((value: Response) => void) | undefined
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve
+        }),
+    ),
+  )
+
+  renderSheet('month')
+
+  expect(screen.getByRole('status')).toHaveTextContent('Loading entries')
+  expect(screen.getByRole('heading', { name: 'Filter changed' })).toBeInTheDocument()
+  expect(screen.queryByText('Count')).not.toBeInTheDocument()
+
+  finish?.(json([entry({ id: 'nov', date: '2026-11-01', note: 'fresh' })]))
+  expect(await screen.findByText('Count')).toBeInTheDocument()
+  expect(screen.getByText('fresh')).toBeInTheDocument()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
